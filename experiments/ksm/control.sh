@@ -23,9 +23,27 @@ write_ksm_run() {
   fi
 }
 
+run_owned_command() {
+  "$@" &
+  active_child_pid=$!
+  wait "$active_child_pid"
+  local result=$?
+  active_child_pid=
+  return "$result"
+}
+
+forward_signal_to_child() {
+  local signal=$1
+  if [[ -n "${active_child_pid:-}" ]]; then
+    kill "-$signal" "$active_child_pid" 2>/dev/null || true
+    wait "$active_child_pid" 2>/dev/null || true
+    active_child_pid=
+  fi
+}
+
 # The experiment only accepts an initial run=0. Restore that value if KSM is
-# still in the state this run enabled; if another host actor changed it to a
-# different state (for example, run=2/unmerge), leave that state untouched.
+# still in the state this run enabled. Recheck after sudo authentication, since
+# prompting may block; sysfs has no compare-and-swap against concurrent writers.
 restore_ksm_run() {
   local path=$1 mode=$2 current
   current=$(cat "$path") || return 1
@@ -38,6 +56,16 @@ restore_ksm_run() {
   fi
   if [[ "$mode" == sudo ]] && ! sudo -v; then
     echo 'could not refresh sudo credentials to restore KSM' >&2
+    return 1
+  fi
+  # Authentication may block. Read once more after it so a concurrent host
+  # state change that happened while prompting is not overwritten.
+  current=$(cat "$path") || return 1
+  if [[ "$current" == 0 ]]; then
+    return 0
+  fi
+  if [[ "$current" != 1 ]]; then
+    echo "KSM run changed during sudo authentication (run=$current); refusing to overwrite host state" >&2
     return 1
   fi
   write_ksm_run "$path" 0 "$mode"

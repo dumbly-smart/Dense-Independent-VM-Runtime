@@ -53,13 +53,18 @@ It checks the `run` value between phases and after the KSM probe. In direct
 mode, DenseVM's `KsmGuard` enables KSM and restores it. In `--sudo-ksm` mode,
 the harness toggles only the `run` control while DenseVM observes the already
 enabled state; an exit trap attempts to restore the original `0` after errors,
-INT, or TERM. `run-status.json` records the final observed value and whether it
+INT, TERM, or HUP. It forwards those signals to an active DenseVM probe before
+restoring KSM. `run-status.json` records the final observed value and whether it
 matches the initial state. Sudo credentials are refreshed before restoration
 if their timestamp expired. If another host actor changes KSM to a different
 state during the run (such as `run=2` for unmerging), cleanup refuses to
-overwrite it and records the mismatch. SIGKILL, power loss, or a sudo policy
-that prevents the final write can bypass or defeat cleanup; inspect the
-recorded status and host setting after any interrupted run.
+overwrite an observed mismatch and records it. The restore check follows sudo
+authentication to catch changes during a password prompt. The sysfs interface
+does not provide an atomic compare-and-swap, so coordinate with administrators
+to avoid concurrent KSM changes during the final check/write. SIGKILL, power
+loss, or a sudo policy that prevents the final write can bypass or defeat
+cleanup; inspect the recorded status and host setting after any interrupted
+run.
 
 The output directory contains:
 

@@ -31,8 +31,10 @@ KSM is opt-in and host-global. DenseVM changes only `run`, restores its own
 change with readback verification, preserves concurrent changes to tuning
 knobs, and refuses to interrupt `run=2` (host unmerging). Before restoring,
 the sudo experiment checks that KSM is still in the state it enabled; it leaves
-an unexpected host state untouched and reports the mismatch. SIGINT and
-SIGTERM are handled as cancellation errors so VM/setting guards can clean up;
+an observed unexpected host state untouched and reports the mismatch. Sysfs
+has no atomic compare-and-swap, so a concurrent administrator change can race
+the final check/write. SIGINT, SIGTERM, and SIGHUP are forwarded to the probe
+so VM/setting guards can clean up;
 SIGKILL and host crashes cannot run cleanup. Restore errors are reported.
 Restoring `run=0` stops scanning but does not undo unrelated merges that
 occurred while the scanner ran. KSM can introduce cross-VM content/timing side

@@ -175,6 +175,7 @@ PY
 
 source "$repo_root/experiments/ksm/control.sh"
 ksm_restore_required=0
+active_child_pid=
 
 record_unexpected_exit() {
   local exit_code=$?
@@ -201,15 +202,16 @@ record_unexpected_exit() {
   fi
 }
 trap record_unexpected_exit EXIT
-trap 'exit 130' INT
-trap 'exit 143' TERM
+trap 'forward_signal_to_child TERM; exit 130' INT
+trap 'forward_signal_to_child TERM; exit 143' TERM
+trap 'forward_signal_to_child TERM; exit 129' HUP
 
 if [[ "$write_mode" == sudo ]] && ! sudo -v; then
   write_run_status sudo-authentication 1 "$(cat "$ksm_run" 2>/dev/null || true)"
   exit 1
 fi
 
-if "$densevm_bin" probe --out "$out/template-cow" "${common_args[@]}"; then
+if run_owned_command "$densevm_bin" probe --out "$out/template-cow" "${common_args[@]}"; then
   :
 else
   result=$?
@@ -232,7 +234,7 @@ if [[ "$write_mode" == sudo ]]; then
   fi
 fi
 
-if "$densevm_bin" probe --out "$out/template-cow-plus-ksm" "${common_args[@]}" --ksm; then
+if run_owned_command "$densevm_bin" probe --out "$out/template-cow-plus-ksm" "${common_args[@]}" --ksm; then
   :
 else
   result=$?
