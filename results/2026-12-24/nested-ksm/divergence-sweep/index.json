@@ -1,0 +1,444 @@
+{
+  "status": "completed-with-recorded-failed-attempts",
+  "experiment": "nested-kvm divergence sweep",
+  "kind": "nested-only",
+  "pilot_binary_sha256": "925ee9242f81acc464bb4dcd7bb70cf05b5113d1c8ddf61a00b2e0289a8e83ce",
+  "inner_qemu": "QEMU emulator version 11.0.5",
+  "outer_qemu": "QEMU emulator version 11.1.4",
+  "guest_kernel": "6.18.68-1-lts",
+  "outer_memory_mib": 3072,
+  "inner_guest_ram_mib": 256,
+  "clone_count": 2,
+  "divergence_scope": "clone A only; 32 MiB RAM test region; percentage converted to page count using rounded 8192-page region",
+  "guest_ksm_default_tuning": {
+    "pages_to_scan": 100,
+    "sleep_millisecs": 20
+  },
+  "host_ksm_run_before_after_each_accepted_pair": "0",
+  "accepted_runs": [
+    {
+      "divergence_percent": 0,
+      "attempt_id": "reused-baseline",
+      "status": "complete",
+      "divergence_pages": 0,
+      "divergence_region_bytes": 33554432,
+      "guest_ram_mib": 256,
+      "clone_count": 2,
+      "elapsed_seconds": null,
+      "qemu": "QEMU emulator version 11.0.5",
+      "kernel": "6.18.68-1-lts",
+      "control_clone_pss_kib": {
+        "before": 116383,
+        "after": 116451
+      },
+      "ksm_clone_pss_kib": {
+        "before": 111944,
+        "after": 112028
+      },
+      "control_ram_pss_kib": {
+        "before": 33476,
+        "after": 33544
+      },
+      "ksm_ram_pss_kib": {
+        "before": 33310,
+        "after": 33394
+      },
+      "control_ksm_counter_deltas": {
+        "pages_shared": 0,
+        "pages_sharing": 0,
+        "pages_unshared": 0,
+        "pages_volatile": 0
+      },
+      "ksm_counter_deltas": {
+        "pages_shared": 334,
+        "pages_sharing": 53,
+        "pages_unshared": 45,
+        "pages_volatile": 321
+      },
+      "control_ksmd_cpu_ticks_delta": 0,
+      "ksmd_cpu_ticks_delta": 5,
+      "control_run": 0,
+      "ksm_run": 1,
+      "guest_ksm_restored": true,
+      "host_ksm_unchanged": true,
+      "artifact_dir": "pct-0",
+      "guest_ksm_before": {
+        "run": 0,
+        "pages_to_scan": 100,
+        "sleep_millisecs": 20
+      },
+      "guest_ksm_after": {
+        "run": 0,
+        "pages_to_scan": 100,
+        "sleep_millisecs": 20
+      },
+      "host_ksm_run_before": 0,
+      "host_ksm_run_after": 0,
+      "control_ksm_full_scans_delta": 0,
+      "ksm_full_scans_delta": 109
+    },
+    {
+      "divergence_percent": 100,
+      "attempt_id": "002",
+      "status": "complete",
+      "divergence_pages": 8192,
+      "divergence_region_bytes": 33554432,
+      "guest_ram_mib": 256,
+      "clone_count": 2,
+      "elapsed_seconds": 37.033,
+      "qemu": "QEMU emulator version 11.0.5",
+      "kernel": "6.18.68-1-lts",
+      "control_clone_pss_kib": {
+        "before": 119387,
+        "after": 152287
+      },
+      "ksm_clone_pss_kib": {
+        "before": 112362,
+        "after": 145154
+      },
+      "control_ram_pss_kib": {
+        "before": 35936,
+        "after": 68836
+      },
+      "ksm_ram_pss_kib": {
+        "before": 33174,
+        "after": 65966
+      },
+      "control_ksm_counter_deltas": {
+        "pages_shared": 0,
+        "pages_sharing": 0,
+        "pages_unshared": 0,
+        "pages_volatile": 0
+      },
+      "ksm_counter_deltas": {
+        "pages_shared": 334,
+        "pages_sharing": 52,
+        "pages_unshared": 25,
+        "pages_volatile": 340
+      },
+      "control_ksmd_cpu_ticks_delta": 0,
+      "ksmd_cpu_ticks_delta": 6,
+      "control_run": 0,
+      "ksm_run": 1,
+      "guest_ksm_restored": true,
+      "host_ksm_unchanged": true,
+      "artifact_dir": "attempts/attempt-002-pct-100",
+      "guest_ksm_before": {
+        "run": 0,
+        "pages_to_scan": 100,
+        "sleep_millisecs": 20
+      },
+      "guest_ksm_after": {
+        "run": 0,
+        "pages_to_scan": 100,
+        "sleep_millisecs": 20
+      },
+      "host_ksm_run_before": 0,
+      "host_ksm_run_after": 0,
+      "control_ksm_full_scans_delta": 0,
+      "ksm_full_scans_delta": 106
+    },
+    {
+      "divergence_percent": 25,
+      "attempt_id": "003",
+      "status": "complete",
+      "divergence_pages": 2048,
+      "divergence_region_bytes": 33554432,
+      "guest_ram_mib": 256,
+      "clone_count": 2,
+      "elapsed_seconds": 36.659,
+      "qemu": "QEMU emulator version 11.0.5",
+      "kernel": "6.18.68-1-lts",
+      "control_clone_pss_kib": {
+        "before": 118819,
+        "after": 126995
+      },
+      "ksm_clone_pss_kib": {
+        "before": 110689,
+        "after": 118965
+      },
+      "control_ram_pss_kib": {
+        "before": 35556,
+        "after": 43732
+      },
+      "ksm_ram_pss_kib": {
+        "before": 31810,
+        "after": 40086
+      },
+      "control_ksm_counter_deltas": {
+        "pages_shared": 0,
+        "pages_sharing": 0,
+        "pages_unshared": 0,
+        "pages_volatile": 0
+      },
+      "ksm_counter_deltas": {
+        "pages_shared": 336,
+        "pages_sharing": 52,
+        "pages_unshared": 37,
+        "pages_volatile": 327
+      },
+      "control_ksmd_cpu_ticks_delta": 0,
+      "ksmd_cpu_ticks_delta": 6,
+      "control_run": 0,
+      "ksm_run": 1,
+      "guest_ksm_restored": true,
+      "host_ksm_unchanged": true,
+      "artifact_dir": "attempts/attempt-003-pct-25",
+      "guest_ksm_before": {
+        "run": 0,
+        "pages_to_scan": 100,
+        "sleep_millisecs": 20
+      },
+      "guest_ksm_after": {
+        "run": 0,
+        "pages_to_scan": 100,
+        "sleep_millisecs": 20
+      },
+      "host_ksm_run_before": 0,
+      "host_ksm_run_after": 0,
+      "control_ksm_full_scans_delta": 0,
+      "ksm_full_scans_delta": 108
+    },
+    {
+      "divergence_percent": 5,
+      "attempt_id": "008",
+      "status": "complete",
+      "divergence_pages": 410,
+      "divergence_region_bytes": 33554432,
+      "guest_ram_mib": 256,
+      "clone_count": 2,
+      "elapsed_seconds": 34.561,
+      "qemu": "QEMU emulator version 11.0.5",
+      "kernel": "6.18.68-1-lts",
+      "control_clone_pss_kib": {
+        "before": 114681,
+        "after": 116397
+      },
+      "ksm_clone_pss_kib": {
+        "before": 112895,
+        "after": 114595
+      },
+      "control_ram_pss_kib": {
+        "before": 31136,
+        "after": 32852
+      },
+      "ksm_ram_pss_kib": {
+        "before": 34183,
+        "after": 35883
+      },
+      "control_ksm_counter_deltas": {
+        "pages_shared": 0,
+        "pages_sharing": 0,
+        "pages_unshared": 0,
+        "pages_volatile": 0
+      },
+      "ksm_counter_deltas": {
+        "pages_shared": 337,
+        "pages_sharing": 52,
+        "pages_unshared": 21,
+        "pages_volatile": 340
+      },
+      "control_ksmd_cpu_ticks_delta": 0,
+      "ksmd_cpu_ticks_delta": 4,
+      "control_run": 0,
+      "ksm_run": 1,
+      "guest_ksm_restored": true,
+      "host_ksm_unchanged": true,
+      "artifact_dir": "attempts/attempt-008-pct-5",
+      "disk_free_bytes_inodes": {
+        "before-control": {
+          "path": "/var/lib/densevm/nested-ksm-pilot/attempt-008-pct-5/paired",
+          "available_bytes": 1155280896,
+          "available_inodes": 127123,
+          "total_inodes": 131072
+        },
+        "after-control": {
+          "path": "/var/lib/densevm/nested-ksm-pilot/attempt-008-pct-5/paired",
+          "available_bytes": 909041664,
+          "available_inodes": 127094,
+          "total_inodes": 131072
+        },
+        "before-ksm": {
+          "path": "/var/lib/densevm/nested-ksm-pilot/attempt-008-pct-5/paired",
+          "available_bytes": 909037568,
+          "available_inodes": 127093,
+          "total_inodes": 131072
+        },
+        "after-ksm": {
+          "path": "/var/lib/densevm/nested-ksm-pilot/attempt-008-pct-5/paired",
+          "available_bytes": 664895488,
+          "available_inodes": 127064,
+          "total_inodes": 131072
+        }
+      },
+      "guest_ksm_before": {
+        "run": 0,
+        "pages_to_scan": 100,
+        "sleep_millisecs": 20
+      },
+      "guest_ksm_after": {
+        "run": 0,
+        "pages_to_scan": 100,
+        "sleep_millisecs": 20
+      },
+      "host_ksm_run_before": 0,
+      "host_ksm_run_after": 0,
+      "control_ksm_full_scans_delta": 0,
+      "ksm_full_scans_delta": 110
+    },
+    {
+      "divergence_percent": 10,
+      "attempt_id": "006",
+      "status": "complete",
+      "divergence_pages": 819,
+      "divergence_region_bytes": 33554432,
+      "guest_ram_mib": 256,
+      "clone_count": 2,
+      "elapsed_seconds": 34.848,
+      "qemu": "QEMU emulator version 11.0.5",
+      "kernel": "6.18.68-1-lts",
+      "control_clone_pss_kib": {
+        "before": 116116,
+        "after": 119468
+      },
+      "ksm_clone_pss_kib": {
+        "before": 112822,
+        "after": 116166
+      },
+      "control_ram_pss_kib": {
+        "before": 32540,
+        "after": 35892
+      },
+      "ksm_ram_pss_kib": {
+        "before": 34022,
+        "after": 37366
+      },
+      "control_ksm_counter_deltas": {
+        "pages_shared": 0,
+        "pages_sharing": 0,
+        "pages_unshared": 0,
+        "pages_volatile": 0
+      },
+      "ksm_counter_deltas": {
+        "pages_shared": 338,
+        "pages_sharing": 52,
+        "pages_unshared": 15,
+        "pages_volatile": 363
+      },
+      "control_ksmd_cpu_ticks_delta": 0,
+      "ksmd_cpu_ticks_delta": 6,
+      "control_run": 0,
+      "ksm_run": 1,
+      "guest_ksm_restored": true,
+      "host_ksm_unchanged": true,
+      "artifact_dir": "attempts/attempt-006-pct-10",
+      "guest_ksm_before": {
+        "run": 0,
+        "pages_to_scan": 100,
+        "sleep_millisecs": 20
+      },
+      "guest_ksm_after": {
+        "run": 0,
+        "pages_to_scan": 100,
+        "sleep_millisecs": 20
+      },
+      "host_ksm_run_before": 0,
+      "host_ksm_run_after": 0,
+      "control_ksm_full_scans_delta": 0,
+      "ksm_full_scans_delta": 110
+    },
+    {
+      "divergence_percent": 50,
+      "attempt_id": "007",
+      "status": "complete",
+      "divergence_pages": 4096,
+      "divergence_region_bytes": 33554432,
+      "guest_ram_mib": 256,
+      "clone_count": 2,
+      "elapsed_seconds": 34.79,
+      "qemu": "QEMU emulator version 11.0.5",
+      "kernel": "6.18.68-1-lts",
+      "control_clone_pss_kib": {
+        "before": 119605,
+        "after": 136069
+      },
+      "ksm_clone_pss_kib": {
+        "before": 112533,
+        "after": 129007
+      },
+      "control_ram_pss_kib": {
+        "before": 36084,
+        "after": 52548
+      },
+      "ksm_ram_pss_kib": {
+        "before": 33724,
+        "after": 50198
+      },
+      "control_ksm_counter_deltas": {
+        "pages_shared": 0,
+        "pages_sharing": 0,
+        "pages_unshared": 0,
+        "pages_volatile": 0
+      },
+      "ksm_counter_deltas": {
+        "pages_shared": 332,
+        "pages_sharing": 53,
+        "pages_unshared": 45,
+        "pages_volatile": 324
+      },
+      "control_ksmd_cpu_ticks_delta": 0,
+      "ksmd_cpu_ticks_delta": 4,
+      "control_run": 0,
+      "ksm_run": 1,
+      "guest_ksm_restored": true,
+      "host_ksm_unchanged": true,
+      "artifact_dir": "attempts/attempt-007-pct-50",
+      "guest_ksm_before": {
+        "run": 0,
+        "pages_to_scan": 100,
+        "sleep_millisecs": 20
+      },
+      "guest_ksm_after": {
+        "run": 0,
+        "pages_to_scan": 100,
+        "sleep_millisecs": 20
+      },
+      "host_ksm_run_before": 0,
+      "host_ksm_run_after": 0,
+      "control_ksm_full_scans_delta": 0,
+      "ksm_full_scans_delta": 106
+    }
+  ],
+  "non_primary_attempts": [
+    {
+      "attempt_id": "005",
+      "requested_percent": 5,
+      "status": "complete-but-superseded",
+      "reason": "valid clean-disk 5% pair, but it lacked the requested per-arm free-bytes/inodes snapshots; instrumented attempt 008 is the indexed result"
+    }
+  ],
+  "failed_or_missing_attempts": [
+    {
+      "attempt_id": "001",
+      "requested_percent": 100,
+      "observed_percent": 0,
+      "runner_exit_code": 2,
+      "status": "rejected",
+      "reason": "stale guest image reused the old output path; excluded"
+    },
+    {
+      "attempt_id": "004",
+      "requested_percent": 5,
+      "observed_percent": null,
+      "runner_exit_code": null,
+      "status": "missing",
+      "reason": "guest root disk exhausted while writing the second arm/archive; clean retry 005 passed"
+    }
+  ],
+  "limits": [
+    "All KSM counters and PSS measurements are inside the disposable outer guest.",
+    "Host KSM stayed disabled; this does not measure native-host KSM or host physical savings.",
+    "PSS/KSM counters are sequential measurements and global within the outer guest; do not infer precise causal savings from cross-arm differences.",
+    "Only two synthetic 256 MiB guests were used; results are not a scale benchmark."
+  ]
+}
