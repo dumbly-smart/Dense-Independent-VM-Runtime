@@ -113,17 +113,19 @@
 - [x] Add tests that unsupported counters and failed writes preserve the previous global KSM state.
 - [x] Verify failure paths without changing host-global KSM settings.
 - [x] Add a paired COW-only/KSM runner, read-only permission/state preflight, comparable-run summary, and tests for PSS/counter aggregation and missing values. The local preflight is saved under `results/2026-10-24/ksm-comparison-blocked/`.
-- [ ] **Blocked by host permission:** Run only when explicitly requested and restore the exact original KSM setting on success, error, and handled interruption. The harness now supports `--sudo-ksm`, which uses sudo only for the sysfs switch and keeps QEMU unprivileged; cleanup refuses to overwrite a concurrent unexpected host state. A fresh 2026-11-14 check still finds `run=0`, `/sys/kernel/mm/ksm/run` root-owned mode `0644`, and no administrative access; no global setting changed. `SIGKILL`/host failure can bypass shell cleanup. Evidence: `results/2026-11-14/ksm-permission-check.json`.
-- [ ] **Blocked by host permission:** Collect PSS, pages_shared/pages_sharing/pages_unshared/pages_volatile, ksmd CPU ticks, and a warning that counters are host-global. Read-only counters and disabled-state telemetry are recorded, but a positive merge sample requires an administrator to enable KSM.
+- [x] Complete a bounded nested-KVM paired pilot using a disposable QEMU 11.0.5 build pinned to `pc-q35-11.0`. The guest KSM setting returned to its original `run=0`; positive KSM counter deltas were observed inside the guest. This does not close the native-host KSM measurement. Evidence: `results/2026-12-24/nested-ksm/README.md`.
+- [ ] **Native-host run blocked by host permission:** Run the paired comparison on the host and restore the original setting on success, error, and handled interruption. The harness supports `--sudo-ksm`, which uses sudo only for the sysfs switch and keeps QEMU unprivileged; cleanup refuses to overwrite a concurrent unexpected host state. A fresh 2026-11-14 check found `run=0`, `/sys/kernel/mm/ksm/run` root-owned mode `0644`, and no administrative access; the 2026-12-24 nested pilot also verified host `run=0` before and after. `SIGKILL`/host failure can bypass shell cleanup. Evidence: `results/2026-11-14/ksm-permission-check.json` and `results/2026-12-24/nested-ksm/host-run.json`.
+- [ ] **Native-host metrics blocked by host permission:** Collect native PSS, pages_shared/pages_sharing/pages_unshared/pages_volatile, and ksmd CPU ticks. The nested-KVM pilot measured these inside its guest and documents their scope, but does not measure native-host KSM merges or host ksmd cost.
 - [x] Document side-channel and operational trade-offs and commit.
 
-Positive KSM measurement remains blocked on this host: `/sys/kernel/mm/ksm/run`
-is root-writable only; the 2026-10-30 check recorded `run=0`, zero merge
-counters, and `EACCES` for a write-open attempt. No host-global setting was
-changed. The paired experiment runner
-and summarizer are implemented and tested, but positive activation and merge
-telemetry still require administrator access. Existing guard and failure-path
-tests pass, and side-channel/operational trade-offs are documented.
+Positive native-host KSM measurement remains blocked: `/sys/kernel/mm/ksm/run`
+is root-writable only and noninteractive sudo is unavailable. The 2026-12-24
+nested pilot observed KSM merges and restored the guest setting, while the
+outer host remained at `run=0`; see `results/2026-12-24/nested-ksm/README.md`.
+The paired runner and summarizer are implemented and tested, but native
+activation and merge telemetry require host administrative access. Existing
+guard and failure-path tests pass, and side-channel/operational trade-offs are
+documented.
 
 ### Task 6: Validate idle CPU sampling and explicit parking
 

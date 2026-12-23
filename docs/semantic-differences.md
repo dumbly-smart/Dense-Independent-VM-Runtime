@@ -92,7 +92,11 @@ raw scheduler ticks and should be converted using the host's clock-tick rate.
 `experiments/ksm/run.sh` runs matched COW-only and KSM probes and summarizes
 clone PSS, RAM-mapping PSS, global KSM counters, and `ksmd` ticks. The current
 host fails its read-only preflight because `/sys/kernel/mm/ksm/run` is not
-writable; no positive KSM merge measurement is available yet. See
+writable, so native-host KSM remains unmeasured. A 2026-12-24 nested-KVM pilot
+did observe guest-kernel KSM counter deltas (`pages_shared` +334 and
+`pages_sharing` +53), restored the guest KSM setting, and kept outer-host KSM
+at `run=0`. It did not measure native-host sharing or density; its PSS values
+did not show a reliable KSM saving. See
 `docs/ksm-experiment.md` for the exact procedure, including the sudo-only
 sysfs-write mode. A 2026-11-01 check recorded `run=0`, zero merge counters,
 root ownership/mode `0644`, and `EACCES` when opening the control file for

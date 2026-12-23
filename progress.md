@@ -46,8 +46,10 @@ the tested QEMU, kernel, guest, devices, and workload.
   `/sys/kernel/mm/ksm/run` is not writable by the current account. The paired
   harness has an explicit `--sudo-ksm` path that elevates only the sysfs write
   and keeps DenseVM/QEMU unprivileged. Its helper tests verify writes and
-  readback, but this account has no sudo access, so no positive merge result is
-  claimed.
+  readback. A bounded nested-KVM pilot completed with positive KSM counter
+  deltas inside a disposable Alpine guest, but this does not establish native
+  host sharing or density. The native host still has no positive KSM result.
+  Evidence: [`nested KSM pilot`](results/2026-12-24/nested-ksm/README.md).
 - **Whole-host memory cost: partial.** Process PSS and selected cgroup-v2
   accounting are measured. Some KVM allocations, kernel page tables, and
   allocations outside the cgroup remain outside the reported totals.

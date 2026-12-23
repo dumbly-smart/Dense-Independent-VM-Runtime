@@ -1,0 +1,51 @@
+{
+  "date": "2026-12-24",
+  "status": "blocked-before-inner-kvm-smoke",
+  "outer_guest_booted": true,
+  "outer_limits": {
+    "memory_mib": 3072,
+    "vcpus": 2,
+    "qemu_version": "11.1.4",
+    "kernel": "6.18.68-1-lts"
+  },
+  "serial_login_prompt_seen": true,
+  "first_serial_command": "stty -echo; echo OUTERREADY",
+  "failure": "15-second timeout waiting for OUTERREADY; captured bytes were CR LF, the shell prompt (~ #), and the terminal response escape sequence ESC[6n. No command output was captured.",
+  "outer_qemu_exit_after_cleanup": 0,
+  "outer_qemu_still_running": false,
+  "nested_vmx_verified": false,
+  "inner_dev_kvm_verified": false,
+  "inner_qemu_smoke_run": false,
+  "host_ksm_run_after_attempt": "0",
+  "pilot_wrote_host_ksm": false,
+  "follow_up_results": [
+    "follow-up.json",
+    "follow-up-q35.json",
+    "outer-inner-q35.log",
+    "README.md",
+    "host-run.json",
+    "paired-serial.log",
+    "paired-artifacts/paired/comparison.json",
+    "paired-artifacts/paired/run-status.json"
+  ],
+  "follow_up_summary": "A later automated sysinit attempt bypassed serial input: outer VMX visible, kvm_intel loaded, /dev/kvm present, nested=Y; one QEMU 11.0.5 q35 -accel kvm smoke returned query-kvm enabled=true,present=true. The initial -machine none smoke failed with an APIC-id configuration error. Outer QEMU powered off cleanly and host KSM stayed run=0.",
+  "later_pilot_result": {
+    "status": "completed-nested-only-paired-probe",
+    "result": "README.md",
+    "paired_summary": "paired-artifacts/paired/comparison.json",
+    "run_status": "paired-artifacts/paired/run-status.json",
+    "host_ksm_run_before_after": [
+      "0",
+      "0"
+    ],
+    "outer_exit_code": 0,
+    "guest_ksm_run_before_after": [
+      0,
+      0
+    ],
+    "inner_qemu": "11.0.5",
+    "pilot_machine": "pc-q35-11.0",
+    "host_ksm_modified": false,
+    "native_host_ksm_milestone_closed": false
+  }
+}

@@ -93,3 +93,10 @@ The reference host cannot perform the positive run: KSM is disabled and its
 unavailable. The refusal is saved in
 `results/2026-10-24/ksm-comparison-blocked/`; a fresh permission check is saved
 at `results/2026-11-14/ksm-permission-check.json`. No host setting was changed.
+
+A bounded nested-KVM pilot did run the paired experiment inside a disposable
+Alpine guest. It observed positive guest-kernel KSM counter deltas and restored
+the guest KSM switch. The outer host KSM switch stayed at `0`; those measurements
+do not establish native-host sharing or density. Full method, raw results, and
+the temporary QEMU 11.0.5 machine-pin diff are recorded in
+[`nested-KVM pilot`](../results/2026-12-24/nested-ksm/README.md).
