@@ -1,6 +1,6 @@
 # DenseVM project status
 
-**Status date:** 2026-10-30
+**Status date:** 2026-12-24
 
 **Working branch:** `research/remaining-runtime`  
 **Detailed research diary:** [`docs/progress.md`](docs/progress.md)  
@@ -42,14 +42,17 @@ the tested QEMU, kernel, guest, devices, and workload.
 
 ## Partial, blocked, or deferred
 
-- **Positive KSM comparison: blocked by host permission.** KSM is host-global;
+- **Positive native-host KSM comparison: blocked by host permission.** KSM is host-global;
   `/sys/kernel/mm/ksm/run` is not writable by the current account. The paired
   harness has an explicit `--sudo-ksm` path that elevates only the sysfs write
   and keeps DenseVM/QEMU unprivileged. Its helper tests verify writes and
   readback. A bounded nested-KVM pilot completed with positive KSM counter
   deltas inside a disposable Alpine guest, but this does not establish native
   host sharing or density. The native host still has no positive KSM result.
-  Evidence: [`nested KSM pilot`](results/2026-12-24/nested-ksm/README.md).
+  A six-point 0/5/10/25/50/100% nested divergence sweep completed, but its
+  measurements are still inside the disposable guest and do not close the
+  native-host task. Evidence: [nested KSM pilot](results/2026-12-24/nested-ksm/README.md)
+  and [nested divergence sweep](results/2026-12-24/nested-ksm/divergence-sweep/README.md).
 - **Whole-host memory cost: partial.** Process PSS and selected cgroup-v2
   accounting are measured. Some KVM allocations, kernel page tables, and
   allocations outside the cgroup remain outside the reported totals.

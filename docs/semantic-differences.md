@@ -103,3 +103,9 @@ root ownership/mode `0644`, and `EACCES` when opening the control file for
 writing. A 2026-11-14 read-only check reconfirmed the permission block and that
 noninteractive sudo is unavailable; neither check changed host state:
 [`latest permission-check result`](../results/2026-11-14/ksm-permission-check.json).
+The follow-up nested divergence sweep covered 0%, 5%, 10%, 25%, 50%, and 100%
+of a 32 MiB test region. Guest-global KSM counter deltas stayed roughly
+constant while clone PSS growth tracked the amount written in both arms; this
+does not show that KSM merged the deliberately divergent region or produced a
+reliable density gain. See
+[`nested divergence sweep`](../results/2026-12-24/nested-ksm/divergence-sweep/README.md).

@@ -100,3 +100,9 @@ the guest KSM switch. The outer host KSM switch stayed at `0`; those measurement
 do not establish native-host sharing or density. Full method, raw results, and
 the temporary QEMU 11.0.5 machine-pin diff are recorded in
 [`nested-KVM pilot`](../results/2026-12-24/nested-ksm/README.md).
+The follow-up nested sweep exercised 0%, 5%, 10%, 25%, 50%, and 100% writes to
+one clone's 32 MiB RAM test region. It preserved a stale-image rejection and a
+disk-full failure, while indexing clean runs for all six points. It remained
+nested-only; PSS was noisy and did not establish native-host savings. See the
+[`nested divergence sweep`](../results/2026-12-24/nested-ksm/divergence-sweep/README.md)
+for run details, checksums, and limitations.
