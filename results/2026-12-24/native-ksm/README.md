@@ -24,10 +24,14 @@ Both results preserve raw probe JSON, preflight, comparison, and restoration
 status with checksums. The initial too-long-socket-path attempt is recorded in
 `failed-long-path.txt`. Neither initial run demonstrates that every changed
 global KSM page came from DenseVM or provides repeated statistical evidence of
-density improvement. The follow-up [five-pair run](repeated-5/README.md) and
-[six-point divergence sweep](divergence-six-point/README.md) were completed.
-Across the sweep, paired process PSS differences stayed near 5.4–5.8 MiB and
-`pages_sharing` stayed near 16–17 pages rather than tracking divergence. This
-setup therefore showed no measurable divergence-dependent KSM benefit. Global
-counters remain unattributed, the samples are small and sequential, and other
-workloads/counts remain untested.
+density improvement. The follow-up [five-pair run](repeated-5/README.md),
+[six-point divergence sweep](divergence-six-point/README.md), and
+[post-instrumentation five-pair run](post-instrumentation-5/README.md) were
+completed. Across the divergence sweep, paired process PSS differences stayed
+near 5.4–5.8 MiB and `pages_sharing` stayed near 16–17 pages rather than
+tracking divergence. New process-level telemetry confirms KSM merged pages in
+both clone QEMU processes in every post-instrumentation KSM arm, with a median
+774 merged pages and 2,412 KiB KSM in clone RAM mappings. The process PSS
+difference is not a causal estimate of KSM savings; net host-memory benefit
+remains unestablished. Global counters remain unattributed, samples are small
+and sequential, and other workloads and clone counts remain untested.

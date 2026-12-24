@@ -155,9 +155,19 @@ JSON, preflight, restoration status, and checksums are in
 work added five paired repetitions and three pairs at each of six divergence
 levels. The PSS difference remained in a narrow band and host
 `pages_sharing` stayed near 16–17 pages, without a divergence-dependent trend.
-Global counter changes are not attributable solely to DenseVM, so this is no
-evidence of a useful KSM benefit for this setup. It does not establish KSM's
-value for other workloads.
+The later [post-instrumentation five-pair repeat](../results/2026-12-24/native-ksm/post-instrumentation-5/README.md)
+shows process-specific KSM merging in both clone QEMU processes in every KSM
+arm: median 774 `ksm_merging_pages` and 2,412 KiB KSM in clone RAM mappings;
+control clones reported none. This establishes that KSM merged pages in the
+measured clone processes. It does not make the 5,628 KiB median whole-process
+PSS gap a causal saving estimate: the RAM-mapping PSS gap was 926 KiB, all
+QEMU mappings contribute to process telemetry, and process/runtime state can
+vary. The process-level evidence and global counters do not establish net
+whole-host savings or a divergence-dependent benefit for this setup. They do
+not establish KSM's value for other workloads. Linux's process-profit metric
+is an approximate saved-bytes measure that includes rmap metadata cost; the
+conventional baseline QEMU processes were mergeable but showed zero merged
+pages and negative process profit. See the [kernel KSM documentation](https://docs.kernel.org/admin-guide/mm/ksm.html).
 
 A bounded nested-KVM pilot did run the paired experiment inside a disposable
 Alpine guest. It observed positive guest-kernel KSM counter deltas and restored

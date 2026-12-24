@@ -57,13 +57,19 @@ the tested QEMU, kernel, guest, devices, and workload.
 
 - **Native-host KSM comparison: measured for the tested configuration; benefit
   not demonstrated.** Host-off/on and host-pre-enabled paired runs, five
-  repeated pairs, and an 18-pair six-point 0/5/10/25/50/100% divergence sweep
+  pre-instrumentation repeated pairs, an 18-pair six-point 0/5/10/25/50/100%
+  divergence sweep, and a five-pair post-instrumentation repeat
   completed on 2026-12-24. The paired PSS difference stayed around 5.4–5.8 MiB
   through the divergence sweep and median host `pages_sharing` stayed near
-  16–17 pages. The PSS difference did not track divergence and cannot be
-  attributed to DenseVM because KSM counters are host-global. This setup shows
-  no measurable divergence-dependent KSM benefit; other workloads remain
-  untested. Host `run` restoration was verified. See the [native results](results/2026-12-24/native-ksm/README.md),
+  16–17 pages. New per-process telemetry shows KSM merging in both clone QEMU
+  processes in all five post-instrumentation KSM arms (median 774 merged pages
+  and 2,412 KiB KSM in clone RAM mappings); control clones had none. This proves
+  merging occurred in the measured clone processes, but does not attribute the
+  broader 5,628 KiB process-PSS gap to KSM or establish net host savings. The
+  divergence sweep still showed no divergence-dependent benefit. Host-global
+  counters remain unattributed; host `run` restoration was verified. See the
+  [native results](results/2026-12-24/native-ksm/README.md),
+  [post-instrumentation repeat](results/2026-12-24/native-ksm/post-instrumentation-5/README.md),
   [five-pair summary](results/2026-12-24/native-ksm/repeated-5/README.md), and
   [six-point sweep](results/2026-12-24/native-ksm/divergence-six-point/README.md).
   The bounded nested-KVM pilot and sweep remain separate guest-only evidence:
