@@ -71,10 +71,16 @@ the tested QEMU, kernel, guest, devices, and workload.
   profit, or PSS reduction across three trials per point. Median merged pages
   ranged 746–821 and RAM-mapping KSM 2,268–2,600 KiB. The process-PSS gap is
   not a causal estimate of KSM savings. Host-global counters remain
-  unattributed; host `run` restoration was verified. See the
+  unattributed; host `run` restoration was verified. A separate eight-clone,
+  three-pair repeat measured median 8,096 KiB lower clone RAM-mapping PSS in
+  the KSM arm, 9,552 KiB of KSM pages in clone RAM mappings, and 3,158 summed
+  clone `ksm_merging_pages`. This is process-level evidence, not complete
+  host-memory accounting; conventional baseline QEMUs in the KSM arm were
+  mergeable but showed negative process profit and no merged pages. See the
   [native results](results/2026-12-24/native-ksm/README.md),
   [post-instrumentation repeat](results/2026-12-24/native-ksm/post-instrumentation-5/README.md),
   [instrumented divergence sweep](results/2026-12-24/native-ksm/divergence-six-point-post-instrumentation/README.md),
+  [eight-clone repeat](results/2026-12-25/native-ksm/eight-clone-repeat-3/README.md),
   [five-pair summary](results/2026-12-24/native-ksm/repeated-5/README.md), and
   [six-point sweep](results/2026-12-24/native-ksm/divergence-six-point/README.md).
   The bounded nested-KVM pilot and sweep remain separate guest-only evidence:

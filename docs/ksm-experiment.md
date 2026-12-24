@@ -125,6 +125,14 @@ no monotonic relationship to requested divergence in these three-run samples.
 This remains one host and one synthetic workload; global KSM counters are
 unattributed, and net whole-host savings are not established.
 
+An eight-clone, three-pair zero-divergence repeat also completed at
+[`eight-clone-repeat-3`](../results/2026-12-25/native-ksm/eight-clone-repeat-3/README.md).
+The KSM arm showed lower clone PSS in each pair, with median 8,096 KiB lower
+PSS in the RAM mapping and 9,552 KiB of RAM-mapping KSM across eight clone
+processes. Its conventional baseline QEMU processes were mergeable but had
+zero merged pages and negative process profit. The result does not include
+complete kernel/KVM accounting or establish a general density gain.
+
 The summary rejects pairs with different clone counts, guest RAM sizes,
 divergence sizes or scopes, guest image provenance, QEMU/kernel versions, or
 host page-size/KVM configuration. It also verifies that the control result

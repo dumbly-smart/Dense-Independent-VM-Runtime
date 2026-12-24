@@ -34,5 +34,8 @@ KSM merging in clone QEMU processes at every divergence point, with median
 merged pages from 746 to 821 and clone RAM-mapping KSM from 2,268 to 2,600
 KiB. Neither those process counters nor the process-PSS difference establish
 net host-memory benefit; the three-pair samples showed no monotonic trend with
-requested divergence. Global counters remain unattributed, samples are small
-and sequential, and other workloads and clone counts remain untested.
+requested divergence. A separate three-pair eight-clone comparison measured
+median 8,096 KiB lower clone RAM-mapping PSS in the KSM arm and 9,552 KiB of
+KSM pages in clone RAM mappings. Host-global counters remain unattributed,
+samples are small and sequential, and other workloads and clone counts remain
+untested. See the [eight-clone result](../../2026-12-25/native-ksm/eight-clone-repeat-3/README.md).

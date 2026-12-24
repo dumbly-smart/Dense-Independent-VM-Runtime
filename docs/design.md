@@ -138,7 +138,9 @@ global counters remain unattributed, and samples are small. See [`native KSM
 results`](../results/2026-12-24/native-ksm/README.md), the [`instrumented
 repeat`](../results/2026-12-24/native-ksm/post-instrumentation-5/README.md),
 the [`instrumented sweep`](../results/2026-12-24/native-ksm/divergence-six-point-post-instrumentation/README.md),
-and the separate [`nested sweep`](../results/2026-12-24/nested-ksm/divergence-sweep/README.md).
+and the [`eight-clone repeat`](../results/2026-12-25/native-ksm/eight-clone-repeat-3/README.md).
+At eight clones, the KSM arm had a median 8,096 KiB lower clone RAM-mapping
+PSS than control; complete kernel/KVM memory accounting was not collected.
 The `memory-map` report now includes the kernel's per-process `KSM` field when
 the host exposes it, while preserving an unknown value when unavailable.
 Recursive template-tree COW proofs materialize generated
