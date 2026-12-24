@@ -172,6 +172,29 @@ fn sha256(path: &Path) -> Result<String, String> {
         .ok_or_else(|| "empty sha256sum output".to_string())
 }
 
+fn kernel_provenance(
+    path: &Path,
+    override_requested: bool,
+    require_bzimage: bool,
+) -> Result<Value, String> {
+    let bytes = fs::read(path)
+        .map_err(|error| format!("read selected guest kernel {}: {error}", path.display()))?;
+    let info = match parse_x86_bzimage(&bytes) {
+        Ok(info) => Some(info),
+        Err(error) if require_bzimage => return Err(error),
+        Err(_) => None,
+    };
+    Ok(json!({
+        "path": path,
+        "image_description": output(Command::new("file").args(["--brief"]).arg(path))?.trim(),
+        "release": info.as_ref().map(|info| info.release.as_str()),
+        "version_string": info.as_ref().map(|info| info.version_string.as_str()),
+        "protocol_version": info.as_ref().map(|info| info.protocol_version),
+        "sha256": sha256(path)?,
+        "override_requested": override_requested
+    }))
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct KernelImageInfo {
     release: String,
@@ -636,6 +659,34 @@ mod login_tests {
             synthetic_kernel_candidates("6.18.68-1-lts", Some(Path::new("/tmp/custom-kernel"))),
             vec![PathBuf::from("/tmp/custom-kernel")]
         );
+    }
+
+    #[test]
+    fn kernel_provenance_records_parsed_release_path_hash_and_override_flag() {
+        let nonce = SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let path = std::env::temp_dir().join(format!(
+            "densevm-kernel-provenance-{}-{nonce}",
+            std::process::id()
+        ));
+        fs::write(
+            &path,
+            fake_bzimage("6.18.68-1-lts (baseline fixture)", 0x100, 4),
+        )
+        .unwrap();
+        let provenance = kernel_provenance(&path, false, true).unwrap();
+        assert_eq!(provenance["path"], path.to_string_lossy().as_ref());
+        assert_eq!(provenance["release"], "6.18.68-1-lts");
+        assert_eq!(
+            provenance["version_string"],
+            "6.18.68-1-lts (baseline fixture)"
+        );
+        assert_eq!(provenance["protocol_version"], 0x020f);
+        assert_eq!(provenance["sha256"], sha256(&path).unwrap());
+        assert_eq!(provenance["override_requested"], false);
+        let _ = fs::remove_file(path);
     }
 
     #[test]
@@ -3029,12 +3080,8 @@ fn run_two_clone(
         .map_err(|e| format!("create new output directory: {e}"))?;
     let out = out.canonicalize().map_err(|e| e.to_string())?;
     let mut guest = prepare_guest(&out, guest_dir, selected_kernel)?;
-    let kernel_provenance = json!({
-        "path": guest.kernel,
-        "image_description": output(Command::new("file").args(["--brief"]).arg(&guest.kernel))?.trim(),
-        "sha256": sha256(&guest.kernel)?,
-        "override_requested": kernel.is_some()
-    });
+    let kernel_provenance =
+        kernel_provenance(&guest.kernel, kernel.is_some(), guest_dir.is_none())?;
     guest.merge = ksm;
     let identity_validation = guest.metadata["identity_validation"] == true;
     if identity_validation && range {
@@ -4506,6 +4553,7 @@ pub fn run_baseline(
     fs::create_dir(out).map_err(|e| format!("create new output directory: {e}"))?;
     let out = out.canonicalize().map_err(|e| e.to_string())?;
     let guest = prepare_guest(&out, None, Some(&selected_kernel))?;
+    let kernel_provenance = kernel_provenance(&guest.kernel, false, true)?;
     let base = out.join("base.qcow2");
     checked(
         Command::new("qemu-img")
@@ -4646,7 +4694,8 @@ pub fn run_baseline(
         };
         guests.push(json!({"index":index,"pid":vm.pid(),"qemu_command":vm.command,"memory":measure(vm.pid())?,"idle_cpu_ticks":idle_cpu_ticks[index as usize],"active_cpu_ticks":active_cpu_ticks[index as usize],"active_cpu_percent_one_core":cpu_ticks_as_percent_of_one_core(active_cpu_ticks[index as usize], active_cpu_sample_interval_ms, ticks_per_second),"disk_allocated_bytes":allocated_bytes(&disk)?,"tcg_translation_trace":translation}));
     }
-    let result = json!({"experiment":"baseline","accelerator":if tcg { "tcg" } else { "kvm" },"guest_cpu_model":if tcg { "max" } else { "host" },"host":host,"count":count,"guest_ram_mib":RAM_MIB,"host_mem_available_kib_at_start":available_kib,"time_to_ready_ms":elapsed,"cgroup_memory_at_ready":cgroup_memory_at_ready,"idle_cpu_sample_interval_ms":idle_cpu_sample_interval_ms,"active_cpu_sample_interval_ms":active_cpu_sample_interval_ms,"active_cpu_workload":{"guest_command":format!("cpu-burn {ACTIVE_CPU_BURN_MS}"),"ticks_per_second":ticks_per_second},"cpu_ticks_units":"raw /proc/<pid>/stat scheduler ticks","translation_metrics":if trace_translations && trace_codegen_complete { "translate_block events, guest-PC reuse, cumulative generated TB bytes, and monotonic wall duration around setjmp_gen_code; per-phase summaries split boot/readiness, idle, and active workload; generated bytes are not current cache residency, duration is not thread CPU time" } else if trace_translations { "translate_block events and guest-PC reuse split by boot/readiness, idle, and active workload; generated code size and translation duration unavailable" } else { "not instrumented in this baseline" },"translation_trace_perturbs_timing":trace_translations,"translation_trace_phase_boundary_perturbs_timing":if trace_translations { "each traced guest is briefly paused and resumed at READY and before the active workload; phase boundaries are QMP-frozen log offsets, not exact guest instruction boundaries" } else { "not applicable: translation tracing is disabled" },"vms":guests});
+    let mut result = json!({"experiment":"baseline","accelerator":if tcg { "tcg" } else { "kvm" },"guest_cpu_model":if tcg { "max" } else { "host" },"host":host,"count":count,"guest_ram_mib":RAM_MIB,"host_mem_available_kib_at_start":available_kib,"time_to_ready_ms":elapsed,"cgroup_memory_at_ready":cgroup_memory_at_ready,"idle_cpu_sample_interval_ms":idle_cpu_sample_interval_ms,"active_cpu_sample_interval_ms":active_cpu_sample_interval_ms,"active_cpu_workload":{"guest_command":format!("cpu-burn {ACTIVE_CPU_BURN_MS}"),"ticks_per_second":ticks_per_second},"cpu_ticks_units":"raw /proc/<pid>/stat scheduler ticks","translation_metrics":if trace_translations && trace_codegen_complete { "translate_block events, guest-PC reuse, cumulative generated TB bytes, and monotonic wall duration around setjmp_gen_code; per-phase summaries split boot/readiness, idle, and active workload; generated bytes are not current cache residency, duration is not thread CPU time" } else if trace_translations { "translate_block events and guest-PC reuse split by boot/readiness, idle, and active workload; generated code size and translation duration unavailable" } else { "not instrumented in this baseline" },"translation_trace_perturbs_timing":trace_translations,"translation_trace_phase_boundary_perturbs_timing":if trace_translations { "each traced guest is briefly paused and resumed at READY and before the active workload; phase boundaries are QMP-frozen log offsets, not exact guest instruction boundaries" } else { "not applicable: translation tracing is disabled" },"vms":guests});
+    result["kernel_provenance"] = kernel_provenance;
     fs::write(
         out.join("baseline.json"),
         serde_json::to_vec_pretty(&result).map_err(|e| e.to_string())?,
