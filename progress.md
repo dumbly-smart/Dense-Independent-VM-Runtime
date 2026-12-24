@@ -96,10 +96,10 @@ the tested QEMU, kernel, guest, devices, and workload.
   IOAPIC IRR stayed empty and QEMU IRQ counters did not change; A returned PONG
   after resume. No pending interrupt was observed, so queue isolation remains
   unknown; other device paths remain untested. The current-build test was
-  rerun after adding QEMU LAPIC ISR parsing: ISR was empty for A and B before
-  and after the paused send, while IRR remained unobserved; the running send
-  incremented only A. This records another state field but still does not
-  demonstrate queued-interrupt isolation. Evidence:
+  rerun after adding QEMU LAPIC ISR parsing, first on one vCPU and then on two.
+  IRR and ISR were empty on CPU 0 and CPU 1 in both clones before/after the
+  paused send; the running send incremented only A. This records another state
+  field but still does not demonstrate queued-interrupt isolation. Evidence:
   [`LAPIC IRR/ISR observation`](results/2026-12-24/lapic-pending-isr/README.md)
   and `results/2026-11-01/maskable-interrupt-isolation-two-clones.md`.
 - A fresh QEMU 11.1.2 / Linux 7.2.11-arch1-1 run of the ignored LAPIC TPR

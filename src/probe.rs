@@ -3969,6 +3969,35 @@ fn run_two_clone(
                 )?;
                 let a_lapic_after = qemu_lapic_snapshot(&mut aq, 0)?;
                 let b_lapic_after = qemu_lapic_snapshot(&mut bq, 0)?;
+                let mut lapic_per_vcpu = Vec::with_capacity(usize::from(vcpus));
+                for cpu_index in 0..vcpus {
+                    let (a_before, b_before, a_after, b_after) = if cpu_index == 0 {
+                        (
+                            a_lapic_before.clone(),
+                            b_lapic_before.clone(),
+                            a_lapic_after.clone(),
+                            b_lapic_after.clone(),
+                        )
+                    } else {
+                        (
+                            qemu_lapic_snapshot(&mut aq, cpu_index)?,
+                            qemu_lapic_snapshot(&mut bq, cpu_index)?,
+                            qemu_lapic_snapshot(&mut aq, cpu_index)?,
+                            qemu_lapic_snapshot(&mut bq, cpu_index)?,
+                        )
+                    };
+                    lapic_per_vcpu.push(json!({
+                        "cpu_index":cpu_index,
+                        "a_irr_before":parse_qemu_lapic_irr_pending(&a_before).ok(),
+                        "b_irr_before":parse_qemu_lapic_irr_pending(&b_before).ok(),
+                        "a_irr_after_paused_send":parse_qemu_lapic_irr_pending(&a_after).ok(),
+                        "b_irr_after_paused_send":parse_qemu_lapic_irr_pending(&b_after).ok(),
+                        "a_isr_before":parse_qemu_lapic_isr_pending(&a_before).ok(),
+                        "b_isr_before":parse_qemu_lapic_isr_pending(&b_before).ok(),
+                        "a_isr_after_paused_send":parse_qemu_lapic_isr_pending(&a_after).ok(),
+                        "b_isr_after_paused_send":parse_qemu_lapic_isr_pending(&b_after).ok(),
+                    }));
+                }
                 let pending_state = match (
                     parse_qemu_lapic_irr_pending(&a_lapic_before),
                     parse_qemu_lapic_irr_pending(&b_lapic_before),
@@ -4043,6 +4072,7 @@ fn run_two_clone(
                             "b_after_paused_send":parse_qemu_lapic_isr_pending(&b_lapic_after).ok(),
                             "unknown_fields_remain_null":true
                         }),
+                        "lapic_per_vcpu":lapic_per_vcpu,
                         "paused_serial_input":serial_pending,
                         "lapic_output":{"a_before":a_lapic_before,"b_before":b_lapic_before,"a_after":a_lapic_after,"b_after":b_lapic_after},
                         "paused_qmp_reply":paused_injection,

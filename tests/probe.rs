@@ -378,6 +378,8 @@ fn qmp_keyboard_interrupt_is_observed_only_by_the_target_clone() {
             "probe",
             "--skip-guest-oom",
             "--maskable-interrupt-isolation",
+            "--vcpus",
+            "2",
             "--divergence-percent",
             "0",
             "--out",
@@ -422,6 +424,17 @@ fn qmp_keyboard_interrupt_is_observed_only_by_the_target_clone() {
             .is_boolean()
             || result["maskable_interrupt_isolation"]["lapic_isr_in_service"]["b_after_paused_send"]
                 .is_null()
+    );
+    assert_eq!(
+        result["maskable_interrupt_isolation"]["lapic_per_vcpu"]
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
+    assert_eq!(
+        result["maskable_interrupt_isolation"]["lapic_per_vcpu"][1]["cpu_index"],
+        1
     );
 }
 
