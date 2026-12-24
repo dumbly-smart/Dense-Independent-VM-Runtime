@@ -59,9 +59,9 @@ class RepeatSummaryTests(unittest.TestCase):
                 },
             }
         summary = repeat.summarize_trials([
-            {"comparison": comparison(0, 10)},
-            {"comparison": comparison(10, 20)},
-            {"comparison": comparison(20, 30)},
+            {"arm_order": "control-first", "comparison": comparison(0, 10)},
+            {"arm_order": "ksm-first", "comparison": comparison(10, 20)},
+            {"arm_order": "control-first", "comparison": comparison(20, 30)},
         ])
         self.assertEqual(summary["control_pss_delta_kib"]["median"], 20)
         self.assertEqual(summary["control_baseline_process_pss_kib"]["median"], 310)
@@ -78,6 +78,13 @@ class RepeatSummaryTests(unittest.TestCase):
         self.assertEqual(summary["with_ksm_process_ksm_rmap_items_after"]["median"], 24)
         self.assertEqual(summary["with_ksm_process_ksm_profit_bytes_after"]["median"], 17)
         self.assertEqual(summary["with_ksm_process_ksm_mergeable_clones_after"]["median"], 1)
+        by_order = repeat.summarize_by_arm_order([
+            {"arm_order": "control-first", "comparison": comparison(0, 10)},
+            {"arm_order": "ksm-first", "comparison": comparison(10, 20)},
+            {"arm_order": "control-first", "comparison": comparison(20, 30)},
+        ])
+        self.assertEqual(by_order["control-first"]["control_pss_delta_kib"]["median"], 20)
+        self.assertEqual(by_order["ksm-first"]["control_pss_delta_kib"]["median"], 20)
 
     def test_empty_trial_set_keeps_statistics_unknown(self):
         summary = repeat.summarize_trials([])

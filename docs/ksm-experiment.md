@@ -100,7 +100,8 @@ for every pair. Use `--alternate-order` to start odd pairs with the control and
 even pairs with KSM. This balances a fixed first-arm effect across an even
 number of trials; it does not remove cache noise or other host interference.
 The selected order is stored in each trial's `run-status.json` and in
-`summary.json`.
+`summary.json`. The summary also reports arm-order counts and separate medians
+and ranges for each order.
 
 ```sh
 experiments/cgroup/run-ksm-repeat.sh \

@@ -7,8 +7,9 @@ Usage: experiments/cgroup/run-ksm-repeat.sh --out DIR [repeat.py options]
 
 Run repeated paired native KSM probes with a separate delegated cgroup-v2
 memory scope for each arm. Supports the repeat.py options --runs, --count,
---divergence-percent, --sudo-ksm, and --alternate-order. It does not enable controllers or set
-memory limits. DenseVM records memory.current and memory.stat at probe stages.
+--divergence-percent, --sudo-ksm, and --alternate-order. It does not enable
+controllers or set memory limits. DenseVM records memory.current and
+memory.stat at probe stages.
 USAGE
 }
 

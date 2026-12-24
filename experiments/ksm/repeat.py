@@ -85,6 +85,14 @@ def summarize_trials(trials: list[dict[str, Any]]) -> dict[str, Any]:
     return summary
 
 
+def summarize_by_arm_order(trials: list[dict[str, Any]]) -> dict[str, Any]:
+    orders = sorted({trial.get("arm_order", "unknown") for trial in trials})
+    return {
+        order: summarize_trials([trial for trial in trials if trial.get("arm_order", "unknown") == order])
+        for order in orders
+    }
+
+
 def write_json(path: Path, value: Any) -> None:
     path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n")
 
@@ -171,6 +179,11 @@ def main() -> int:
                     "status": "incomplete",
                     "completed_trials": len(trials),
                     "requested_trials": args.runs,
+                    "arm_order_counts": {
+                        order: sum(t["arm_order"] == order for t in trials)
+                        for order in sorted({t["arm_order"] for t in trials})
+                    },
+                    "statistics_by_arm_order": summarize_by_arm_order(trials),
                     "trials": [{"trial": t["trial"], "arm_order": t["arm_order"], "comparison": t["comparison"]} for t in trials],
                 })
                 break
@@ -184,6 +197,11 @@ def main() -> int:
         "host_ksm_final": final_host_run,
         "host_setting_restored": final_host_run == meta["host_ksm_initial"],
         "statistics": summarize_trials(trials),
+        "arm_order_counts": {
+            order: sum(t["arm_order"] == order for t in trials)
+            for order in sorted({t["arm_order"] for t in trials})
+        },
+        "statistics_by_arm_order": summarize_by_arm_order(trials),
         "arm_order_mode": meta["arm_order_mode"],
         "trials": [{"trial": t["trial"], "arm_order": t["arm_order"], "comparison": t["comparison"]} for t in trials],
         "interpretation": "KSM counters and ksmd ticks are host-global; these repeated measurements do not attribute all changes to DenseVM.",
