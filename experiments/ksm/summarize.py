@@ -90,6 +90,20 @@ def _counter_deltas(data: dict[str, Any]) -> dict[str, int | None]:
     }
 
 
+def _sum_process_ksm_stat(data: dict[str, Any], field: str) -> dict[str, int | None]:
+    result: dict[str, int | None] = {}
+    for phase in ("before_divergence", "after_divergence"):
+        clones = data.get("snapshots", {}).get(phase, {}).get("clones")
+        values = [
+            clone.get("ksm_stat", {}).get("fields", {}).get(field)
+            for clone in clones
+        ] if isinstance(clones, list) else []
+        result["before" if phase == "before_divergence" else "after"] = (
+            sum(values) if values and all(type(value) is int for value in values) else None
+        )
+    return result
+
+
 def _run_summary(data: dict[str, Any], source: Path, ksm_requested: bool) -> dict[str, Any]:
     telemetry = data["ksm_telemetry"]
     return {
@@ -99,6 +113,9 @@ def _run_summary(data: dict[str, Any], source: Path, ksm_requested: bool) -> dic
         "ram_mapping_pss_kib": _sum_metric(data, "pss_kib", "ram_mapping"),
         "clone_ksm_kib": _sum_metric(data, "ksm_kib", "memory"),
         "ram_mapping_ksm_kib": _sum_metric(data, "ksm_kib", "ram_mapping"),
+        "process_ksm_merging_pages": _sum_process_ksm_stat(data, "ksm_merging_pages"),
+        "process_ksm_zero_pages": _sum_process_ksm_stat(data, "ksm_zero_pages"),
+        "process_ksm_profit_bytes": _sum_process_ksm_stat(data, "ksm_process_profit"),
         "ksm_counter_deltas": _counter_deltas(data),
         "ksmd_cpu_ticks_delta": telemetry.get("ksmd_cpu_ticks_delta"),
         "ksm_telemetry_scope": telemetry.get("scope"),

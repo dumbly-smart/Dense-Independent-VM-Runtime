@@ -123,7 +123,12 @@ strings from sysfs are normalized to integers. Missing measurements stay
 `null`. Fresh result JSON also carries the per-process and RAM-mapping
 `KSM` values from `/proc/smaps`; pair summaries preserve these as
 `clone_ksm_kib` and `ram_mapping_ksm_kib` before and after divergence. Older
-result files without the field remain explicitly unknown.
+result files without the field remain explicitly unknown. Fresh probe
+snapshots also capture each QEMU process's `/proc/PID/ksm_stat`; paired
+summaries aggregate `ksm_merging_pages`, `ksm_zero_pages`, and
+`ksm_process_profit` separately for each phase. These process-specific fields
+improve attribution but still include all KSM-eligible mappings in that QEMU
+process, not just the template RAM file.
 KSM counters and `ksmd` CPU ticks are host-global; other processes can affect
 them. The PSS values are summed QEMU process measurements and do not include
 all kernel/KVM allocations. A positive `pages_shared` delta alone does not

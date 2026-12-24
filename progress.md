@@ -68,10 +68,13 @@ the tested QEMU, kernel, guest, devices, and workload.
 - `memory-map` now reports optional per-process KSM KiB and page estimates from
   the kernel's `/proc/<pid>/smaps` `KSM` field. Missing kernel support remains
   `null`; this mapping-level field is distinct from host-global KSM counters.
-  It also reports `/proc/<pid>/ksm_stat` fields when exposed. The 2026-12-24
-  CLI smoke reported 0 merging pages and a zero process-profit estimate for
-  its private mapping; this confirms parsing only and did not observe any KSM
-  merges. Existing host KSM experiment files predate these per-process fields.
+  It also reports `/proc/<pid>/ksm_stat` fields when exposed. Fresh probe
+  snapshots now preserve those per-process fields, and KSM pair summaries
+  report phase-by-phase totals for merging pages, zero pages, and process
+  profit. The 2026-12-24 CLI smoke reported 0 merging pages and a zero
+  process-profit estimate for its private mapping; this confirms parsing only
+  and did not observe any KSM merges. Existing host KSM experiment files
+  predate these per-process fields.
 - **CPU/device semantics: partial.** Previous KVM samples captured vCPU0 GPR/GS
   and selected LAPIC TPR state. The probe now parses all `info registers -a`
   GPR blocks separately by vCPU, and a two-clone KVM restore succeeded on

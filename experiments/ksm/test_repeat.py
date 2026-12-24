@@ -18,12 +18,16 @@ class RepeatSummaryTests(unittest.TestCase):
                     "ram_mapping_pss_kib": {"before": 80, "after": 90 + delta},
                     "clone_ksm_kib": {"before": 4, "after": 5 + delta},
                     "ram_mapping_ksm_kib": {"before": 2, "after": 3 + delta},
+                    "process_ksm_merging_pages": {"before": 1, "after": 2 + delta},
+                    "process_ksm_profit_bytes": {"before": -10, "after": -5 + delta},
                 },
                 "with_ksm": {
                     "clone_pss_kib": {"before": 100, "after": 120 + delta},
                     "ram_mapping_pss_kib": {"before": 70, "after": 80 + delta},
                     "clone_ksm_kib": {"before": 6, "after": 8 + delta},
                     "ram_mapping_ksm_kib": {"before": 3, "after": 4 + delta},
+                    "process_ksm_merging_pages": {"before": 3, "after": 4 + delta},
+                    "process_ksm_profit_bytes": {"before": 6, "after": 7 + delta},
                     "ksm_counter_deltas": {"pages_shared": shared, "pages_sharing": shared // 2},
                     "ksmd_cpu_ticks_delta": 3,
                 },
@@ -40,12 +44,15 @@ class RepeatSummaryTests(unittest.TestCase):
         self.assertEqual(summary["paired_after_pss_reduction_kib"]["per_trial"], [-10.0, -10.0, -10.0])
         self.assertEqual(summary["control_process_ksm_kib_after"]["median"], 15)
         self.assertEqual(summary["with_ksm_ram_mapping_ksm_kib_after"]["per_trial"], [4.0, 14.0, 24.0])
+        self.assertEqual(summary["control_process_ksm_merging_pages_after"]["median"], 12)
+        self.assertEqual(summary["with_ksm_process_ksm_profit_bytes_after"]["median"], 17)
 
     def test_empty_trial_set_keeps_statistics_unknown(self):
         summary = repeat.summarize_trials([])
         self.assertIsNone(summary["ksm_pss_delta_kib"]["median"])
         self.assertEqual(summary["ksm_pss_delta_kib"]["known_count"], 0)
         self.assertIsNone(summary["with_ksm_process_ksm_kib_after"]["median"])
+        self.assertIsNone(summary["with_ksm_process_ksm_merging_pages_after"]["median"])
 
 
 if __name__ == "__main__":

@@ -33,10 +33,26 @@ def sample_result(offset: int, ksm_run: int = 0) -> dict:
                     {
                         "memory": {"pss_kib": 100 + offset, "ksm_kib": 4 + offset},
                         "ram_mapping": {"pss_kib": 40 + offset, "ksm_kib": 2 + offset},
+                        "ksm_stat": {
+                            "status": "available",
+                            "fields": {
+                                "ksm_merging_pages": 2 + offset,
+                                "ksm_zero_pages": 1,
+                                "ksm_process_profit": -10 + offset,
+                            },
+                        },
                     },
                     {
                         "memory": {"pss_kib": 200 + offset, "ksm_kib": 6 + offset},
                         "ram_mapping": {"pss_kib": 60 + offset, "ksm_kib": 3 + offset},
+                        "ksm_stat": {
+                            "status": "available",
+                            "fields": {
+                                "ksm_merging_pages": 3 + offset,
+                                "ksm_zero_pages": 2,
+                                "ksm_process_profit": -5 + offset,
+                            },
+                        },
                     },
                 ]
             },
@@ -45,10 +61,26 @@ def sample_result(offset: int, ksm_run: int = 0) -> dict:
                     {
                         "memory": {"pss_kib": 130 + offset, "ksm_kib": 8 + offset},
                         "ram_mapping": {"pss_kib": 70 + offset, "ksm_kib": 5 + offset},
+                        "ksm_stat": {
+                            "status": "available",
+                            "fields": {
+                                "ksm_merging_pages": 4 + offset,
+                                "ksm_zero_pages": 1,
+                                "ksm_process_profit": -4 + offset,
+                            },
+                        },
                     },
                     {
                         "memory": {"pss_kib": 230 + offset, "ksm_kib": 10 + offset},
                         "ram_mapping": {"pss_kib": 90 + offset, "ksm_kib": 7 + offset},
+                        "ksm_stat": {
+                            "status": "available",
+                            "fields": {
+                                "ksm_merging_pages": 5 + offset,
+                                "ksm_zero_pages": 2,
+                                "ksm_process_profit": -3 + offset,
+                            },
+                        },
                     },
                 ]
             },
@@ -90,6 +122,8 @@ class KsmSummaryTests(unittest.TestCase):
         self.assertEqual(summary["control"]["ram_mapping_ksm_kib"], {"before": 5, "after": 12})
         self.assertEqual(summary["with_ksm"]["clone_pss_kib"], {"before": 320, "after": 380})
         self.assertEqual(summary["with_ksm"]["clone_ksm_kib"], {"before": 30, "after": 38})
+        self.assertEqual(summary["control"]["process_ksm_merging_pages"], {"before": 5, "after": 9})
+        self.assertEqual(summary["control"]["process_ksm_profit_bytes"], {"before": -15, "after": -7})
         self.assertEqual(summary["with_ksm"]["ksm_counter_deltas"]["pages_shared"], 4)
         self.assertEqual(summary["with_ksm"]["ksm_counter_deltas"]["pages_sharing"], 6)
         self.assertEqual(summary["with_ksm"]["ksmd_cpu_ticks_delta"], 4)
@@ -106,6 +140,12 @@ class KsmSummaryTests(unittest.TestCase):
         del result["snapshots"]["before_divergence"]["clones"][0]["ram_mapping"]["ksm_kib"]
         summary = self.summarize(result, sample_result(0, ksm_run=1))
         self.assertIsNone(summary["control"]["ram_mapping_ksm_kib"]["before"])
+
+    def test_unavailable_process_ksm_stat_stays_unknown(self) -> None:
+        result = sample_result(0)
+        del result["snapshots"]["before_divergence"]["clones"][1]["ksm_stat"]
+        summary = self.summarize(result, sample_result(0, ksm_run=1))
+        self.assertIsNone(summary["control"]["process_ksm_merging_pages"]["before"])
 
     def test_rejects_non_probe_input(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

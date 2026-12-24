@@ -1,6 +1,6 @@
 use crate::cli::RtcClock;
 use crate::identity::CloneIdentity;
-use crate::metrics::{MemoryTotals, parse_smaps_for_path, parse_smaps_rollup};
+use crate::metrics::{MemoryTotals, parse_ksm_stat, parse_smaps_for_path, parse_smaps_rollup};
 use crate::qmp::Qmp;
 use serde_json::{Value, json};
 use std::fs::{self, File};
@@ -1920,7 +1920,7 @@ fn snapshot(pids: &[u32], ram: &Path, page_size_bytes: u64) -> Result<Value, Str
     let mut clones = Vec::new();
     for pid in pids {
         clones.push(
-            json!({"pid":pid,"memory":measure(*pid)?,"ram_mapping":measure_mapping(*pid, ram, page_size_bytes)?}),
+            json!({"pid":pid,"memory":measure(*pid)?,"ram_mapping":measure_mapping(*pid, ram, page_size_bytes)?,"ksm_stat":measure_ksm_stat(*pid)}),
         );
     }
     Ok(json!({
@@ -1929,6 +1929,16 @@ fn snapshot(pids: &[u32], ram: &Path, page_size_bytes: u64) -> Result<Value, Str
         "cgroup_memory":cgroup_memory_snapshot(),
         "sampling":"sequential procfs reads while all clones are alive"
     }))
+}
+
+fn measure_ksm_stat(pid: u32) -> Value {
+    match fs::read_to_string(format!("/proc/{pid}/ksm_stat")) {
+        Ok(input) => match parse_ksm_stat(&input) {
+            Ok(fields) => json!({"status":"available", "fields":fields}),
+            Err(error) => json!({"status":"unavailable", "reason":error}),
+        },
+        Err(error) => json!({"status":"unavailable", "reason":error.to_string()}),
+    }
 }
 
 fn cgroup_memory_snapshot() -> Value {
