@@ -15,7 +15,11 @@ class RepeatSummaryTests(unittest.TestCase):
             return {
                 "control": {
                     "baseline_process_pss_kib": 300 + delta,
+                    "baseline_process_ksm_kib": 0,
+                    "baseline_process_ksm_rmap_items": 0,
                     "baseline_process_ksm_merging_pages": 2,
+                    "baseline_process_ksm_profit_bytes": 0,
+                    "baseline_process_ksm_mergeable_vms": 0,
                     "clone_pss_kib": {"before": 100, "after": 110 + delta},
                     "ram_mapping_pss_kib": {"before": 80, "after": 90 + delta},
                     "clone_ksm_kib": {"before": 4, "after": 5 + delta},
@@ -27,7 +31,11 @@ class RepeatSummaryTests(unittest.TestCase):
                 },
                 "with_ksm": {
                     "baseline_process_pss_kib": 310 + delta,
+                    "baseline_process_ksm_kib": 4,
+                    "baseline_process_ksm_rmap_items": 7,
                     "baseline_process_ksm_merging_pages": 4,
+                    "baseline_process_ksm_profit_bytes": 4096,
+                    "baseline_process_ksm_mergeable_vms": 1,
                     "clone_pss_kib": {"before": 100, "after": 120 + delta},
                     "ram_mapping_pss_kib": {"before": 70, "after": 80 + delta},
                     "clone_ksm_kib": {"before": 6, "after": 8 + delta},
@@ -48,6 +56,8 @@ class RepeatSummaryTests(unittest.TestCase):
         self.assertEqual(summary["control_pss_delta_kib"]["median"], 20)
         self.assertEqual(summary["control_baseline_process_pss_kib"]["median"], 310)
         self.assertEqual(summary["with_ksm_baseline_process_ksm_merging_pages"]["median"], 4)
+        self.assertEqual(summary["with_ksm_baseline_process_ksm_rmap_items"]["median"], 7)
+        self.assertEqual(summary["with_ksm_baseline_process_ksm_mergeable_vms"]["median"], 1)
         self.assertEqual(summary["control_pss_delta_kib"]["min"], 10)
         self.assertEqual(summary["control_pss_delta_kib"]["max"], 30)
         self.assertEqual(summary["ksm_pages_shared_delta"]["median"], 20)
