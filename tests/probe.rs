@@ -413,6 +413,16 @@ fn qmp_keyboard_interrupt_is_observed_only_by_the_target_clone() {
             .as_str(),
         Some("verified" | "unknown")
     ));
+    assert!(
+        result["maskable_interrupt_isolation"]["lapic_isr_in_service"]["a_before"].is_boolean()
+            || result["maskable_interrupt_isolation"]["lapic_isr_in_service"]["a_before"].is_null()
+    );
+    assert!(
+        result["maskable_interrupt_isolation"]["lapic_isr_in_service"]["b_after_paused_send"]
+            .is_boolean()
+            || result["maskable_interrupt_isolation"]["lapic_isr_in_service"]["b_after_paused_send"]
+                .is_null()
+    );
 }
 
 #[test]

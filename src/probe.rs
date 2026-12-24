@@ -1169,6 +1169,15 @@ mod login_tests {
             Ok(true)
         );
         assert!(parse_qemu_lapic_irr_pending("ISR (none)").is_err());
+        assert_eq!(parse_qemu_lapic_isr_pending("ISR (none)"), Ok(false));
+        assert_eq!(
+            parse_qemu_lapic_isr_pending("ISR 0x00000000 0x00000004"),
+            Ok(true)
+        );
+        assert_eq!(
+            parse_qemu_lapic_isr_pending("ISR[0x00]=0x00000000"),
+            Ok(false)
+        );
     }
 
     #[test]
@@ -2609,11 +2618,11 @@ fn parse_qemu_lapic_tpr(output: &str) -> Result<u8, String> {
     u8::from_str_radix(value, 16).map_err(|error| format!("invalid QEMU LAPIC TPR: {error}"))
 }
 
-fn parse_qemu_lapic_irr_pending(output: &str) -> Result<bool, String> {
+fn parse_qemu_lapic_bitmap_pending(output: &str, register: &str) -> Result<bool, String> {
     let line = output
         .lines()
-        .find(|line| line.trim_start().starts_with("IRR"))
-        .ok_or("QEMU LAPIC output omitted IRR")?;
+        .find(|line| line.trim_start().starts_with(register))
+        .ok_or_else(|| format!("QEMU LAPIC output omitted {register}"))?;
     if line.contains("(none)") {
         return Ok(false);
     }
@@ -2635,7 +2644,7 @@ fn parse_qemu_lapic_irr_pending(output: &str) -> Result<bool, String> {
             continue;
         };
         let value = u32::from_str_radix(hex, 16)
-            .map_err(|error| format!("invalid QEMU LAPIC IRR bitmap {bitmap}: {error}"))?;
+            .map_err(|error| format!("invalid QEMU LAPIC {register} bitmap {bitmap}: {error}"))?;
         found_bitmap = true;
         if value != 0 {
             return Ok(true);
@@ -2644,8 +2653,18 @@ fn parse_qemu_lapic_irr_pending(output: &str) -> Result<bool, String> {
     if found_bitmap {
         Ok(false)
     } else {
-        Err("QEMU LAPIC IRR output contained no recognizable bitmap".into())
+        Err(format!(
+            "QEMU LAPIC {register} output contained no recognizable bitmap"
+        ))
     }
+}
+
+fn parse_qemu_lapic_irr_pending(output: &str) -> Result<bool, String> {
+    parse_qemu_lapic_bitmap_pending(output, "IRR")
+}
+
+fn parse_qemu_lapic_isr_pending(output: &str) -> Result<bool, String> {
+    parse_qemu_lapic_bitmap_pending(output, "ISR")
 }
 
 fn parse_qemu_ioapic_irr_pending(output: &str) -> Result<bool, String> {
@@ -4012,11 +4031,18 @@ fn run_two_clone(
                     Some(verified),
                     json!({
                         "status":if verified {"verified"} else {"failed"},
-                        "method":"pause both guests, sample QEMU LAPIC IRR, QMP send-key to clone A, sample IRR again, resume, and compare guest /proc/interrupts i8042 counters",
+                        "method":"pause both guests, sample QEMU LAPIC IRR/ISR, QMP send-key to clone A, sample IRR/ISR again, resume, and compare guest /proc/interrupts i8042 counters",
                         "scope":"one emulated PS/2 keyboard IRQ path; paused send-key is checked separately from a running send-key; pending IRR is verified only if a queued vector appears in a clean baseline",
                         "a":{"before":a_before,"after_paused_send_resume":a_after_paused_send,"after_running_send":a_after,"paused_send_delta":a_after_paused_send.saturating_sub(a_before),"running_send_delta":a_after.saturating_sub(a_after_paused_send)},
                         "b":{"before":b_before,"after_paused_send_resume":b_after_paused_send,"after_running_send":b_after,"paused_send_delta":b_after_paused_send.saturating_sub(b_before),"running_send_delta":b_after.saturating_sub(b_after_paused_send)},
                         "pending_lapic_irr":pending_state.1,
+                        "lapic_isr_in_service":json!({
+                            "a_before":parse_qemu_lapic_isr_pending(&a_lapic_before).ok(),
+                            "b_before":parse_qemu_lapic_isr_pending(&b_lapic_before).ok(),
+                            "a_after_paused_send":parse_qemu_lapic_isr_pending(&a_lapic_after).ok(),
+                            "b_after_paused_send":parse_qemu_lapic_isr_pending(&b_lapic_after).ok(),
+                            "unknown_fields_remain_null":true
+                        }),
                         "paused_serial_input":serial_pending,
                         "lapic_output":{"a_before":a_lapic_before,"b_before":b_lapic_before,"a_after":a_lapic_after,"b_after":b_lapic_after},
                         "paused_qmp_reply":paused_injection,
