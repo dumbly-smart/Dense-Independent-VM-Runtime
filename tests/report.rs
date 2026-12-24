@@ -23,6 +23,7 @@ fn reports_measured_pss_and_a_separately_labeled_cache_upper_bound() {
         1001
     );
     assert_eq!(report["before_divergence"]["process_private_kib"], 40);
+    assert!(report["before_divergence"]["ksm"]["process_ksm_kib"].is_null());
     assert_eq!(
         report["before_divergence"]["template_ram_mapping"]["pss_kib"],
         200
@@ -39,6 +40,43 @@ fn reports_measured_pss_and_a_separately_labeled_cache_upper_bound() {
     assert_eq!(
         report["cgroup_memory"]["baseline"]["status"],
         "not-recorded"
+    );
+}
+
+#[test]
+fn preserves_optional_mapping_and_process_ksm_accounting() {
+    let mut data = result();
+    for (phase, first_pages, second_pages) in
+        [("before_divergence", 3, 5), ("after_divergence", 7, 11)]
+    {
+        for (index, pages) in [first_pages, second_pages].into_iter().enumerate() {
+            let clone = &mut data["snapshots"][phase]["clones"][index];
+            clone["memory"]["ksm_kib"] = json!(pages * 4);
+            clone["ram_mapping"]["ksm_kib"] = json!(pages * 2);
+            clone["ksm_stat"] = json!({
+                "status":"available",
+                "fields":{
+                    "ksm_merging_pages":pages,
+                    "ksm_zero_pages":index as u64,
+                    "ksm_process_profit":(pages as i64 * 4096) - 8192
+                }
+            });
+        }
+    }
+
+    let report = summarize(&data).unwrap();
+    assert_eq!(report["before_divergence"]["ksm"]["process_ksm_kib"], 32);
+    assert_eq!(
+        report["before_divergence"]["ksm"]["template_ram_mapping_ksm_kib"],
+        16
+    );
+    assert_eq!(
+        report["before_divergence"]["ksm"]["process_ksm_merging_pages"],
+        8
+    );
+    assert_eq!(
+        report["after_divergence"]["ksm"]["process_ksm_zero_pages"],
+        1
     );
 }
 

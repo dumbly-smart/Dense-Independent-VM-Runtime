@@ -21,6 +21,24 @@ fn sum_ram_mapping(clones: &[Value], field: &str) -> Result<u64, String> {
     })
 }
 
+fn sum_optional_u64(clones: &[Value], group: &str, field: &str) -> Value {
+    let Some(total) = clones.iter().try_fold(0u64, |sum, clone| {
+        sum.checked_add(clone[group][field].as_u64()?)
+    }) else {
+        return Value::Null;
+    };
+    json!(total)
+}
+
+fn sum_optional_ksm_stat(clones: &[Value], field: &str) -> Value {
+    let Some(total) = clones.iter().try_fold(0i64, |sum, clone| {
+        sum.checked_add(clone["ksm_stat"]["fields"][field].as_i64()?)
+    }) else {
+        return Value::Null;
+    };
+    json!(total)
+}
+
 fn snapshot_summary(snapshot: &Value, count: u64) -> Result<Value, String> {
     let clones = snapshot["clones"]
         .as_array()
@@ -42,11 +60,20 @@ fn snapshot_summary(snapshot: &Value, count: u64) -> Result<Value, String> {
         "private_kib":private_clean.checked_add(private_dirty).ok_or("template RAM mapping total overflow")?,
         "accounting":"sum across clone mappings of the template RAM file; shared mapped pages are counted once per clone mapping, while mapping PSS apportions shared pages",
     });
+    let ksm = json!({
+        "process_ksm_kib":sum_optional_u64(clones, "memory", "ksm_kib"),
+        "template_ram_mapping_ksm_kib":sum_optional_u64(clones, "ram_mapping", "ksm_kib"),
+        "process_ksm_merging_pages":sum_optional_ksm_stat(clones, "ksm_merging_pages"),
+        "process_ksm_zero_pages":sum_optional_ksm_stat(clones, "ksm_zero_pages"),
+        "process_ksm_profit_bytes":sum_optional_ksm_stat(clones, "ksm_process_profit"),
+        "accounting":"KSM counters are separate from shared/private totals and may be unavailable on older kernels",
+    });
     Ok(json!({
         "process_pss_kib":pss,
         "process_rss_kib":sum_memory(clones, "rss_kib")?,
         "process_private_kib":sum_memory(clones, "private_clean_kib")? + sum_memory(clones, "private_dirty_kib")?,
         "template_ram_mapping":ram_mapping,
+        "ksm":ksm,
         "template_file_resident_kib":cache,
         "process_pss_plus_full_template_cache_kib":pss.checked_add(cache).ok_or("memory total overflow")?,
         "cache_accounting":"PSS plus full template cache intentionally double-counts mapped template pages; this is a conservative user-space bound, not total host memory",
