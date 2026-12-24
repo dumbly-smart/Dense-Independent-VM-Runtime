@@ -10,6 +10,16 @@ SPEC.loader.exec_module(repeat)
 
 
 class RepeatSummaryTests(unittest.TestCase):
+    def test_arm_order_can_alternate_to_balance_fixed_order_effects(self):
+        self.assertEqual(
+            [repeat.trial_arm_order(i, True) for i in range(1, 7)],
+            ["control-first", "ksm-first", "control-first", "ksm-first", "control-first", "ksm-first"],
+        )
+        self.assertEqual(
+            [repeat.trial_arm_order(i, False) for i in range(1, 4)],
+            ["control-first", "control-first", "control-first"],
+        )
+
     def test_summarizes_median_and_range_for_each_trial(self):
         def comparison(delta, shared):
             return {

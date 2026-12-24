@@ -5,7 +5,7 @@ usage() {
   cat <<'USAGE'
 Usage: experiments/ksm/run.sh --out DIR [--count N] [--guest DIR]
        [--divergence-percent 0..100] [--include-guest-oom] [--check-only]
-       [--sudo-ksm]
+       [--sudo-ksm] [--ksm-first]
 
 Runs matched template-COW and template-COW-plus-KSM probes. The output path
 must be new. KSM may initially be disabled or enabled. If already enabled,
@@ -23,6 +23,8 @@ guest=
 skip_guest_oom=1
 check_only=0
 sudo_ksm=0
+ksm_first=0
+arm_order=control-first
 while (($#)); do
   case "$1" in
     --out) (($# >= 2)) || { usage >&2; exit 2; }; out=$2; shift 2 ;;
@@ -32,6 +34,7 @@ while (($#)); do
     --include-guest-oom) skip_guest_oom=0; shift ;;
     --check-only) check_only=1; shift ;;
     --sudo-ksm) sudo_ksm=1; shift ;;
+    --ksm-first) ksm_first=1; arm_order=ksm-first; shift ;;
     --help|-h) usage; exit 0 ;;
     *) printf 'unknown option: %s\n' "$1" >&2; usage >&2; exit 2 ;;
   esac
@@ -93,6 +96,7 @@ if ((check_only)); then
     KSM_PREFLIGHT_BIN=$densevm_bin KSM_PREFLIGHT_COUNT=$count \
     KSM_PREFLIGHT_WRITE_MODE=$write_mode \
     KSM_PREFLIGHT_DIVERGENCE=$divergence_percent \
+    KSM_PREFLIGHT_ARM_ORDER=$arm_order \
     KSM_PREFLIGHT_CGROUP_PARENT=${DENSEVM_CGROUP_PARENT_PATH:-} python3 - <<'PY'
 import json, os
 print(json.dumps({
@@ -105,6 +109,7 @@ print(json.dumps({
     "densevm_binary": os.environ["KSM_PREFLIGHT_BIN"],
     "cgroup_parent": os.environ.get("KSM_PREFLIGHT_CGROUP_PARENT") or None,
     "cgroup_accounting": bool(os.environ.get("KSM_PREFLIGHT_CGROUP_PARENT")),
+    "arm_order": os.environ["KSM_PREFLIGHT_ARM_ORDER"],
     "clone_count": int(os.environ["KSM_PREFLIGHT_COUNT"]),
     "divergence_percent": int(os.environ["KSM_PREFLIGHT_DIVERGENCE"]),
 }, indent=2))
@@ -123,6 +128,7 @@ KSM_PREFLIGHT_STATUS=$status KSM_PREFLIGHT_REASON=$reason \
   KSM_PREFLIGHT_WRITE_MODE=$write_mode \
   KSM_PREFLIGHT_DIVERGENCE=$divergence_percent KSM_PREFLIGHT_GUEST=$guest \
   KSM_PREFLIGHT_SKIP_OOM=$skip_guest_oom \
+  KSM_PREFLIGHT_ARM_ORDER=$arm_order \
   KSM_PREFLIGHT_CGROUP_PARENT=${DENSEVM_CGROUP_PARENT_PATH:-} \
   python3 - "$out/preflight.json" <<'PY'
 import json, os, sys
@@ -136,6 +142,7 @@ print(json.dumps({
     "densevm_binary": os.environ["KSM_PREFLIGHT_BIN"],
     "cgroup_parent": os.environ.get("KSM_PREFLIGHT_CGROUP_PARENT") or None,
     "cgroup_accounting": bool(os.environ.get("KSM_PREFLIGHT_CGROUP_PARENT")),
+    "arm_order": os.environ["KSM_PREFLIGHT_ARM_ORDER"],
     "clone_count": int(os.environ["KSM_PREFLIGHT_COUNT"]),
     "divergence_percent": int(os.environ["KSM_PREFLIGHT_DIVERGENCE"]),
     "guest": os.environ["KSM_PREFLIGHT_GUEST"] or None,
@@ -187,7 +194,7 @@ run_probe_arm() {
 write_run_status() {
   local stage=$1 exit_code=$2 current=$3
   KSM_STAGE=$stage KSM_EXIT_CODE=$exit_code KSM_CURRENT_RUN=$current \
-    KSM_INITIAL_RUN=$initial_run python3 - "$out/run-status.json" <<'PY'
+    KSM_INITIAL_RUN=$initial_run KSM_ARM_ORDER=$arm_order python3 - "$out/run-status.json" <<'PY'
 import json, os, sys
 print(json.dumps({
     "status": "failed",
@@ -195,6 +202,7 @@ print(json.dumps({
     "exit_code": int(os.environ["KSM_EXIT_CODE"]),
     "ksm_run_before": int(os.environ["KSM_INITIAL_RUN"]),
     "ksm_run_after_failure": int(os.environ["KSM_CURRENT_RUN"]) if os.environ["KSM_CURRENT_RUN"].isdigit() else None,
+    "arm_order": os.environ["KSM_ARM_ORDER"],
     "restored_to_initial": os.environ["KSM_CURRENT_RUN"] == os.environ["KSM_INITIAL_RUN"],
 }, indent=2), file=open(sys.argv[1], "w"))
 PY
@@ -231,7 +239,7 @@ record_unexpected_exit() {
   local exit_code=$?
   local current_run
   if ((ksm_restore_required)); then
-    if restore_ksm_run "$ksm_run" sudo; then
+    if restore_ksm_run "$ksm_run" "$write_mode"; then
       ksm_restore_required=0
     else
       echo 'densevm: failed to restore KSM after experiment exit; inspect host state immediately' >&2
@@ -261,49 +269,67 @@ if [[ "$write_mode" == sudo ]] && ! sudo -v; then
   exit 1
 fi
 
-if run_probe_arm control --out "$out/template-cow" "${common_args[@]}"; then
-  :
-else
-  result=$?
-  write_run_status control "$result" "$(cat "$ksm_run" 2>/dev/null || true)"
-  exit "$result"
-fi
-after_control=$(cat "$ksm_run" 2>/dev/null || true)
-if [[ "$after_control" != "$initial_run" ]]; then
-  write_run_status control-state-changed 1 "$after_control"
-  echo 'KSM run value changed during the control run; refusing the KSM comparison' >&2
-  exit 1
-fi
-
-if [[ "$write_mode" == sudo ]]; then
-  # Arm restoration before writing, matching KsmGuard's rollback discipline.
-  ksm_restore_required=1
-  if ! write_ksm_run "$ksm_run" 1 sudo; then
-    write_run_status ksm-enable 1 "$(cat "$ksm_run" 2>/dev/null || true)"
-    exit 1
+run_control_arm() {
+  local result current
+  if run_probe_arm control --out "$out/template-cow" "${common_args[@]}"; then
+    :
+  else
+    result=$?
+    write_run_status control "$result" "$(cat "$ksm_run" 2>/dev/null || true)"
+    return "$result"
   fi
-fi
-
-if run_probe_arm ksm --out "$out/template-cow-plus-ksm" "${common_args[@]}" --ksm; then
-  :
-else
-  result=$?
-  write_run_status ksm "$result" "$(cat "$ksm_run" 2>/dev/null || true)"
-  exit "$result"
-fi
-if [[ "$write_mode" == sudo ]]; then
-  if ! restore_ksm_run "$ksm_run" sudo; then
-    write_run_status ksm-restore 1 "$(cat "$ksm_run" 2>/dev/null || true)"
-    echo 'KSM restoration failed; inspect host state immediately' >&2
-    exit 1
+  current=$(cat "$ksm_run" 2>/dev/null || true)
+  if [[ "$current" != "$initial_run" ]]; then
+    write_run_status control-state-changed 1 "$current"
+    echo 'KSM run value changed during the control run; refusing the KSM comparison' >&2
+    return 1
   fi
-  ksm_restore_required=0
-fi
-after_ksm=$(cat "$ksm_run" 2>/dev/null || true)
-if [[ "$after_ksm" != "$initial_run" ]]; then
-  write_run_status ksm-state-restore 1 "$after_ksm"
-  echo 'KSM did not return to its initial run value; inspect host state immediately' >&2
-  exit 1
+  after_control=$current
+}
+
+run_ksm_arm() {
+  local result current
+  if [[ "$initial_run" == 0 && "$write_mode" != pre-enabled ]]; then
+    # Arm restoration before writing, matching KsmGuard's rollback discipline.
+    ksm_restore_required=1
+    if ! write_ksm_run "$ksm_run" 1 "$write_mode"; then
+      write_run_status ksm-enable 1 "$(cat "$ksm_run" 2>/dev/null || true)"
+      return 1
+    fi
+  fi
+
+  if run_probe_arm ksm --out "$out/template-cow-plus-ksm" "${common_args[@]}" --ksm; then
+    :
+  else
+    result=$?
+    write_run_status ksm "$result" "$(cat "$ksm_run" 2>/dev/null || true)"
+    return "$result"
+  fi
+  if [[ "$initial_run" == 0 && "$write_mode" != pre-enabled ]]; then
+    if ! restore_ksm_run "$ksm_run" "$write_mode"; then
+      write_run_status ksm-restore 1 "$(cat "$ksm_run" 2>/dev/null || true)"
+      echo 'KSM restoration failed; inspect host state immediately' >&2
+      return 1
+    fi
+    ksm_restore_required=0
+  fi
+  current=$(cat "$ksm_run" 2>/dev/null || true)
+  if [[ "$current" != "$initial_run" ]]; then
+    write_run_status ksm-state-restore 1 "$current"
+    echo 'KSM did not return to its initial run value; inspect host state immediately' >&2
+    return 1
+  fi
+  after_ksm=$current
+}
+
+after_control=$initial_run
+after_ksm=$initial_run
+if [[ "$arm_order" == ksm-first ]]; then
+  run_ksm_arm || exit $?
+  run_control_arm || exit $?
+else
+  run_control_arm || exit $?
+  run_ksm_arm || exit $?
 fi
 
 python3 "$repo_root/experiments/ksm/summarize.py" \
@@ -311,7 +337,7 @@ python3 "$repo_root/experiments/ksm/summarize.py" \
   "$out/template-cow-plus-ksm/result.json" \
   "$out/comparison.json" || exit $?
 KSM_INITIAL_RUN=$initial_run KSM_CONTROL_RUN=$after_control KSM_AFTER_RUN=$after_ksm \
-  KSM_COUNT=$count KSM_DIVERGENCE=$divergence_percent KSM_GUEST=$guest \
+  KSM_COUNT=$count KSM_DIVERGENCE=$divergence_percent KSM_GUEST=$guest KSM_ARM_ORDER=$arm_order \
   KSM_SKIP_OOM=$skip_guest_oom python3 - "$out/run-status.json" <<'PY'
 import json, os, sys
 print(json.dumps({
@@ -324,5 +350,6 @@ print(json.dumps({
     "divergence_percent": int(os.environ["KSM_DIVERGENCE"]),
     "guest": os.environ["KSM_GUEST"] or None,
     "guest_oom_skipped": os.environ["KSM_SKIP_OOM"] == "1",
+    "arm_order": os.environ["KSM_ARM_ORDER"],
 }, indent=2), file=open(sys.argv[1], "w"))
 PY

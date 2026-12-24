@@ -95,6 +95,19 @@ experiments/ksm/repeat.py \
   --runs 5 --count 2 --divergence-percent 0 --sudo-ksm
 ```
 
+The default runs the template-COW control before the template-COW-plus-KSM arm
+for every pair. Use `--alternate-order` to start odd pairs with the control and
+even pairs with KSM. This balances a fixed first-arm effect across an even
+number of trials; it does not remove cache noise or other host interference.
+The selected order is stored in each trial's `run-status.json` and in
+`summary.json`.
+
+```sh
+experiments/cgroup/run-ksm-repeat.sh \
+  --out results/2026-12-25/native-ksm/eight-clone-cgroup-balanced-order-6 \
+  --runs 6 --count 8 --divergence-percent 0 --sudo-ksm --alternate-order
+```
+
 Run it in a visible terminal so sudo can prompt. The script requires a new
 output directory and records whether the host KSM state matches its initial
 value at the end. If a trial fails, it stops and saves an incomplete summary.

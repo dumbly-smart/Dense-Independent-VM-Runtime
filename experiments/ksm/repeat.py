@@ -19,6 +19,11 @@ ROOT = Path(__file__).resolve().parents[2]
 RUNNER = ROOT / "experiments" / "ksm" / "run.sh"
 
 
+def trial_arm_order(index: int, alternate: bool) -> str:
+    """Choose a one-based trial's first arm, balancing fixed-order effects."""
+    return "ksm-first" if alternate and index % 2 == 0 else "control-first"
+
+
 def number(value: Any) -> float | None:
     return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else None
 
@@ -92,6 +97,7 @@ def main() -> int:
     parser.add_argument("--divergence-percent", type=int, default=0)
     parser.add_argument("--guest", type=Path)
     parser.add_argument("--sudo-ksm", action="store_true", help="allow run.sh to sudo only for sysfs writes")
+    parser.add_argument("--alternate-order", action="store_true", help="alternate control-first and KSM-first across pairs")
     args = parser.parse_args()
     out = args.out.resolve()
     if not 2 <= args.runs <= 20:
@@ -112,12 +118,14 @@ def main() -> int:
         "divergence_percent": args.divergence_percent,
         "guest": str(args.guest.resolve()) if args.guest else None,
         "sudo_ksm_requested": args.sudo_ksm,
+        "arm_order_mode": "alternating-control-first-then-ksm-first" if args.alternate_order else "control-first",
         "host_ksm_initial": Path("/sys/kernel/mm/ksm/run").read_text().strip(),
     }
     write_json(out / "run.json", meta)
     trials: list[dict[str, Any]] = []
     for index in range(1, args.runs + 1):
         label = f"trial-{index:02d}"
+        arm_order = trial_arm_order(index, args.alternate_order)
         trial_dir = out / label
         trial_dir.mkdir()
         with tempfile.TemporaryDirectory(prefix=f"densevm-ksm-{index:02d}-") as temporary:
@@ -130,7 +138,9 @@ def main() -> int:
                 command += ["--guest", str(args.guest.resolve())]
             if args.sudo_ksm:
                 command.append("--sudo-ksm")
-            print(f"\n=== {label}/{args.runs} ===", flush=True)
+            if arm_order == "ksm-first":
+                command.append("--ksm-first")
+            print(f"\n=== {label}/{args.runs} ({arm_order}) ===", flush=True)
             completed = subprocess.run(command, cwd=ROOT, check=False)
             status_path = temp_out / "run-status.json"
             if status_path.exists():
@@ -150,7 +160,7 @@ def main() -> int:
                         source = temp_out / arm / "result.json"
                         if source.exists():
                             shutil.copy2(source, trial_dir / f"{arm}-result.json")
-                    trials.append({"trial": label, "comparison": comparison})
+                    trials.append({"trial": label, "arm_order": arm_order, "comparison": comparison})
             write_json(trial_dir / "status.json", {
                 "exit_code": completed.returncode,
                 "status": "complete" if completed.returncode == 0 else "failed",
@@ -161,7 +171,7 @@ def main() -> int:
                     "status": "incomplete",
                     "completed_trials": len(trials),
                     "requested_trials": args.runs,
-                    "trials": [{"trial": t["trial"], "comparison": t["comparison"]} for t in trials],
+                    "trials": [{"trial": t["trial"], "arm_order": t["arm_order"], "comparison": t["comparison"]} for t in trials],
                 })
                 break
     final_host_run = Path("/sys/kernel/mm/ksm/run").read_text().strip()
@@ -174,7 +184,8 @@ def main() -> int:
         "host_ksm_final": final_host_run,
         "host_setting_restored": final_host_run == meta["host_ksm_initial"],
         "statistics": summarize_trials(trials),
-        "trials": [{"trial": t["trial"], "comparison": t["comparison"]} for t in trials],
+        "arm_order_mode": meta["arm_order_mode"],
+        "trials": [{"trial": t["trial"], "arm_order": t["arm_order"], "comparison": t["comparison"]} for t in trials],
         "interpretation": "KSM counters and ksmd ticks are host-global; these repeated measurements do not attribute all changes to DenseVM.",
     }
     write_json(out / "summary.json", summary)
@@ -182,7 +193,7 @@ def main() -> int:
         "# Repeated paired native KSM experiment\n\n"
         f"Status: **{summary['status']}**; completed {len(trials)} of {args.runs} requested pairs.\n\n"
         f"Host KSM run value: {meta['host_ksm_initial']} before, {final_host_run} after; restoration verified: {summary['host_setting_restored']}.\n\n"
-        "Each trial runs a KSM-off control followed by the KSM-enabled arm. See `summary.json` for per-trial values and medians/ranges. The probe retains only machine-readable JSON in this directory; temporary RAM and disk artifacts are removed after each pair. KSM counters and ksmd CPU ticks are host-global, so unrelated host activity can affect them. A median is descriptive, not proof of causation.\n"
+        f"Arm order mode: `{meta['arm_order_mode']}`. Each trial's first arm is recorded in `summary.json`; alternating mode starts odd trials with control and even trials with KSM. See `summary.json` for per-trial values and medians/ranges. The probe retains only machine-readable JSON in this directory; temporary RAM and disk artifacts are removed after each pair. KSM counters and ksmd CPU ticks are host-global, so unrelated host activity can affect them. A median is descriptive, not proof of causation.\n"
     )
     files = sorted(p for p in out.rglob("*") if p.is_file() and p.name != "SHA256SUMS")
     (out / "SHA256SUMS").write_text("".join(
