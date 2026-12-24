@@ -32,6 +32,20 @@ The JSON index records full clone PSS, RAM-mapping PSS, all KSM counter deltas, 
 
 Every indexed pair passed checks for requested percentage/page count, clone count, QEMU and binary identity, KSM arm state, guest KSM restoration/tuning, host KSM remaining disabled, and raw RAM/disk isolation. The repository summarizer was rerun on each pair’s exported raw results; its output matches the exported `comparison.json` after excluding only guest-local source paths. SHA-256 manifests cover each accepted attempt.
 
+Recheck the committed export from the repository root with:
+
+```sh
+python3 experiments/ksm/verify_nested_sweep.py \
+  results/2026-12-24/nested-ksm/divergence-sweep
+```
+
+The verifier is read-only. It checks the accepted index against raw page
+counts and scope, KSM state and isolation flags, archive member and file
+hashes, and recomputed paired summaries. It reports the reused 0% baseline's
+limited provenance explicitly and retains failed/non-primary attempts without
+counting them as accepted. A nonzero exit indicates missing or inconsistent
+evidence.
+
 Attempt 001 was rejected: the guest image was stale, the runner returned 2, and the observed percentage was 0%. Attempt 004 ran out of space in the guest root filesystem while writing the 5% pair/archive. Attempt 005 passed from a clean disk but lacked per-arm free-space/inode samples, so it is retained as a non-primary run. Instrumented attempt 008 passed and is the indexed 5% result.
 
 ## Limits
