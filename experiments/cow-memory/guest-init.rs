@@ -11,6 +11,10 @@ use std::time::{Duration, Instant};
 
 static TIMER_PROBE_FD: AtomicI32 = AtomicI32::new(-1);
 static TIMER_PROBE_EXPIRATIONS: AtomicU64 = AtomicU64::new(0);
+static RTC_DIAGNOSTIC_STATE: AtomicI32 = AtomicI32::new(0);
+static RTC_DIAGNOSTIC_EVENTS: AtomicU64 = AtomicU64::new(u64::MAX);
+static RTC_DIAGNOSTIC_FLAGS: AtomicI32 = AtomicI32::new(-1);
+static RTC_DIAGNOSTIC_ALARM_SECONDS: AtomicI32 = AtomicI32::new(-1);
 
 #[repr(C)]
 struct KernelTimeSpec {
@@ -232,6 +236,48 @@ pub fn rtc_alarm_driver_status(contents: &str) -> String {
         .filter(|line| line.starts_with("alarm_IRQ") || line.starts_with("alrm_pending"))
         .collect::<Vec<_>>()
         .join("; ")
+}
+
+pub(crate) fn rtc_interrupt_count(contents: &str) -> Option<u64> {
+    let line = contents.lines().find(|line| {
+        line.split_whitespace()
+            .any(|field| field == "rtc0" || field == "rtc")
+    })?;
+    let (_, counters) = line.split_once(':')?;
+    let mut count = 0_u64;
+    let mut found = false;
+    for value in counters.split_whitespace() {
+        let Ok(value) = value.parse::<u64>() else {
+            break;
+        };
+        count = count.checked_add(value)?;
+        found = true;
+    }
+    found.then_some(count)
+}
+
+fn rtc_interrupt_count_read() -> String {
+    match fs::read_to_string("/proc/interrupts") {
+        Ok(contents) => match rtc_interrupt_count(&contents) {
+            Some(count) => format!("rtc_interrupt_count={count}"),
+            None => "rtc_interrupt_count=UNKNOWN".to_owned(),
+        },
+        Err(_) => "rtc_interrupt_count=UNKNOWN".to_owned(),
+    }
+}
+
+pub(crate) fn rtc_alarm_driver_flags(contents: &str) -> (Option<bool>, Option<bool>) {
+    fn flag(contents: &str, name: &str) -> Option<bool> {
+        let line = contents
+            .lines()
+            .find(|line| line.trim().starts_with(name))?;
+        match line.split_once(':')?.1.trim() {
+            "yes" => Some(true),
+            "no" => Some(false),
+            _ => None,
+        }
+    }
+    (flag(contents, "alarm_IRQ"), flag(contents, "alrm_pending"))
 }
 
 fn mount_fs(source: &str, target: &str, kind: &str) {
@@ -749,6 +795,99 @@ fn rtc_alarm_diagnostics(file: &File) -> String {
         "rtc_now={} rtc_alarm={} {driver_alarm}",
         rtc_time_of_day(now.hour, now.minute, now.second),
         rtc_time_of_day(alarm.hour, alarm.minute, alarm.second)
+    )
+}
+
+fn rtc_alarm_diagnostic_snapshot() -> String {
+    let epoch = rtc_epoch_read()
+        .strip_prefix("RTC epoch_seconds=")
+        .and_then(|value| value.parse::<u64>().ok());
+    let now = epoch
+        .map(|seconds| {
+            let seconds = (seconds % 86_400) as i32;
+            rtc_time_of_day(seconds / 3_600, (seconds / 60) % 60, seconds % 60)
+        })
+        .unwrap_or_else(|| "UNKNOWN".to_owned());
+    let alarm_seconds = RTC_DIAGNOSTIC_ALARM_SECONDS.load(Ordering::SeqCst);
+    let alarm = if alarm_seconds < 0 {
+        "UNKNOWN".to_owned()
+    } else {
+        rtc_time_of_day(
+            alarm_seconds / 3_600,
+            (alarm_seconds / 60) % 60,
+            alarm_seconds % 60,
+        )
+    };
+    let driver = fs::read_to_string("/proc/driver/rtc").unwrap_or_default();
+    let (enabled, pending) = rtc_alarm_driver_flags(&driver);
+    let enabled = enabled.map_or("UNKNOWN", |value| if value { "yes" } else { "no" });
+    let pending = pending.map_or("UNKNOWN", |value| if value { "yes" } else { "no" });
+    let epoch = epoch.map_or_else(|| "UNKNOWN".to_owned(), |value| value.to_string());
+    format!(
+        "rtc_now={now} rtc_alarm={alarm} alarm_IRQ={enabled} alrm_pending={pending} rtc_epoch_seconds={epoch}"
+    )
+}
+
+fn rtc_alarm_diagnostic_arm(delay_seconds: u32) -> String {
+    if !(1..=60).contains(&delay_seconds) {
+        return "RTC-ALARM-UNAVAILABLE delay must be 1..60 seconds".to_owned();
+    }
+    let (mut rtc, alarm) = match rtc_alarm_start(delay_seconds) {
+        Ok(value) => value,
+        Err(error) => return format!("RTC-ALARM-UNAVAILABLE {error}"),
+    };
+    RTC_DIAGNOSTIC_ALARM_SECONDS.store(
+        alarm.hour * 3_600 + alarm.minute * 60 + alarm.second,
+        Ordering::SeqCst,
+    );
+    RTC_DIAGNOSTIC_EVENTS.store(u64::MAX, Ordering::SeqCst);
+    RTC_DIAGNOSTIC_FLAGS.store(-1, Ordering::SeqCst);
+    RTC_DIAGNOSTIC_STATE.store(1, Ordering::SeqCst);
+    let snapshot = rtc_alarm_diagnostic_snapshot();
+    let irq_count = rtc_interrupt_count_read();
+    thread::spawn(move || {
+        let result = rtc_alarm_wait(&mut rtc, Duration::from_secs(40));
+        let disable = rtc_alarm_disable(&rtc);
+        match (result, disable) {
+            (Ok((events, flags)), Ok(())) => {
+                RTC_DIAGNOSTIC_EVENTS.store(events, Ordering::SeqCst);
+                RTC_DIAGNOSTIC_FLAGS.store(i32::from(flags), Ordering::SeqCst);
+                RTC_DIAGNOSTIC_STATE.store(2, Ordering::SeqCst);
+            }
+            _ => {
+                RTC_DIAGNOSTIC_STATE.store(3, Ordering::SeqCst);
+            }
+        }
+    });
+    format!(
+        "RTC-ALARM-ARMED delay_seconds={delay_seconds} alarm_time={} {snapshot} {irq_count}",
+        rtc_time_of_day(alarm.hour, alarm.minute, alarm.second)
+    )
+}
+
+fn rtc_alarm_diagnostic_read() -> String {
+    let state = match RTC_DIAGNOSTIC_STATE.load(Ordering::SeqCst) {
+        1 => "armed",
+        2 => "fired",
+        3 => "timeout_or_error",
+        _ => "idle",
+    };
+    let events = RTC_DIAGNOSTIC_EVENTS.load(Ordering::SeqCst);
+    let events = if events == u64::MAX {
+        "UNKNOWN".to_owned()
+    } else {
+        events.to_string()
+    };
+    let flags = RTC_DIAGNOSTIC_FLAGS.load(Ordering::SeqCst);
+    let flags = if flags < 0 {
+        "UNKNOWN".to_owned()
+    } else {
+        flags.to_string()
+    };
+    let snapshot = rtc_alarm_diagnostic_snapshot();
+    format!(
+        "RTC-ALARM-STATE state={state} events={events} flags={flags} {snapshot} {}",
+        rtc_interrupt_count_read()
     )
 }
 
@@ -1459,6 +1598,11 @@ fn main() {
             ["nmi-interrupts-read"] => non_maskable_interrupts_read(),
             ["ps2-keyboard-interrupts-read"] => ps2_keyboard_interrupts_read(),
             ["rtc-read"] => rtc_epoch_read(),
+            ["rtc-alarm-diagnostic-arm", delay] => match delay.parse::<u32>() {
+                Ok(delay) => rtc_alarm_diagnostic_arm(delay),
+                Err(error) => format!("RTC-ALARM-UNAVAILABLE invalid delay: {error}"),
+            },
+            ["rtc-alarm-diagnostic-read"] => rtc_alarm_diagnostic_read(),
             ["rtc-alarm", delay] => match delay.parse::<u32>() {
                 Ok(delay) if (1..=60).contains(&delay) => match rtc_alarm_start(delay) {
                     Ok((mut rtc, alarm)) => {

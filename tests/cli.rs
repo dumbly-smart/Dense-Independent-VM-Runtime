@@ -28,6 +28,7 @@ fn parses_probe_with_count_and_output() {
             maskable_interrupt_isolation: false,
             tsc_aux_state: false,
             rtc_alarm: false,
+            rtc_pause_diagnostic: false,
             rtc_clock: None
         }
     );
@@ -60,6 +61,7 @@ fn parses_probe_with_count_and_output() {
             maskable_interrupt_isolation: false,
             tsc_aux_state: false,
             rtc_alarm: false,
+            rtc_pause_diagnostic: false,
             rtc_clock: None
         }
     );
@@ -451,7 +453,38 @@ fn selects_virtual_rtc_clock_only_for_rtc_alarm_experiments() {
     assert!(
         parse_args(["densevm", "probe", "--out", "/tmp/run", "--rtc-clock", "vm",])
             .unwrap_err()
-            .contains("--rtc-clock requires --rtc-alarm")
+            .contains("--rtc-clock requires --rtc-alarm or --rtc-pause-diagnostic")
+    );
+}
+
+#[test]
+fn accepts_rtc_pause_diagnostic_only_with_explicit_clock_mode() {
+    assert!(matches!(
+        parse_args([
+            "densevm",
+            "probe",
+            "--out",
+            "/tmp/run",
+            "--rtc-pause-diagnostic",
+            "--rtc-clock",
+            "rt"
+        ]),
+        Ok(Command::Probe {
+            rtc_pause_diagnostic: true,
+            rtc_clock: Some(RtcClock::Monotonic),
+            rtc_alarm: false,
+            ..
+        })
+    ));
+    assert!(
+        parse_args([
+            "densevm",
+            "probe",
+            "--out",
+            "/tmp/run",
+            "--rtc-pause-diagnostic"
+        ])
+        .is_err()
     );
 }
 

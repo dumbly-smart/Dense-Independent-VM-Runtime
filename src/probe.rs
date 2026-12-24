@@ -690,6 +690,181 @@ mod login_tests {
     }
 
     #[test]
+    fn rtc_pause_classifier_recognizes_delayed_delivery() {
+        let samples = vec![
+            RtcPauseSample {
+                elapsed_ms: 0,
+                state: Some("armed".into()),
+                guest_epoch_seconds: Some(104),
+                rtc_time_of_day: Some("00:01:44".into()),
+                alarm_time_of_day: Some("00:01:45".into()),
+                qmp_status: Some("running".into()),
+                interrupt_count: Some(7),
+                alarm_enabled: Some(true),
+                alarm_pending: Some(false),
+                alarm_events: Some(0),
+                alarm_flags: Some(0),
+            },
+            RtcPauseSample {
+                elapsed_ms: 1_000,
+                state: Some("fired".into()),
+                guest_epoch_seconds: Some(106),
+                rtc_time_of_day: Some("00:01:46".into()),
+                alarm_time_of_day: Some("00:01:45".into()),
+                qmp_status: Some("running".into()),
+                interrupt_count: Some(8),
+                alarm_enabled: Some(false),
+                alarm_pending: Some(false),
+                alarm_events: Some(1),
+                alarm_flags: Some(160),
+            },
+        ];
+        assert_eq!(
+            classify_rtc_pause(Some(100), Some(105), Some(7), Some("00:01:40"), &samples).0,
+            "delivered"
+        );
+    }
+
+    #[test]
+    fn rtc_pause_classifier_reports_stopped_guest_clock_before_deadline() {
+        let samples = vec![RtcPauseSample {
+            elapsed_ms: 12_000,
+            state: Some("armed".into()),
+            guest_epoch_seconds: Some(100),
+            rtc_time_of_day: Some("00:01:40".into()),
+            alarm_time_of_day: Some("00:01:45".into()),
+            qmp_status: Some("running".into()),
+            interrupt_count: Some(4),
+            alarm_enabled: Some(true),
+            alarm_pending: Some(false),
+            alarm_events: Some(0),
+            alarm_flags: Some(0),
+        }];
+        assert_eq!(
+            classify_rtc_pause(Some(100), Some(105), Some(4), Some("00:01:40"), &samples),
+            (
+                "deadline_not_reached",
+                "guest RTC did not advance during the observation window"
+            )
+        );
+    }
+
+    #[test]
+    fn rtc_pause_classifier_reports_passed_deadline_without_delivery() {
+        let samples = vec![RtcPauseSample {
+            elapsed_ms: 12_000,
+            state: Some("armed".into()),
+            guest_epoch_seconds: Some(110),
+            rtc_time_of_day: Some("00:01:50".into()),
+            alarm_time_of_day: Some("00:01:45".into()),
+            qmp_status: Some("running".into()),
+            interrupt_count: Some(4),
+            alarm_enabled: Some(true),
+            alarm_pending: Some(false),
+            alarm_events: Some(0),
+            alarm_flags: Some(0),
+        }];
+        assert_eq!(
+            classify_rtc_pause(Some(100), Some(105), Some(4), Some("00:01:40"), &samples).0,
+            "passed_without_observed_delivery"
+        );
+    }
+
+    #[test]
+    fn rtc_pause_classifier_keeps_missing_counters_unknown() {
+        let reading = parse_rtc_pause_reading(
+            "RTC-ALARM-STATE events=UNKNOWN flags=UNKNOWN rtc_epoch_seconds=110 alarm_IRQ=yes alrm_pending=no rtc_interrupt_count=UNKNOWN",
+        )
+        .unwrap();
+        assert_eq!(reading.interrupt_count, None);
+        assert_eq!(reading.alarm_events, None);
+        let sample = RtcPauseSample {
+            elapsed_ms: 12_000,
+            state: reading.state,
+            guest_epoch_seconds: reading.guest_epoch_seconds,
+            rtc_time_of_day: reading.rtc_time_of_day,
+            alarm_time_of_day: reading.alarm_time_of_day,
+            qmp_status: Some("running".into()),
+            interrupt_count: reading.interrupt_count,
+            alarm_enabled: reading.alarm_enabled,
+            alarm_pending: reading.alarm_pending,
+            alarm_events: reading.alarm_events,
+            alarm_flags: reading.alarm_flags,
+        };
+        assert_eq!(
+            classify_rtc_pause(Some(100), Some(105), None, Some("00:01:40"), &[sample]).0,
+            "inconclusive"
+        );
+    }
+
+    #[test]
+    fn rtc_pause_classifier_uses_time_of_day_when_guest_epoch_is_missing() {
+        let before_deadline = RtcPauseSample {
+            elapsed_ms: 0,
+            state: Some("armed".into()),
+            guest_epoch_seconds: None,
+            rtc_time_of_day: Some("23:59:59".into()),
+            alarm_time_of_day: Some("00:00:04".into()),
+            qmp_status: Some("running".into()),
+            interrupt_count: Some(7),
+            alarm_enabled: Some(true),
+            alarm_pending: Some(false),
+            alarm_events: Some(0),
+            alarm_flags: Some(0),
+        };
+        let after_deadline = RtcPauseSample {
+            elapsed_ms: 12_000,
+            state: Some("armed".into()),
+            guest_epoch_seconds: None,
+            rtc_time_of_day: Some("00:00:08".into()),
+            alarm_time_of_day: Some("00:00:04".into()),
+            qmp_status: Some("running".into()),
+            interrupt_count: Some(300),
+            alarm_enabled: Some(true),
+            alarm_pending: Some(false),
+            alarm_events: Some(0),
+            alarm_flags: Some(0),
+        };
+        assert_eq!(
+            classify_rtc_pause(
+                Some(86_399),
+                Some(86_404),
+                Some(7),
+                Some("23:59:59"),
+                &[before_deadline, after_deadline]
+            ),
+            (
+                "passed_without_observed_delivery",
+                "guest RTC passed the deadline, the alarm worker remained armed, and no alarm is pending"
+            )
+        );
+    }
+
+    #[test]
+    fn rtc_pause_classifier_does_not_treat_periodic_rtc_interrupts_as_alarm_delivery() {
+        let sample = RtcPauseSample {
+            elapsed_ms: 12_000,
+            state: Some("armed".into()),
+            guest_epoch_seconds: Some(110),
+            rtc_time_of_day: Some("00:01:50".into()),
+            alarm_time_of_day: Some("00:01:45".into()),
+            qmp_status: Some("running".into()),
+            interrupt_count: Some(8),
+            alarm_enabled: Some(true),
+            alarm_pending: Some(false),
+            alarm_events: Some(0),
+            alarm_flags: Some(0),
+        };
+        assert_eq!(
+            classify_rtc_pause(Some(100), Some(105), Some(7), Some("00:01:40"), &[sample]),
+            (
+                "passed_without_observed_delivery",
+                "guest RTC passed the deadline, the alarm worker remained armed, and no alarm is pending"
+            )
+        );
+    }
+
+    #[test]
     fn all_mismatched_kernel_candidates_fail_before_output_creation() {
         let nonce = SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -719,6 +894,7 @@ mod login_tests {
             maskable_interrupt_isolation: false,
             tsc_aux_state: false,
             rtc_alarm: false,
+            rtc_pause_diagnostic: false,
             rtc_clock: None,
         };
         let error = run_options(&out, options).unwrap_err();
@@ -2574,6 +2750,187 @@ fn rtc_alarm_collect(serial: &mut Serial) -> String {
         .unwrap_or_else(|error| format!("RTC-ALARM-UNKNOWN {error}"))
 }
 
+fn rtc_pause_sample(
+    serial: &mut Serial,
+    qmp: &mut Qmp,
+    elapsed_ms: u64,
+) -> Result<RtcPauseSample, String> {
+    let reply = serial.command("rtc-alarm-diagnostic-read", "RTC-ALARM-STATE ")?;
+    let reading = parse_rtc_pause_reading(&reply)?;
+    Ok(RtcPauseSample {
+        elapsed_ms,
+        state: reading.state,
+        guest_epoch_seconds: reading.guest_epoch_seconds,
+        rtc_time_of_day: reading.rtc_time_of_day,
+        alarm_time_of_day: reading.alarm_time_of_day,
+        qmp_status: Some(qmp_status(qmp)?),
+        interrupt_count: reading.interrupt_count,
+        alarm_enabled: reading.alarm_enabled,
+        alarm_pending: reading.alarm_pending,
+        alarm_events: reading.alarm_events,
+        alarm_flags: reading.alarm_flags,
+    })
+}
+
+fn rtc_pause_sample_json(sample: &RtcPauseSample) -> Value {
+    json!({
+        "host_elapsed_since_resume_ms": sample.elapsed_ms,
+        "alarm_wait_state": sample.state,
+        "guest_rtc_epoch_seconds": sample.guest_epoch_seconds,
+        "rtc_time_of_day": sample.rtc_time_of_day,
+        "alarm_time_of_day": sample.alarm_time_of_day,
+        "qmp_status": sample.qmp_status,
+        "rtc_interrupt_count": sample.interrupt_count,
+        "alarm_enabled": sample.alarm_enabled,
+        "alarm_pending": sample.alarm_pending,
+        "alarm_events": sample.alarm_events,
+        "alarm_flags": sample.alarm_flags
+    })
+}
+
+fn run_rtc_pause_diagnostic(
+    aq: &mut Qmp,
+    bq: &mut Qmp,
+    aserial: &mut Serial,
+    bserial: &mut Serial,
+    clock: RtcClock,
+) -> Result<Value, String> {
+    const ALARM_DELAY_SECONDS: u32 = 5;
+    const PAUSE_SECONDS: u64 = 7;
+    const OBSERVATION_SECONDS: u64 = 12;
+    const SAMPLE_INTERVAL: Duration = Duration::from_secs(1);
+    let diagnostic_started = Instant::now();
+
+    let arm_command = format!("rtc-alarm-diagnostic-arm {ALARM_DELAY_SECONDS}");
+    bserial.send(&arm_command)?;
+    aserial.send(&arm_command)?;
+    let b_armed_reply = bserial.expect("RTC-ALARM-ARMED", Duration::from_secs(5))?;
+    let a_armed_reply = aserial.expect("RTC-ALARM-ARMED", Duration::from_secs(5))?;
+    let b_initial = parse_rtc_pause_reading(&b_armed_reply)?;
+    let a_initial = parse_rtc_pause_reading(&a_armed_reply)?;
+    let a_deadline = rtc_alarm_deadline_epoch(&a_initial);
+    let b_deadline = rtc_alarm_deadline_epoch(&b_initial);
+
+    let mut need_resume_a = false;
+    let mut b_during_pause = None;
+    let trial =
+        (|| -> Result<(Vec<RtcPauseSample>, Vec<RtcPauseSample>, u64, u64, u64), String> {
+            let stop_request_elapsed_ms = diagnostic_started.elapsed().as_millis() as u64;
+            need_resume_a = true;
+            stop_and_verify(aq)?;
+            let a_status_after_stop = qmp_status(aq)?;
+            let b_status_while_a_paused = qmp_status(bq)?;
+            if a_status_after_stop != "paused" || b_status_while_a_paused != "running" {
+                return Err(format!(
+                    "unexpected QMP statuses at pause boundary: A={a_status_after_stop}, B={b_status_while_a_paused}"
+                ));
+            }
+            let pause_confirmed_elapsed_ms = diagnostic_started.elapsed().as_millis() as u64;
+            thread::sleep(Duration::from_secs(PAUSE_SECONDS));
+            let b_ping_during_pause = bserial.command("ping", "PONG")?;
+            let b_reading_during_pause =
+                rtc_pause_sample(bserial, bq, diagnostic_started.elapsed().as_millis() as u64)?;
+            if b_reading_during_pause.qmp_status.as_deref() != Some("running") {
+                return Err("running control B was not QMP-running during A pause".into());
+            }
+            b_during_pause = Some(json!({
+                "qmp_status":b_reading_during_pause.qmp_status,
+                "ping_response":b_ping_during_pause,
+                "sample":rtc_pause_sample_json(&b_reading_during_pause)
+            }));
+
+            resume_and_verify(aq)?;
+            need_resume_a = false;
+            let resume_confirmed_elapsed_ms = diagnostic_started.elapsed().as_millis() as u64;
+            let resumed_at = Instant::now();
+            let mut a_samples = Vec::new();
+            let mut b_samples = Vec::new();
+            loop {
+                let elapsed_ms = resumed_at.elapsed().as_millis() as u64;
+                a_samples.push(rtc_pause_sample(aserial, aq, elapsed_ms)?);
+                b_samples.push(rtc_pause_sample(bserial, bq, elapsed_ms)?);
+                if elapsed_ms >= OBSERVATION_SECONDS * 1_000 {
+                    break;
+                }
+                thread::sleep(SAMPLE_INTERVAL);
+            }
+            Ok((
+                a_samples,
+                b_samples,
+                stop_request_elapsed_ms,
+                pause_confirmed_elapsed_ms,
+                resume_confirmed_elapsed_ms,
+            ))
+        })();
+    if need_resume_a {
+        ensure_qmp_running(aq)?;
+    }
+    let (
+        a_samples,
+        b_samples,
+        stop_request_elapsed_ms,
+        pause_confirmed_elapsed_ms,
+        resume_confirmed_elapsed_ms,
+    ) = trial?;
+    let a_classification = classify_rtc_pause(
+        a_initial.guest_epoch_seconds,
+        a_deadline,
+        a_initial.interrupt_count,
+        a_initial.rtc_time_of_day.as_deref(),
+        &a_samples,
+    );
+    let b_classification = classify_rtc_pause(
+        b_initial.guest_epoch_seconds,
+        b_deadline,
+        b_initial.interrupt_count,
+        b_initial.rtc_time_of_day.as_deref(),
+        &b_samples,
+    );
+    let a_qmp_after = qmp_status(aq)?;
+    let b_qmp_after = qmp_status(bq)?;
+    Ok(json!({
+        "clock_mode":clock.qemu_value(),
+        "alarm_delay_seconds":ALARM_DELAY_SECONDS,
+        "pause_duration_target_seconds":PAUSE_SECONDS,
+        "observation_window_seconds":OBSERVATION_SECONDS,
+        "paused_clone":"a",
+        "running_control_clone":"b",
+        "qmp_timestamps_ms_from_diagnostic_start":{
+            "stop_request":stop_request_elapsed_ms,
+            "pause_confirmation":pause_confirmed_elapsed_ms,
+            "resume_confirmation":resume_confirmed_elapsed_ms
+        },
+        "paused_clone_qmp_status_after_trial":a_qmp_after,
+        "control_clone_qmp_status_after_trial":b_qmp_after,
+        "a_before_pause":{"arm_reply":a_armed_reply,"parsed":{
+            "alarm_wait_state":a_initial.state,
+            "guest_rtc_epoch_seconds":a_initial.guest_epoch_seconds,
+            "rtc_time_of_day":a_initial.rtc_time_of_day,
+            "alarm_time_of_day":a_initial.alarm_time_of_day,
+            "alarm_deadline_epoch_seconds":a_deadline,
+            "alarm_enabled":a_initial.alarm_enabled,
+            "alarm_pending":a_initial.alarm_pending,
+            "rtc_interrupt_count":a_initial.interrupt_count
+        }},
+        "b_running_control_before_pause":{"arm_reply":b_armed_reply,"parsed":{
+            "alarm_wait_state":b_initial.state,
+            "guest_rtc_epoch_seconds":b_initial.guest_epoch_seconds,
+            "rtc_time_of_day":b_initial.rtc_time_of_day,
+            "alarm_time_of_day":b_initial.alarm_time_of_day,
+            "alarm_deadline_epoch_seconds":b_deadline,
+            "alarm_enabled":b_initial.alarm_enabled,
+            "alarm_pending":b_initial.alarm_pending,
+            "rtc_interrupt_count":b_initial.interrupt_count
+        }},
+        "control_sample_while_a_paused":b_during_pause,
+        "paused_clone_samples_after_resume":a_samples.iter().map(rtc_pause_sample_json).collect::<Vec<_>>(),
+        "control_clone_samples":b_samples.iter().map(rtc_pause_sample_json).collect::<Vec<_>>(),
+        "paused_clone_classification":{"result":a_classification.0,"reason":a_classification.1},
+        "control_clone_classification":{"result":b_classification.0,"reason":b_classification.1},
+        "interpretation":"guest RTC epoch, alarm state, poll-event count, and RTC interrupt count are observations; a missing field remains unknown"
+    }))
+}
+
 fn rtc_alarm_observation(reply: &str) -> Value {
     match parse_rtc_alarm_reply(reply) {
         Ok((events, flags)) => json!({
@@ -2589,6 +2946,159 @@ fn rtc_alarm_observation(reply: &str) -> Value {
             "alarm_flag_observed":false
         }),
     }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct RtcPauseReading {
+    state: Option<String>,
+    guest_epoch_seconds: Option<u64>,
+    alarm_time_of_day: Option<String>,
+    rtc_time_of_day: Option<String>,
+    alarm_enabled: Option<bool>,
+    alarm_pending: Option<bool>,
+    interrupt_count: Option<u64>,
+    alarm_events: Option<u64>,
+    alarm_flags: Option<u8>,
+}
+
+fn rtc_field<'a>(reply: &'a str, name: &str) -> Option<&'a str> {
+    reply
+        .split_whitespace()
+        .find_map(|token| token.strip_prefix(&format!("{name}=")))
+        .filter(|value| !value.is_empty() && *value != "UNKNOWN")
+}
+
+fn parse_optional_bool(value: Option<&str>) -> Option<bool> {
+    match value? {
+        "yes" => Some(true),
+        "no" => Some(false),
+        _ => None,
+    }
+}
+
+fn parse_rtc_pause_reading(reply: &str) -> Result<RtcPauseReading, String> {
+    if !reply.starts_with("RTC-ALARM-ARMED") && !reply.starts_with("RTC-ALARM-STATE") {
+        return Err(format!("invalid RTC diagnostic reply {reply:?}"));
+    }
+    Ok(RtcPauseReading {
+        state: rtc_field(reply, "state").map(str::to_owned),
+        guest_epoch_seconds: rtc_field(reply, "rtc_epoch_seconds")
+            .and_then(|value| value.parse().ok()),
+        alarm_time_of_day: rtc_field(reply, "alarm_time")
+            .map(str::to_owned)
+            .or_else(|| rtc_field(reply, "rtc_alarm").map(str::to_owned)),
+        rtc_time_of_day: rtc_field(reply, "rtc_now").map(str::to_owned),
+        alarm_enabled: parse_optional_bool(rtc_field(reply, "alarm_IRQ")),
+        alarm_pending: parse_optional_bool(rtc_field(reply, "alrm_pending")),
+        interrupt_count: rtc_field(reply, "rtc_interrupt_count")
+            .and_then(|value| value.parse().ok()),
+        alarm_events: rtc_field(reply, "events").and_then(|value| value.parse().ok()),
+        alarm_flags: rtc_field(reply, "flags").and_then(|value| value.parse().ok()),
+    })
+}
+
+fn rtc_time_of_day_seconds(value: &str) -> Option<u64> {
+    let mut parts = value.split(':');
+    let hour = parts.next()?.parse::<u64>().ok()?;
+    let minute = parts.next()?.parse::<u64>().ok()?;
+    let second = parts.next()?.parse::<u64>().ok()?;
+    if parts.next().is_some() || hour > 23 || minute > 59 || second > 59 {
+        return None;
+    }
+    Some(hour * 3600 + minute * 60 + second)
+}
+
+fn rtc_alarm_deadline_epoch(reading: &RtcPauseReading) -> Option<u64> {
+    let now_epoch = reading.guest_epoch_seconds?;
+    let now = rtc_time_of_day_seconds(reading.rtc_time_of_day.as_deref()?)?;
+    let alarm = rtc_time_of_day_seconds(reading.alarm_time_of_day.as_deref()?)?;
+    let delta = (alarm + 86_400 - now) % 86_400;
+    (delta > 0).then(|| now_epoch.checked_add(delta)).flatten()
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct RtcPauseSample {
+    elapsed_ms: u64,
+    state: Option<String>,
+    guest_epoch_seconds: Option<u64>,
+    rtc_time_of_day: Option<String>,
+    alarm_time_of_day: Option<String>,
+    qmp_status: Option<String>,
+    interrupt_count: Option<u64>,
+    alarm_enabled: Option<bool>,
+    alarm_pending: Option<bool>,
+    alarm_events: Option<u64>,
+    alarm_flags: Option<u8>,
+}
+
+fn classify_rtc_pause(
+    initial_epoch: Option<u64>,
+    deadline_epoch: Option<u64>,
+    initial_interrupt_count: Option<u64>,
+    initial_rtc_time_of_day: Option<&str>,
+    samples: &[RtcPauseSample],
+) -> (&'static str, &'static str) {
+    if samples.iter().any(|sample| {
+        sample.alarm_events.is_some_and(|events| events > 0)
+            || sample.alarm_flags.is_some_and(|flags| flags & 0x20 != 0)
+    }) {
+        return ("delivered", "RTC alarm poll event or RTC_AF flag observed");
+    }
+    let Some(deadline_epoch) = deadline_epoch else {
+        return (
+            "inconclusive",
+            "alarm deadline could not be derived from guest RTC fields",
+        );
+    };
+    let Some(last) = samples.last() else {
+        return (
+            "inconclusive",
+            "no post-resume guest RTC samples were collected",
+        );
+    };
+    let last_epoch = last.guest_epoch_seconds.or_else(|| {
+        let initial_epoch = initial_epoch?;
+        let initial_time = rtc_time_of_day_seconds(initial_rtc_time_of_day?)?;
+        let current_time = rtc_time_of_day_seconds(last.rtc_time_of_day.as_deref()?)?;
+        Some(initial_epoch + (current_time + 86_400 - initial_time) % 86_400)
+    });
+    let Some(last_epoch) = last_epoch else {
+        return ("inconclusive", "guest RTC epoch is unknown");
+    };
+    if last_epoch < deadline_epoch {
+        let stopped = initial_epoch.is_some_and(|initial| {
+            samples
+                .iter()
+                .filter_map(|sample| sample.guest_epoch_seconds)
+                .all(|epoch| epoch == initial)
+        });
+        return if stopped {
+            (
+                "deadline_not_reached",
+                "guest RTC did not advance during the observation window",
+            )
+        } else {
+            (
+                "deadline_not_reached",
+                "final guest RTC sample is before the alarm deadline",
+            )
+        };
+    }
+    let _generic_interrupt_count_delta = initial_interrupt_count
+        .zip(last.interrupt_count)
+        .map(|(before, after)| after.saturating_sub(before));
+    let no_alarm_event = (last.alarm_events == Some(0) && last.alarm_flags == Some(0))
+        || last.state.as_deref() == Some("armed");
+    if no_alarm_event && last.alarm_pending == Some(false) && last.alarm_enabled == Some(true) {
+        return (
+            "passed_without_observed_delivery",
+            "guest RTC passed the deadline, the alarm worker remained armed, and no alarm is pending",
+        );
+    }
+    (
+        "inconclusive",
+        "RTC deadline passed but alarm-specific delivery evidence or pending state is incomplete",
+    )
 }
 
 fn qemu_register_snapshot(
@@ -2930,6 +3440,7 @@ pub fn run_experiment(
             maskable_interrupt_isolation: false,
             tsc_aux_state: false,
             rtc_alarm: false,
+            rtc_pause_diagnostic: false,
             rtc_clock: None,
         },
     )
@@ -2954,6 +3465,7 @@ pub struct ProbeOptions<'a> {
     pub maskable_interrupt_isolation: bool,
     pub tsc_aux_state: bool,
     pub rtc_alarm: bool,
+    pub rtc_pause_diagnostic: bool,
     pub rtc_clock: Option<RtcClock>,
 }
 
@@ -2989,6 +3501,17 @@ pub fn run_options(out: &Path, options: ProbeOptions<'_>) -> Result<(), String> 
     }
     if options.guest_dir.is_some() && options.kernel.is_some() {
         return Err("--kernel applies only to the synthetic guest; omit it with --guest".into());
+    }
+    if options.rtc_pause_diagnostic {
+        if count != 2 || vcpus != 1 {
+            return Err("--rtc-pause-diagnostic requires exactly 2 clones and 1 vCPU".into());
+        }
+        if options.rtc_alarm || options.rtc_clock.is_none() {
+            return Err(
+                "--rtc-pause-diagnostic requires --rtc-clock and cannot combine with --rtc-alarm"
+                    .into(),
+            );
+        }
     }
     let selected_kernel = if options.guest_dir.is_none() {
         let expected_release = expected_synthetic_module_release()?;
@@ -3033,8 +3556,11 @@ fn run_two_clone(
         maskable_interrupt_isolation: capture_maskable_interrupt_isolation,
         tsc_aux_state: capture_tsc_aux_state,
         rtc_alarm: capture_rtc_alarm,
+        rtc_pause_diagnostic: capture_rtc_pause_diagnostic,
         rtc_clock,
     } = options;
+    let qemu_rtc_clock = (capture_rtc_alarm || capture_rtc_pause_diagnostic)
+        .then_some(rtc_clock.unwrap_or(RtcClock::Host));
     let ksm_counters_before = crate::inspect::ksm_status().ok();
     let host = crate::capabilities::host_report();
     crate::capabilities::require_template_support(&host)?;
@@ -3119,7 +3645,7 @@ fn run_two_clone(
             vcpus,
             false,
             None,
-            capture_rtc_alarm.then_some(rtc_clock.unwrap_or(RtcClock::Host)),
+            qemu_rtc_clock,
         )?;
         let mut serial = vm.serial()?;
         serial.expect("READY", Duration::from_secs(60))?;
@@ -3177,7 +3703,7 @@ fn run_two_clone(
         vcpus,
         false,
         None,
-        capture_rtc_alarm.then_some(rtc_clock.unwrap_or(RtcClock::Host)),
+        qemu_rtc_clock,
     )?;
     let mut template_serial = template.serial()?;
     template_serial.expect("READY", Duration::from_secs(60))?;
@@ -3279,7 +3805,7 @@ fn run_two_clone(
         vcpus,
         false,
         None,
-        capture_rtc_alarm.then_some(rtc_clock.unwrap_or(RtcClock::Host)),
+        qemu_rtc_clock,
     )?;
     let b = launch(
         &out,
@@ -3295,7 +3821,7 @@ fn run_two_clone(
         vcpus,
         false,
         None,
-        capture_rtc_alarm.then_some(rtc_clock.unwrap_or(RtcClock::Host)),
+        qemu_rtc_clock,
     )?;
     let mut aq = a.qmp()?;
     let mut bq = b.qmp()?;
@@ -3331,7 +3857,7 @@ fn run_two_clone(
             vcpus,
             false,
             None,
-            capture_rtc_alarm.then_some(rtc_clock.unwrap_or(RtcClock::Host)),
+            qemu_rtc_clock,
         )?;
         let mut qmp = vm.qmp()?;
         let migration = restore(&mut qmp, &state)?;
@@ -3695,6 +4221,17 @@ fn run_two_clone(
             None,
             json!({"status":"not-requested","how_to_enable":"densevm probe --rtc-alarm"}),
         )
+    };
+    let rtc_pause_diagnostic = if capture_rtc_pause_diagnostic {
+        Some(run_rtc_pause_diagnostic(
+            &mut aq,
+            &mut bq,
+            &mut aserial,
+            &mut bserial,
+            rtc_clock.ok_or("RTC pause diagnostic clock mode is missing")?,
+        )?)
+    } else {
+        None
     };
     let mut guest_identities = vec![a_identity_guest.clone(), b_identity_guest.clone()];
     let mut clone_identity_guests = vec![a_identity_guest.clone(), b_identity_guest.clone()];
@@ -4256,6 +4793,9 @@ fn run_two_clone(
     result["sibling_timer_isolation_verified"] = json!(sibling_timer_isolation_verified);
     result["sibling_timer_isolation"] = sibling_timer_isolation_details;
     result["kernel_provenance"] = kernel_provenance;
+    result["rtc_pause_diagnostic"] = rtc_pause_diagnostic.unwrap_or_else(|| {
+        json!({"status":"not-requested","how_to_enable":"densevm probe --rtc-pause-diagnostic --rtc-clock host|rt|vm"})
+    });
     result["nmi_isolation"] = nmi_isolation;
     result["nmi_isolation_verified"] = json!(nmi_isolation_verified);
     result["maskable_interrupt_isolation"] = maskable_interrupt_isolation;

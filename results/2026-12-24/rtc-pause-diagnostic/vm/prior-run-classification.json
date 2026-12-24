@@ -1,0 +1,28 @@
+{
+  "status": "prior_run_evidence_supported_from_alarm_specific_fields",
+  "not_a_corrected_sampler_run": true,
+  "source_result": "result-superseded-exclusive-rtc-sampler.json",
+  "disclosure": "This run predates the fix that avoids reopening exclusive /dev/rtc0. Its per-sample rtc_time_of_day and alarm_time_of_day fields are absent. The following classification relies only on the captured alarm worker event, RTC_AF flag, initial deadline, and later guest epoch.",
+  "clock_mode": "vm",
+  "paused_clone_a": {
+    "alarm_deadline_epoch_seconds": 1798087153,
+    "first_post_resume_alarm_event_elapsed_ms": 5045,
+    "first_post_resume_guest_epoch_seconds_with_event": 1798087154,
+    "alarm_events": 1,
+    "alarm_flags": 160,
+    "rtc_af_set": true,
+    "classification": "delivered",
+    "basis": "Alarm-specific event and RTC_AF were observed at an epoch one second after the recorded deadline."
+  },
+  "running_control_clone_b": {
+    "classification": "delivered",
+    "alarm_events": 1,
+    "alarm_flags": 160,
+    "ping_while_a_paused": "PONG"
+  },
+  "qmp_timestamps_ms_from_diagnostic_start": {
+    "stop_request": 8,
+    "pause_confirmation": 12,
+    "resume_confirmation": 7028
+  }
+}

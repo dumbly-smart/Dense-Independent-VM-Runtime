@@ -34,6 +34,7 @@ fn main() {
             maskable_interrupt_isolation,
             tsc_aux_state,
             rtc_alarm,
+            rtc_pause_diagnostic,
             rtc_clock,
         } => densevm::probe::run_options(
             &out,
@@ -55,6 +56,7 @@ fn main() {
                 maskable_interrupt_isolation,
                 tsc_aux_state,
                 rtc_alarm,
+                rtc_pause_diagnostic,
                 rtc_clock,
             },
         ),

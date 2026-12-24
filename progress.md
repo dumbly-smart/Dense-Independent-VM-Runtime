@@ -112,8 +112,14 @@ the tested QEMU, kernel, guest, devices, and workload.
   turn three times for about 1.2 seconds; the running sibling returned PONG
   and accumulated 120–121 expirations per interval on a 10 ms guest timerfd.
   This checks sibling progress only for the tested guest timer path; exact
-  interrupt timing and other clock/device behavior remain unverified. Evidence:
-  [`sibling timer isolation`](results/2026-12-24/sibling-timer-isolation/run-001.json).
+  interrupt timing and other clock/device behavior remain unverified. A
+  follow-up RTC diagnostic found A's guest clock passed its deadline in
+  corrected `host`/`rt` trials, but alarm event/flag fields stayed unknown and
+  the worker remained armed with no alarm pending; B delivered as
+  the running control. The prior `vm` run showed alarm event+RTC_AF after its
+  deadline but used an older sampler; no corrected vm-mode trial was launched
+  under the current memory limit. See the [RTC comparison](results/2026-12-24/rtc-pause-diagnostic/README.md)
+  and [`sibling timer isolation`](results/2026-12-24/sibling-timer-isolation/run-001.json).
 - **Distribution coverage: partial.** Alpine/BusyBox profiles were tested;
   other distributions' entropy, machine-id, DHCP, SSH, and service identity
   behavior remain unknown.

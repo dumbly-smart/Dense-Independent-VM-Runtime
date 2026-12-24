@@ -118,6 +118,26 @@ fn extracts_rtc_alarm_enabled_and_pending_driver_fields() {
         ),
         "alarm_IRQ : yes; alrm_pending : no"
     );
+    assert_eq!(
+        guest_init::rtc_alarm_driver_flags("alarm_IRQ : yes\nalrm_pending : no\n"),
+        (Some(true), Some(false))
+    );
+    assert_eq!(
+        guest_init::rtc_alarm_driver_flags("alarm_IRQ : unknown\n"),
+        (None, None)
+    );
+}
+
+#[test]
+fn parses_rtc_interrupt_counts_and_keeps_missing_counter_unknown() {
+    assert_eq!(
+        guest_init::rtc_interrupt_count("           CPU0 CPU1\n  8: 2 3 IO-APIC 8-edge rtc0\n"),
+        Some(5)
+    );
+    assert_eq!(
+        guest_init::rtc_interrupt_count("NMI: 2 3 Non-maskable interrupts\n"),
+        None
+    );
 }
 
 fn dhcp_frame(source_port: u16, destination_port: u16, client_id: Option<&[u8]>) -> Vec<u8> {

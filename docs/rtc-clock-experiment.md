@@ -52,6 +52,32 @@ time and fires after resume. This pattern repeated on one machine, but does
 not establish behavior across QEMU versions, guests, or other pause types.
 The exact loss point for host and monotonic trials remains unknown.
 
+## Follow-up state sampling (2026-12-24)
+
+The follow-up diagnostic used two one-vCPU clones, armed an alarm five guest
+seconds ahead, paused clone A for seven host seconds, kept B running as a
+control, and sampled both guests for twelve seconds after resuming A. B
+answered `PONG` while A was paused. The corrected `host` and `rt` trials both
+showed A's guest epoch passing its recorded deadline while the worker remained
+armed and `/proc/driver/rtc` reported the alarm enabled but not pending. The
+alarm event and `RTC_AF` fields remained unknown, so A is classified
+`passed_without_observed_delivery`. B observed an alarm event with `RTC_AF` and
+is classified `delivered`.
+
+The earlier `vm` run, made before the sampler stopped reopening the exclusive
+`/dev/rtc0` device, is retained as prior-run evidence only. Its alarm worker
+event and `RTC_AF` were observed at guest epoch 1798087154, after the recorded
+deadline 1798087153. It lacks the newer per-sample time-of-day fields. No
+corrected `vm` retry was launched because available host memory was below the
+probe's safety threshold.
+
+The new observations distinguish a missed guest-visible alarm from an alarm
+whose guest deadline has not yet passed for these specific runs. They still
+do not locate the failure within QEMU device state, interrupt injection, or
+guest handling. The generic RTC interrupt counter can also advance for
+periodic interrupts, so its increase alone does not prove alarm delivery. See
+the [raw comparison and attempt records](../results/2026-12-24/rtc-pause-diagnostic/README.md).
+
 ## Reproduction and raw data
 
 Run each command separately, using a fresh short output path:

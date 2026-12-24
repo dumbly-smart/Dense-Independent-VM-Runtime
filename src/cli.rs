@@ -48,6 +48,7 @@ pub enum Command {
         maskable_interrupt_isolation: bool,
         tsc_aux_state: bool,
         rtc_alarm: bool,
+        rtc_pause_diagnostic: bool,
         rtc_clock: Option<RtcClock>,
     },
     BenchmarkBaseline {
@@ -193,6 +194,7 @@ where
     let mut maskable_interrupt_isolation = false;
     let mut tsc_aux_state = false;
     let mut rtc_alarm = false;
+    let mut rtc_pause_diagnostic = false;
     let mut rtc_clock = None;
     let mut divergence_pages = 32 * 256;
     while let Some(arg) = args.next() {
@@ -231,6 +233,7 @@ where
             "--maskable-interrupt-isolation" => maskable_interrupt_isolation = true,
             "--tsc-aux-state" => tsc_aux_state = true,
             "--rtc-alarm" => rtc_alarm = true,
+            "--rtc-pause-diagnostic" => rtc_pause_diagnostic = true,
             "--rtc-clock" => {
                 rtc_clock = Some(match value(args, "--rtc-clock")?.as_str() {
                     "host" => RtcClock::Host,
@@ -262,8 +265,14 @@ where
             flag => return Err(format!("unknown option {flag}")),
         }
     }
-    if rtc_clock.is_some() && !rtc_alarm {
-        return Err("--rtc-clock requires --rtc-alarm".into());
+    if rtc_clock.is_some() && !rtc_alarm && !rtc_pause_diagnostic {
+        return Err("--rtc-clock requires --rtc-alarm or --rtc-pause-diagnostic".into());
+    }
+    if rtc_pause_diagnostic && !rtc_alarm && rtc_clock.is_none() {
+        return Err("--rtc-pause-diagnostic requires --rtc-clock host|rt|vm".into());
+    }
+    if rtc_pause_diagnostic && rtc_alarm {
+        return Err("--rtc-pause-diagnostic cannot be combined with --rtc-alarm".into());
     }
     Ok(Command::Probe {
         out: out.ok_or("--out is required")?,
@@ -284,6 +293,7 @@ where
         maskable_interrupt_isolation,
         tsc_aux_state,
         rtc_alarm,
+        rtc_pause_diagnostic,
         rtc_clock,
     })
 }
