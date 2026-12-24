@@ -97,6 +97,8 @@ def _run_summary(data: dict[str, Any], source: Path, ksm_requested: bool) -> dic
         "ksm_requested": ksm_requested,
         "clone_pss_kib": _sum_metric(data, "pss_kib", "memory"),
         "ram_mapping_pss_kib": _sum_metric(data, "pss_kib", "ram_mapping"),
+        "clone_ksm_kib": _sum_metric(data, "ksm_kib", "memory"),
+        "ram_mapping_ksm_kib": _sum_metric(data, "ksm_kib", "ram_mapping"),
         "ksm_counter_deltas": _counter_deltas(data),
         "ksmd_cpu_ticks_delta": telemetry.get("ksmd_cpu_ticks_delta"),
         "ksm_telemetry_scope": telemetry.get("scope"),

@@ -31,24 +31,24 @@ def sample_result(offset: int, ksm_run: int = 0) -> dict:
             "before_divergence": {
                 "clones": [
                     {
-                        "memory": {"pss_kib": 100 + offset},
-                        "ram_mapping": {"pss_kib": 40 + offset},
+                        "memory": {"pss_kib": 100 + offset, "ksm_kib": 4 + offset},
+                        "ram_mapping": {"pss_kib": 40 + offset, "ksm_kib": 2 + offset},
                     },
                     {
-                        "memory": {"pss_kib": 200 + offset},
-                        "ram_mapping": {"pss_kib": 60 + offset},
+                        "memory": {"pss_kib": 200 + offset, "ksm_kib": 6 + offset},
+                        "ram_mapping": {"pss_kib": 60 + offset, "ksm_kib": 3 + offset},
                     },
                 ]
             },
             "after_divergence": {
                 "clones": [
                     {
-                        "memory": {"pss_kib": 130 + offset},
-                        "ram_mapping": {"pss_kib": 70 + offset},
+                        "memory": {"pss_kib": 130 + offset, "ksm_kib": 8 + offset},
+                        "ram_mapping": {"pss_kib": 70 + offset, "ksm_kib": 5 + offset},
                     },
                     {
-                        "memory": {"pss_kib": 230 + offset},
-                        "ram_mapping": {"pss_kib": 90 + offset},
+                        "memory": {"pss_kib": 230 + offset, "ksm_kib": 10 + offset},
+                        "ram_mapping": {"pss_kib": 90 + offset, "ksm_kib": 7 + offset},
                     },
                 ]
             },
@@ -86,7 +86,10 @@ class KsmSummaryTests(unittest.TestCase):
         self.assertEqual(summary["status"], "paired")
         self.assertEqual(summary["control"]["clone_pss_kib"], {"before": 300, "after": 360})
         self.assertEqual(summary["control"]["ram_mapping_pss_kib"], {"before": 100, "after": 160})
+        self.assertEqual(summary["control"]["clone_ksm_kib"], {"before": 10, "after": 18})
+        self.assertEqual(summary["control"]["ram_mapping_ksm_kib"], {"before": 5, "after": 12})
         self.assertEqual(summary["with_ksm"]["clone_pss_kib"], {"before": 320, "after": 380})
+        self.assertEqual(summary["with_ksm"]["clone_ksm_kib"], {"before": 30, "after": 38})
         self.assertEqual(summary["with_ksm"]["ksm_counter_deltas"]["pages_shared"], 4)
         self.assertEqual(summary["with_ksm"]["ksm_counter_deltas"]["pages_sharing"], 6)
         self.assertEqual(summary["with_ksm"]["ksmd_cpu_ticks_delta"], 4)
@@ -97,6 +100,12 @@ class KsmSummaryTests(unittest.TestCase):
         del result["snapshots"]["before_divergence"]["clones"][0]["memory"]["pss_kib"]
         summary = self.summarize(result, sample_result(0, ksm_run=1))
         self.assertIsNone(summary["control"]["clone_pss_kib"]["before"])
+
+    def test_missing_ksm_mapping_accounting_is_unknown(self) -> None:
+        result = sample_result(0)
+        del result["snapshots"]["before_divergence"]["clones"][0]["ram_mapping"]["ksm_kib"]
+        summary = self.summarize(result, sample_result(0, ksm_run=1))
+        self.assertIsNone(summary["control"]["ram_mapping_ksm_kib"]["before"])
 
     def test_rejects_non_probe_input(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

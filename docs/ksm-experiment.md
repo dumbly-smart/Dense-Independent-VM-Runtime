@@ -120,7 +120,10 @@ divergence sizes or scopes, guest image provenance, QEMU/kernel versions, or
 host page-size/KVM configuration. It also verifies that the control result
 observed KSM `run=0` and the KSM result observed `run=1`; canonical numeric
 strings from sysfs are normalized to integers. Missing measurements stay
-`null`.
+`null`. Fresh result JSON also carries the per-process and RAM-mapping
+`KSM` values from `/proc/smaps`; pair summaries preserve these as
+`clone_ksm_kib` and `ram_mapping_ksm_kib` before and after divergence. Older
+result files without the field remain explicitly unknown.
 KSM counters and `ksmd` CPU ticks are host-global; other processes can affect
 them. The PSS values are summed QEMU process measurements and do not include
 all kernel/KVM allocations. A positive `pages_shared` delta alone does not
