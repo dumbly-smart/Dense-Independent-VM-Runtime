@@ -39,3 +39,7 @@ median 8,096 KiB lower clone RAM-mapping PSS in the KSM arm and 9,552 KiB of
 KSM pages in clone RAM mappings. Host-global counters remain unattributed,
 samples are small and sequential, and other workloads and clone counts remain
 untested. See the [eight-clone result](../../2026-12-25/native-ksm/eight-clone-repeat-3/README.md).
+Its cgroup-scoped follow-up is preserved at
+[`eight-clone-cgroup-repeat-3`](../../2026-12-25/native-ksm/eight-clone-cgroup-repeat-3/README.md);
+the cgroup comparison is inconclusive because file-cache charges carried
+between arms and trials.
