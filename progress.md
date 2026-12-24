@@ -89,6 +89,11 @@ the tested QEMU, kernel, guest, devices, and workload.
 - **Whole-host memory cost: partial.** Process PSS and selected cgroup-v2
   accounting are measured. Some KVM allocations, kernel page tables, and
   allocations outside the cgroup remain outside the reported totals.
+  A new `experiments/cgroup/run-ksm-repeat.sh` wrapper can place repeated KSM
+  probe processes in an already delegated memory cgroup and preserve the
+  `memory.current`/`memory.stat` snapshots. KSM/cgroup paired data is still
+  uncollected; one cgroup is shared across all pairs, so file-cache charges
+  can carry over.
 - `memory-map` now reports optional per-process KSM KiB and page estimates from
   the kernel's `/proc/<pid>/smaps` `KSM` field. Missing kernel support remains
   `null`; this mapping-level field is distinct from host-global KSM counters.

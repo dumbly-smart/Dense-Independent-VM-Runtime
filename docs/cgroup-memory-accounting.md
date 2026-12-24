@@ -49,6 +49,31 @@ to sample an explicit cgroup. Missing or malformed files produce an
 `unavailable` sample and do not invalidate the VM run. The persistent sweep
 summary reports cgroup deltas separately from QEMU PSS.
 
+For paired KSM experiments, use the dedicated wrapper:
+
+```sh
+experiments/cgroup/run-ksm-repeat.sh \
+  --out results/2026-12-25/native-ksm/eight-clone-cgroup-repeat-3 \
+  --runs 3 \
+  --count 8 \
+  --divergence-percent 0 \
+  --sudo-ksm
+```
+
+The wrapper creates one temporary child cgroup under an already delegated
+memory-controller parent and runs the full repeated KSM experiment inside it.
+It records `memory.current` and `memory.stat` at the probe's baseline and clone
+snapshots, then removes only its own cgroup. It does not enable controllers or
+set memory limits. `--sudo-ksm` is passed through to the KSM harness, which
+uses sudo only for KSM sysfs writes. If the host has no writable delegated
+memory parent, the wrapper exits before starting QEMU.
+
+All pairs in one invocation share the same cgroup. File-cache charges may
+persist between pairs, so the cgroup snapshots are not independent cold-cache
+trials. The output preserves each pair's raw cgroup snapshots; compare them
+with PSS and disclose page-cache conditions. This is still a cgroup-scoped
+view, not a complete host-memory inventory.
+
 Linux documents that cgroup v2 accounts major user and kernel memory classes,
 but says its coverage is not completely watertight. `memory.stat` includes
 kernel fields such as `kernel`, `pagetables`, and `sec_pagetables`; on x86 and

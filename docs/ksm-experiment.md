@@ -132,6 +132,10 @@ PSS in the RAM mapping and 9,552 KiB of RAM-mapping KSM across eight clone
 processes. Its conventional baseline QEMU processes were mergeable but had
 zero merged pages and negative process profit. The result does not include
 complete kernel/KVM accounting or establish a general density gain.
+The repeat did not record cgroup memory. The cgroup-scoped KSM wrapper and its
+cache-accounting limits are documented in
+[`docs/cgroup-memory-accounting.md`](cgroup-memory-accounting.md); a paired
+KSM/cgroup measurement remains to be collected.
 
 The summary rejects pairs with different clone counts, guest RAM sizes,
 divergence sizes or scopes, guest image provenance, QEMU/kernel versions, or

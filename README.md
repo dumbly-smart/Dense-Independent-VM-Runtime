@@ -142,8 +142,10 @@ and page-count estimates for the matching RAM mapping; see
 
 The paired KSM harness and its output format are documented in
 [`docs/ksm-experiment.md`](docs/ksm-experiment.md). Native host runs, repeated
-pairs, and the divergence sweep are complete for the tested configuration;
-the results do not establish a useful KSM benefit there.
+pairs, and the divergence sweeps are complete for the tested configuration;
+the results do not establish general net whole-host savings. A cgroup-scoped
+KSM repeat wrapper is implemented, but paired cgroup data has not yet been
+collected. See [`docs/cgroup-memory-accounting.md`](docs/cgroup-memory-accounting.md).
 The nested pilot and sweep are separately documented under
 [`results/2026-12-24/nested-ksm/`](results/2026-12-24/nested-ksm/); they do not
 close the native-host measurement.
