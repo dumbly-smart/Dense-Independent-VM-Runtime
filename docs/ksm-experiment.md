@@ -14,8 +14,9 @@ cargo build
 experiments/ksm/run.sh --check-only
 ```
 
-The preflight reports whether `/sys/kernel/mm/ksm/run` is readable, initially
-disabled (`0`), and writable by the current process. If it is not writable,
+The preflight reports whether `/sys/kernel/mm/ksm/run` is readable and whether
+the host starts with KSM disabled (`0`) or enabled (`1`). If it starts disabled
+and is not writable,
 the explicit `--sudo-ksm` option uses `sudo` only for the KSM `run` switch;
 DenseVM and its QEMU children remain under the invoking user. The script asks
 for sudo credentials before beginning the control run, then uses noninteractive
@@ -47,9 +48,14 @@ experiments/ksm/run.sh \
 ```
 
 Pass `--guest DIR` to compare using a prepared guest. Guest OOM testing is
-skipped by default; `--include-guest-oom` opts into that workload. The harness
-refuses to start when KSM is already enabled or the output directory exists.
-It checks the `run` value between phases and after the KSM probe. In direct
+skipped by default; `--include-guest-oom` opts into that workload. If the host
+already has KSM enabled, the control leaves QEMU RAM non-mergeable and the KSM
+arm requests QEMU's mergeable-memory mode; the host setting stays enabled
+throughout and the summary labels the pair `host-pre-enabled`. When the host
+starts disabled, the original toggle and restore flow is used and the summary
+labels it `host-toggled`. Other initial states and existing output paths are
+rejected. The harness checks the `run` value between phases and after the KSM
+probe. In direct
 mode, DenseVM's `KsmGuard` enables KSM and restores it. In `--sudo-ksm` mode,
 the harness toggles only the `run` control while DenseVM observes the already
 enabled state; an exit trap attempts to restore the original `0` after errors,
@@ -88,11 +94,17 @@ them. The PSS values are summed QEMU process measurements and do not include
 all kernel/KVM allocations. A positive `pages_shared` delta alone does not
 prove those pages came from DenseVM.
 
-The reference host cannot perform the positive run: KSM is disabled and its
-`run` control is not writable by the current user; noninteractive sudo is also
-unavailable. The refusal is saved in
-`results/2026-10-24/ksm-comparison-blocked/`; a fresh permission check is saved
-at `results/2026-11-14/ksm-permission-check.json`. No host setting was changed.
+Historical read-only permission checks and refusals remain in
+`results/2026-10-24/ksm-comparison-blocked/` and
+`results/2026-11-14/ksm-permission-check.json`. On 2026-12-24, an authorized
+native-host paired run completed using the explicit sudo-only switch path:
+control with host `run=0`, KSM arm with `run=1`, and verified restoration to
+`run=0`. A separate run began with KSM already enabled, held it at `run=1` for
+both arms, and compared QEMU non-mergeable versus mergeable RAM. Raw result
+JSON, preflight, restoration status, and checksums are in
+[`native KSM results`](../results/2026-12-24/native-ksm/README.md). These are
+single-run two-clone measurements; global counter changes are not attributable
+solely to DenseVM, and the small PSS deltas do not establish a density benefit.
 
 A bounded nested-KVM pilot did run the paired experiment inside a disposable
 Alpine guest. It observed positive guest-kernel KSM counter deltas and restored

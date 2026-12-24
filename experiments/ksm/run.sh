@@ -8,8 +8,9 @@ Usage: experiments/ksm/run.sh --out DIR [--count N] [--guest DIR]
        [--sudo-ksm]
 
 Runs matched template-COW and template-COW-plus-KSM probes. The output path
-must be new. KSM must initially be disabled. With --sudo-ksm, sudo is used
-only to change the KSM run switch; DenseVM and QEMU stay unprivileged.
+must be new. KSM may initially be disabled or enabled. If already enabled,
+the host setting is preserved and only the QEMU mergeable-memory mode differs.
+With --sudo-ksm, sudo is used only to change the KSM run switch.
 USAGE
 }
 
@@ -64,10 +65,12 @@ reason=
 write_mode=direct
 if [[ ! -r "$ksm_run" ]]; then
   status=blocked; reason='KSM run control is unavailable'
-elif [[ "$initial_run" != 0 ]]; then
-  status=blocked; reason="KSM must initially be disabled (run=$initial_run) for a controlled comparison"
+elif [[ "$initial_run" != 0 && "$initial_run" != 1 ]]; then
+  status=blocked; reason="KSM must initially be enabled or disabled (run=0 or 1), found run=$initial_run"
 elif [[ ! -x "$densevm_bin" ]]; then
   status=blocked; reason="DenseVM executable is missing or not executable: $densevm_bin"
+elif [[ "$initial_run" == 1 ]]; then
+  write_mode=pre-enabled
 elif [[ "$write_access" != true ]]; then
   if ((sudo_ksm)) && command -v sudo >/dev/null 2>&1; then
     write_mode=sudo

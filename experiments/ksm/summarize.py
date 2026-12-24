@@ -137,16 +137,20 @@ def summarize(control_path: Path, ksm_path: Path) -> dict[str, Any]:
         raise ValueError("probe runs have different host configuration: " + "; ".join(host_mismatches))
     if mismatches:
         raise ValueError("probe runs are not comparable: " + "; ".join(mismatches))
-    if control["ksm_run"] != 0 or with_ksm["ksm_run"] != 1:
+    control_run = control["ksm_run"]
+    with_ksm_run = with_ksm["ksm_run"]
+    pre_enabled = control_run == 1 and with_ksm_run == 1
+    if not ((control_run == 0 and with_ksm_run == 1) or pre_enabled):
         raise ValueError(
             "probe runs have invalid ksm_run roles: "
-            f"control={control['ksm_run']!r} (expected 0), "
-            f"with_ksm={with_ksm['ksm_run']!r} (expected 1)"
+            f"control={control_run!r}, with_ksm={with_ksm_run!r} "
+            "(expected 0/1 or pre-enabled 1/1)"
         )
     return {
         "schema_version": 1,
         "experiment": "template-cow-versus-template-cow-plus-ksm",
         "status": "paired",
+        "comparison_mode": "host-pre-enabled" if pre_enabled else "host-toggled",
         "configuration": {
             "clone_count": control["clones"]["count"],
             "guest_ram_mib": control["guest_ram_mib"],

@@ -170,7 +170,7 @@ class KsmSummaryTests(unittest.TestCase):
                 summarize(control_path, ksm_path)
 
     def test_rejects_ksm_run_values_that_do_not_match_pair_roles(self) -> None:
-        for control_run, ksm_run in ((1, 1), (0, 0), (0, "2"), (True, 1)):
+        for control_run, ksm_run in ((1, 0), (0, 0), (0, "2"), (True, 1)):
             with self.subTest(control_run=control_run, ksm_run=ksm_run):
                 with self.assertRaisesRegex(ValueError, "ksm_run"):
                     with tempfile.TemporaryDirectory() as temporary:
@@ -180,6 +180,10 @@ class KsmSummaryTests(unittest.TestCase):
                         control_path.write_text(json.dumps(sample_result(0, control_run)))
                         ksm_path.write_text(json.dumps(sample_result(0, ksm_run)))
                         summarize(control_path, ksm_path)
+
+    def test_accepts_pre_enabled_host_ksm_pair(self) -> None:
+        summary = self.summarize(sample_result(0, ksm_run=1), sample_result(0, ksm_run=1))
+        self.assertEqual(summary["comparison_mode"], "host-pre-enabled")
 
     def test_normalizes_sysfs_string_ksm_run_values(self) -> None:
         control = sample_result(0, ksm_run="0")

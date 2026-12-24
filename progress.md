@@ -48,13 +48,16 @@ the tested QEMU, kernel, guest, devices, and workload.
 
 ## Partial, blocked, or deferred
 
-- **Positive native-host KSM comparison: blocked by host permission.** KSM is host-global;
-  `/sys/kernel/mm/ksm/run` is not writable by the current account. The paired
-  harness has an explicit `--sudo-ksm` path that elevates only the sysfs write
-  and keeps DenseVM/QEMU unprivileged. Its helper tests verify writes and
-  readback. A bounded nested-KVM pilot completed with positive KSM counter
-  deltas inside a disposable Alpine guest, but this does not establish native
-  host sharing or density. The native host still has no positive KSM result.
+- **Native-host KSM comparison: initial evidence obtained, density conclusion
+  still partial.** An authorized paired run used host `run=0` for the control,
+  `run=1` for the QEMU mergeable arm, and verified restoration to `0`. The
+  mergeable arm recorded host-global deltas of 343 `pages_shared`, 16
+  `pages_sharing`, and 5 `ksmd` CPU ticks. One pre-enabled-host comparison also
+  completed with `run=1` throughout. These are single two-clone samples; global
+  counters may reflect unrelated KSM workloads and PSS differences do not
+  establish savings. More repetitions and larger divergence/count sweeps are
+  needed. A bounded nested-KVM pilot also completed but is not native evidence.
+  See [native KSM results](results/2026-12-24/native-ksm/README.md).
   A six-point 0/5/10/25/50/100% nested divergence sweep completed, but its
   measurements are still inside the disposable guest and do not close the
   native-host task. Evidence: [nested KSM pilot](results/2026-12-24/nested-ksm/README.md)

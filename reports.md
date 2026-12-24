@@ -50,6 +50,7 @@ count recorded by each experiment. The detailed dated history is
 | [`results/2026-12-24/kernel-selection-smoke/`](results/2026-12-24/kernel-selection-smoke/README.md) | Successful two-clone probe using the default synthetic kernel selector; recorded image release/hash and all verification flags. | Only result/provenance JSON retained; temporary RAM and disk artifacts are not in the repository. |
 | [`results/2026-12-24/rtc-pause-diagnostic/`](results/2026-12-24/rtc-pause-diagnostic/README.md) | Corrected host/rt RTC pause state sampling with a running sibling control; prior vm alarm-specific evidence retained separately. | No corrected vm-mode rerun because host memory fell below the safety guard; exact QEMU/KVM interrupt loss point remains unknown. |
 | [`results/2026-12-24/core-proof-current/`](results/2026-12-24/core-proof-current/run.json) | Current-build two-clone KVM integration test covering RAM COW, disk overlays, template immutability, guest identity, backing verification, and OOM sibling isolation. | One host/build run; not a density benchmark or broad semantic proof. |
+| [`results/2026-12-24/native-ksm/`](results/2026-12-24/native-ksm/README.md) | Host-off/on paired KSM comparison with verified restoration, plus a pre-enabled-host comparison. | Single two-clone runs; global KSM counters are not attributable solely to DenseVM, and PSS deltas do not establish savings. |
 
 ## Selected measured outcomes
 
