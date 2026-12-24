@@ -1,5 +1,5 @@
 use densevm::metrics::{
-    MemoryTotals, estimate_ram_pages, parse_cgroup_memory, parse_smaps_for_path,
+    MemoryTotals, estimate_ram_pages, parse_cgroup_memory, parse_ksm_stat, parse_smaps_for_path,
     parse_smaps_rollup, parse_tcg_translation_events, ram_mapping_report,
 };
 
@@ -71,6 +71,22 @@ fn missing_ksm_accounting_stays_unknown_and_malformed_values_fail() {
     let sample = "Rss: 4 kB\nPss: 4 kB\nShared_Clean: 0 kB\nShared_Dirty: 0 kB\nPrivate_Clean: 0 kB\nPrivate_Dirty: 4 kB\n";
     assert_eq!(parse_smaps_rollup(sample).unwrap().ksm_kib, None);
     assert!(parse_smaps_rollup(&format!("{sample}KSM: nope kB\n")).is_err());
+}
+
+#[test]
+fn parses_per_process_ksm_status_without_discarding_future_fields() {
+    let status = parse_ksm_stat(
+        "ksm_rmap_items 128\nksm_zero_pages 3\nksm_merging_pages 24\nksm_process_profit -4096\nksm_merge_any: yes\nksm_mergeable: no\nfuture_counter 19\n",
+    )
+    .unwrap();
+    assert_eq!(status["ksm_rmap_items"], 128);
+    assert_eq!(status["ksm_merging_pages"], 24);
+    assert_eq!(status["ksm_process_profit"], -4096);
+    assert_eq!(status["ksm_merge_any"], true);
+    assert_eq!(status["ksm_mergeable"], false);
+    assert_eq!(status["future_counter"], 19);
+    assert!(parse_ksm_stat("ksm_rmap_items 1\nksm_rmap_items 2\n").is_err());
+    assert!(parse_ksm_stat("ksm_rmap_items\n").is_err());
 }
 
 #[test]

@@ -1,7 +1,7 @@
 {
-  "method": "8 MiB file mapped MAP_PRIVATE writable by a child process; one byte dirtied; densevm memory-map sampled the matching VMA",
-  "pid": 81594,
-  "ram_file": "/tmp/densevm-smaps-l8ek47ko",
+  "method": "8 MiB file mapped MAP_PRIVATE writable by a child process; one byte dirtied; densevm memory-map sampled its VMA and process KSM status",
+  "pid": 99305,
+  "ram_file": "/tmp/densevm-smaps-llnofk21",
   "report": {
     "ksm_kib": 0,
     "page_estimates": {
@@ -15,10 +15,21 @@
     },
     "private_clean_kib": 0,
     "private_dirty_kib": 4,
+    "process_ksm_stat": {
+      "fields": {
+        "ksm_merge_any": false,
+        "ksm_mergeable": false,
+        "ksm_merging_pages": 0,
+        "ksm_process_profit": 0,
+        "ksm_rmap_items": 0,
+        "ksm_zero_pages": 0
+      },
+      "status": "available"
+    },
     "pss_kib": 4,
     "rss_kib": 4,
     "shared_clean_kib": 0,
     "shared_dirty_kib": 0
   },
-  "scope": "CLI and /proc/smaps parser smoke; not QEMU/KVM or KSM-merge evidence"
+  "scope": "CLI and /proc/smaps plus /proc/ksm_stat smoke; not QEMU/KVM or KSM-merge evidence"
 }

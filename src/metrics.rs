@@ -63,6 +63,42 @@ pub fn parse_cgroup_memory(current: &str, stat: &str) -> Result<Value, String> {
     }))
 }
 
+/// Parse the key/value records exposed by `/proc/<pid>/ksm_stat`.
+/// Numeric fields are kept as JSON integers, boolean fields as booleans, and
+/// unknown future fields as strings so newer kernel additions are preserved.
+pub fn parse_ksm_stat(input: &str) -> Result<Value, String> {
+    let mut fields = BTreeMap::new();
+    for line in input.lines().filter(|line| !line.trim().is_empty()) {
+        let mut parts = line.split_whitespace();
+        let raw_key = parts.next().ok_or("empty KSM status line")?;
+        let key = raw_key.strip_suffix(':').unwrap_or(raw_key);
+        if key.is_empty() {
+            return Err("empty KSM status field name".to_string());
+        }
+        let raw = parts
+            .next()
+            .ok_or_else(|| format!("missing value for KSM status field {key}"))?;
+        if parts.next().is_some() {
+            return Err(format!("extra values for KSM status field {key}"));
+        }
+        let value = match raw {
+            "yes" => Value::Bool(true),
+            "no" => Value::Bool(false),
+            _ => match raw.parse::<i64>() {
+                Ok(number) => json!(number),
+                Err(_) => Value::String(raw.to_string()),
+            },
+        };
+        if fields.insert(key.to_string(), value).is_some() {
+            return Err(format!("duplicate KSM status field {key}"));
+        }
+    }
+    if fields.is_empty() {
+        return Err("KSM status was empty".to_string());
+    }
+    Ok(json!(fields))
+}
+
 impl MemoryTotals {
     fn zero() -> Self {
         Self {

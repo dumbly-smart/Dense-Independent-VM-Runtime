@@ -1,4 +1,4 @@
-use crate::metrics::{parse_smaps_for_path, ram_mapping_report};
+use crate::metrics::{parse_ksm_stat, parse_smaps_for_path, ram_mapping_report};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::fs;
@@ -1168,7 +1168,13 @@ pub fn memory_map(pid: u32, path: &Path) -> Result<Value, String> {
         .trim()
         .parse::<u64>()
         .map_err(|error| format!("invalid host page size: {error}"))?;
-    ram_mapping_report(&totals, page_size)
+    let mut report = ram_mapping_report(&totals, page_size)?;
+    let process_ksm_stat = match fs::read_to_string(format!("/proc/{pid}/ksm_stat")) {
+        Ok(input) => json!({"status":"available", "fields":parse_ksm_stat(&input)?}),
+        Err(error) => json!({"status":"unavailable", "reason":error.to_string()}),
+    };
+    report["process_ksm_stat"] = process_ksm_stat;
+    Ok(report)
 }
 
 fn qemu_ram_file_from_args(args: &[&[u8]]) -> Result<PathBuf, String> {

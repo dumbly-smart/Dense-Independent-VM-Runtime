@@ -4,7 +4,9 @@
 `/proc/PID/smaps`. It reports the resident, proportional, shared, and private
 KiB totals already used by DenseVM's measurements, plus page-count estimates
 for resident, shared, private, private-dirty, and KSM-merged RAM when the
-kernel exposes that counter.
+kernel exposes that counter. It also reports `/proc/PID/ksm_stat` when
+available, which attributes additional KSM status fields to the sampled QEMU
+process.
 
 The estimates use the host's base page size from `getconf PAGESIZE`. Each KiB
 total is converted to bytes and rounded to the nearest page. PSS is deliberately
@@ -50,6 +52,13 @@ the state directory and `/proc/<pid>`.
   `KSM` produce `null` for both the KiB count and page estimate; DenseVM does
   not interpret a missing field as zero. This is per-process accounting, not a
   count of all KSM pages on the host. See the [Linux `/proc` documentation](https://docs.kernel.org/filesystems/proc.html).
+- `process_ksm_stat` is either `available` with the kernel's parsed
+  `/proc/PID/ksm_stat` fields, or `unavailable` with the read error. In
+  particular, `ksm_merging_pages` counts this process's pages currently in KSM
+  merging, `ksm_zero_pages` counts KSM zero-page mappings, and
+  `ksm_process_profit` is the kernel's saved-byte estimate after KSM metadata
+  overhead. It is process-specific, but remains kernel accounting rather than
+  a DenseVM-only attribution. See the [kernel field definitions](https://docs.kernel.org/filesystems/proc.html#proc-pid-ksm-stat-information-about-the-process-s-ksm-status).
 - A `Private_Clean` page may still refer to file-backed template contents; it
   is called private because only this process maps it at sample time. A single
   process cannot demonstrate inter-process page sharing by itself.
@@ -63,7 +72,10 @@ result labels this limit in its `page_estimates.accounting` field. For a
 clone-to-clone comparison, sample each live QEMU process against the same RAM
 file and compare its shared/private categories at the same workload point.
 
-The updated CLI was smoke-tested against a live child process with an 8 MiB
+The CLI's `/proc/PID/ksm_stat` reporting was verified against this host's
+current process: it exposed the known keys including `ksm_merging_pages`,
+`ksm_process_profit`, and mergeability flags. The CLI was also smoke-tested
+against a live child process with an 8 MiB
 private file mapping and one dirtied byte. The report included the kernel's
 `ksm_kib: 0` and `ksm_pages_estimate: 0` fields alongside the private-dirty
 page estimate. This verifies that the CLI carries the real `smaps` KSM field
