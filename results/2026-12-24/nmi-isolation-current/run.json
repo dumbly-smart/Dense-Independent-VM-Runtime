@@ -1,0 +1,23 @@
+{
+  "status": "passed",
+  "test": "qmp_nmi_delivery_is_observed_only_by_the_target_clone",
+  "host_kernel": "6.18.68-1-lts",
+  "finished_utc": "2026-12-24T14:57:47.031069+00:00",
+  "verified": true,
+  "nmi_isolation": {
+    "a": {
+      "after": 1,
+      "before": 0,
+      "delta": 1
+    },
+    "b": {
+      "after": 0,
+      "before": 0,
+      "delta": 0
+    },
+    "method": "QMP inject-nmi to clone A, then guest /proc/interrupts NMI counters sampled in A and B",
+    "qmp_reply": {},
+    "scope": "NMI delivery to one QEMU process; does not test queued maskable interrupts or exact delivery timing",
+    "status": "verified"
+  }
+}

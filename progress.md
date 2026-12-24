@@ -90,6 +90,9 @@ the tested QEMU, kernel, guest, devices, and workload.
   counter increased by one and B’s did not. This does not cover maskable pending
   interrupts or APIC IRR/ISR state; see
   `results/2026-11-01/nmi-isolation-two-clones.md`.
+  A current-build rerun on 2026-12-24 passed: A's NMI counter moved 0→1 and
+  B remained 0. The scope is still NMI delivery only. See the
+  [`current NMI result`](results/2026-12-24/nmi-isolation-current/README.md).
 - A QMP `send-key` experiment measured one maskable interrupt path: the i8042
   count increased only in clone A (9 to 10; B stayed at 9). This tests the
   synthetic guest PS/2 keyboard and serial input paths. While paused, LAPIC and
