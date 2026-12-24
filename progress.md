@@ -142,7 +142,10 @@ the tested QEMU, kernel, guest, devices, and workload.
   the running control. A corrected `vm`-clock trial then showed A's alarm
   worker deliver once with `RTC_IRQF | RTC_AF` after resume; B delivered and
   returned PONG while A was paused. This is one corrected vm-mode run, still
-  limited to one host and synthetic guest. See the [RTC comparison](results/2026-12-24/rtc-pause-diagnostic/README.md),
+  limited to one host and synthetic guest. A balanced follow-up completed
+  three trials per clock mode: host/rt paused alarms crossed deadlines without
+  observed delivery in 3/3 each; vm paused alarms delivered in 3/3; all nine
+  running controls delivered and returned PONG. See the [RTC comparison](results/2026-12-24/rtc-pause-diagnostic/README.md),
   [corrected vm trial](results/2026-12-24/rtc-pause-diagnostic/vm-corrected/README.md),
   and [`sibling timer isolation`](results/2026-12-24/sibling-timer-isolation/run-001.json).
 - **Distribution coverage: partial.** Alpine/BusyBox profiles were tested;

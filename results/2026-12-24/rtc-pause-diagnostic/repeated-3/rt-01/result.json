@@ -1,0 +1,1374 @@
+{
+  "a_guest_reboot_observed": true,
+  "a_reboot_process_exited": true,
+  "a_reboot_qmp_status": null,
+  "active_cpu_workload": {
+    "cpu_ticks_units": "raw /proc/<pid>/stat scheduler ticks",
+    "guest_command": "cpu-burn 1500",
+    "sample_interval_ms": 1000,
+    "ticks_per_second": 100
+  },
+  "b_survives_a_kill": true,
+  "b_survives_guest_reboot": true,
+  "backing_verified": true,
+  "baseline": {
+    "active_cpu_sample_interval_ms": 1000,
+    "cgroup_memory_at_measurement": {
+      "status": "not-requested"
+    },
+    "count": 2,
+    "idle_cpu_sample_interval_ms": 1000,
+    "time_to_count_ready_ms": 1843,
+    "vms": [
+      {
+        "active_cpu_percent_one_core": 101.0,
+        "active_cpu_ticks": 101,
+        "disk_allocated_bytes": 200704,
+        "disk_benchmark": null,
+        "identity_guest": "IDENTITY b666af9274fc7a264ce68597b1933ca3 densevm-b666af9274fc RNG-RESEEDED | SSH-IDENTITY ABSENT | DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest | VMGENID-REACTION UNKNOWN template baseline unavailable",
+        "idle_cpu_ticks": 3,
+        "index": 0,
+        "memory": {
+          "private_clean_kib": 20,
+          "private_dirty_kib": 195856,
+          "pss_kib": 203895,
+          "rss_kib": 219380,
+          "shared_clean_kib": 21440,
+          "shared_dirty_kib": 2064
+        },
+        "pid": 509626,
+        "qemu_command": [
+          "qemu-system-x86_64",
+          "-machine",
+          "pc-q35-11.1,accel=kvm,mem-merge=off",
+          "-cpu",
+          "host",
+          "-m",
+          "256M",
+          "-smp",
+          "1",
+          "-rtc",
+          "clock=rt",
+          "-kernel",
+          "/usr/lib/modules/6.18.68-1-lts/vmlinuz",
+          "-initrd",
+          "/tmp/densevm-rtc-repeat-1798104086-rt-01/initramfs.cpio",
+          "-append",
+          "console=ttyS0 rdinit=/init panic=-1 loglevel=3",
+          "-display",
+          "none",
+          "-monitor",
+          "none",
+          "-nodefaults",
+          "-no-reboot",
+          "-drive",
+          "if=none,id=disk,file=/tmp/densevm-rtc-repeat-1798104086-rt-01/baseline-000.qcow2,format=qcow2",
+          "-device",
+          "virtio-blk-pci,drive=disk,id=blk0",
+          "-netdev",
+          "user,id=net0,restrict=on",
+          "-device",
+          "pcie-root-port,id=rp1,slot=2,chassis=1",
+          "-device",
+          "virtio-net-pci,bus=rp1,netdev=net0,mac=2e:f5:fb:ef:3b:20,id=nic0",
+          "-device",
+          "vmgenid,guid=auto",
+          "-chardev",
+          "socket,id=serial,path=/tmp/densevm-rtc-repeat-1798104086-rt-01/baseline-000.serial.sock,server=on,wait=off",
+          "-serial",
+          "chardev:serial",
+          "-qmp",
+          "unix:/tmp/densevm-rtc-repeat-1798104086-rt-01/baseline-000.qmp.sock,server=on,wait=off"
+        ]
+      },
+      {
+        "active_cpu_percent_one_core": 101.0,
+        "active_cpu_ticks": 101,
+        "disk_allocated_bytes": 200704,
+        "disk_benchmark": null,
+        "identity_guest": "IDENTITY 406231761ad244db8638bd35bfecfaef densevm-406231761ad2 RNG-RESEEDED | SSH-IDENTITY ABSENT | DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest | VMGENID-REACTION UNKNOWN template baseline unavailable",
+        "idle_cpu_ticks": 2,
+        "index": 1,
+        "memory": {
+          "private_clean_kib": 28,
+          "private_dirty_kib": 193052,
+          "pss_kib": 201098,
+          "rss_kib": 216580,
+          "shared_clean_kib": 21436,
+          "shared_dirty_kib": 2064
+        },
+        "pid": 509637,
+        "qemu_command": [
+          "qemu-system-x86_64",
+          "-machine",
+          "pc-q35-11.1,accel=kvm,mem-merge=off",
+          "-cpu",
+          "host",
+          "-m",
+          "256M",
+          "-smp",
+          "1",
+          "-rtc",
+          "clock=rt",
+          "-kernel",
+          "/usr/lib/modules/6.18.68-1-lts/vmlinuz",
+          "-initrd",
+          "/tmp/densevm-rtc-repeat-1798104086-rt-01/initramfs.cpio",
+          "-append",
+          "console=ttyS0 rdinit=/init panic=-1 loglevel=3",
+          "-display",
+          "none",
+          "-monitor",
+          "none",
+          "-nodefaults",
+          "-no-reboot",
+          "-drive",
+          "if=none,id=disk,file=/tmp/densevm-rtc-repeat-1798104086-rt-01/baseline-001.qcow2,format=qcow2",
+          "-device",
+          "virtio-blk-pci,drive=disk,id=blk0",
+          "-netdev",
+          "user,id=net0,restrict=on",
+          "-device",
+          "pcie-root-port,id=rp1,slot=2,chassis=1",
+          "-device",
+          "virtio-net-pci,bus=rp1,netdev=net0,mac=1e:5c:1a:ad:ae:7b,id=nic0",
+          "-device",
+          "vmgenid,guid=auto",
+          "-chardev",
+          "socket,id=serial,path=/tmp/densevm-rtc-repeat-1798104086-rt-01/baseline-001.serial.sock,server=on,wait=off",
+          "-serial",
+          "chardev:serial",
+          "-qmp",
+          "unix:/tmp/densevm-rtc-repeat-1798104086-rt-01/baseline-001.qmp.sock,server=on,wait=off"
+        ]
+      }
+    ]
+  },
+  "clones": {
+    "a": {
+      "active_cpu_percent_one_core": 100.0,
+      "active_cpu_ticks": 100,
+      "after_ram_write_memory": {
+        "private_clean_kib": 500,
+        "private_dirty_kib": 68000,
+        "pss_kib": 88552,
+        "rss_kib": 116252,
+        "shared_clean_kib": 21336,
+        "shared_dirty_kib": 26416
+      },
+      "after_ram_write_ram_mapping": {
+        "page_estimates": {
+          "accounting": "rounded estimates derived from matching /proc/PID/smaps KiB totals; shared/private reflect smaps classifications, not guest-physical page positions; PSS is excluded because it apportions shared pages",
+          "page_size_bytes": 4096,
+          "private_dirty_pages_estimate": 8984,
+          "private_pages_estimate": 8984,
+          "resident_pages_estimate": 15588,
+          "shared_pages_estimate": 6604
+        },
+        "private_clean_kib": 0,
+        "private_dirty_kib": 35936,
+        "pss_kib": 49144,
+        "rss_kib": 62352,
+        "shared_clean_kib": 0,
+        "shared_dirty_kib": 26416
+      },
+      "disk_benchmark": null,
+      "identity_guest": "IDENTITY bef6bf01c6b0ec85fff09d8db53dcfce densevm-bef6bf01c6b0 RNG-RESEEDED | SSH-IDENTITY ABSENT | DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest | VMGENID-REACTION UNKNOWN template baseline unavailable",
+      "idle_cpu_ticks": 4,
+      "mac_guest": "MAC b6:a7:ec:ab:91:c5",
+      "memory": {
+        "private_clean_kib": 500,
+        "private_dirty_kib": 35100,
+        "pss_kib": 55809,
+        "rss_kib": 83648,
+        "shared_clean_kib": 21336,
+        "shared_dirty_kib": 26712
+      },
+      "migration": {
+        "status": "completed"
+      },
+      "overlay_after_full_write_allocated_bytes": 67375104,
+      "overlay_final_allocated_bytes": 67375104,
+      "overlay_initial_allocated_bytes": 200704,
+      "pid": 509903,
+      "qemu_command": [
+        "qemu-system-x86_64",
+        "-machine",
+        "pc-q35-11.1,accel=kvm,mem-merge=off",
+        "-cpu",
+        "host",
+        "-m",
+        "256M",
+        "-smp",
+        "1",
+        "-rtc",
+        "clock=rt",
+        "-object",
+        "memory-backend-file,id=ram,mem-path=/tmp/densevm-rtc-repeat-1798104086-rt-01/memory.img,size=256M,share=off,readonly=on,rom=off,merge=off",
+        "-machine",
+        "memory-backend=ram",
+        "-kernel",
+        "/usr/lib/modules/6.18.68-1-lts/vmlinuz",
+        "-initrd",
+        "/tmp/densevm-rtc-repeat-1798104086-rt-01/initramfs.cpio",
+        "-append",
+        "console=ttyS0 rdinit=/init panic=-1 loglevel=3",
+        "-display",
+        "none",
+        "-monitor",
+        "none",
+        "-nodefaults",
+        "-no-reboot",
+        "-drive",
+        "if=none,id=disk,file=/tmp/densevm-rtc-repeat-1798104086-rt-01/clone-000.qcow2,format=qcow2",
+        "-device",
+        "virtio-blk-pci,drive=disk,id=blk0",
+        "-netdev",
+        "user,id=net0,restrict=on",
+        "-device",
+        "pcie-root-port,id=rp1,slot=2,chassis=1",
+        "-device",
+        "vmgenid,guid=auto",
+        "-chardev",
+        "socket,id=serial,path=/tmp/densevm-rtc-repeat-1798104086-rt-01/clone-000.serial.sock,server=on,wait=off",
+        "-serial",
+        "chardev:serial",
+        "-qmp",
+        "unix:/tmp/densevm-rtc-repeat-1798104086-rt-01/clone-000.qmp.sock,server=on,wait=off",
+        "-incoming",
+        "defer"
+      ],
+      "ram_mapping": {
+        "page_estimates": {
+          "accounting": "rounded estimates derived from matching /proc/PID/smaps KiB totals; shared/private reflect smaps classifications, not guest-physical page positions; PSS is excluded because it apportions shared pages",
+          "page_size_bytes": 4096,
+          "private_dirty_pages_estimate": 759,
+          "private_pages_estimate": 759,
+          "resident_pages_estimate": 7437,
+          "shared_pages_estimate": 6678
+        },
+        "private_clean_kib": 0,
+        "private_dirty_kib": 3036,
+        "pss_kib": 16392,
+        "rss_kib": 29748,
+        "shared_clean_kib": 0,
+        "shared_dirty_kib": 26712
+      },
+      "vcpu_indexes": [
+        0
+      ],
+      "vmgenid": "d48eb148-ab40-4bd2-9418-e78a6bb828a4"
+    },
+    "active_cpu_sample_interval_ms": 1000,
+    "b": {
+      "active_cpu_percent_one_core": 101.0,
+      "active_cpu_ticks": 101,
+      "after_a_ram_write_memory": {
+        "private_clean_kib": 312,
+        "private_dirty_kib": 36056,
+        "pss_kib": 56428,
+        "rss_kib": 84104,
+        "shared_clean_kib": 21320,
+        "shared_dirty_kib": 26416
+      },
+      "after_a_ram_write_ram_mapping": {
+        "page_estimates": {
+          "accounting": "rounded estimates derived from matching /proc/PID/smaps KiB totals; shared/private reflect smaps classifications, not guest-physical page positions; PSS is excluded because it apportions shared pages",
+          "page_size_bytes": 4096,
+          "private_dirty_pages_estimate": 996,
+          "private_pages_estimate": 996,
+          "resident_pages_estimate": 7600,
+          "shared_pages_estimate": 6604
+        },
+        "private_clean_kib": 0,
+        "private_dirty_kib": 3984,
+        "pss_kib": 17192,
+        "rss_kib": 30400,
+        "shared_clean_kib": 0,
+        "shared_dirty_kib": 26416
+      },
+      "disk_benchmark": null,
+      "identity_guest": "IDENTITY 82a26e081e1e12a10e7d0c6c3b97e7ae densevm-82a26e081e1e RNG-RESEEDED | SSH-IDENTITY ABSENT | DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest | VMGENID-REACTION UNKNOWN template baseline unavailable",
+      "idle_cpu_ticks": 2,
+      "mac_guest": "MAC f2:59:4f:fa:c4:05",
+      "memory": {
+        "private_clean_kib": 312,
+        "private_dirty_kib": 35760,
+        "pss_kib": 56289,
+        "rss_kib": 84104,
+        "shared_clean_kib": 21320,
+        "shared_dirty_kib": 26712
+      },
+      "migration": {
+        "status": "completed"
+      },
+      "overlay_final_allocated_bytes": 331776,
+      "overlay_initial_allocated_bytes": 200704,
+      "pid": 509905,
+      "qemu_command": [
+        "qemu-system-x86_64",
+        "-machine",
+        "pc-q35-11.1,accel=kvm,mem-merge=off",
+        "-cpu",
+        "host",
+        "-m",
+        "256M",
+        "-smp",
+        "1",
+        "-rtc",
+        "clock=rt",
+        "-object",
+        "memory-backend-file,id=ram,mem-path=/tmp/densevm-rtc-repeat-1798104086-rt-01/memory.img,size=256M,share=off,readonly=on,rom=off,merge=off",
+        "-machine",
+        "memory-backend=ram",
+        "-kernel",
+        "/usr/lib/modules/6.18.68-1-lts/vmlinuz",
+        "-initrd",
+        "/tmp/densevm-rtc-repeat-1798104086-rt-01/initramfs.cpio",
+        "-append",
+        "console=ttyS0 rdinit=/init panic=-1 loglevel=3",
+        "-display",
+        "none",
+        "-monitor",
+        "none",
+        "-nodefaults",
+        "-no-reboot",
+        "-drive",
+        "if=none,id=disk,file=/tmp/densevm-rtc-repeat-1798104086-rt-01/clone-001.qcow2,format=qcow2",
+        "-device",
+        "virtio-blk-pci,drive=disk,id=blk0",
+        "-netdev",
+        "user,id=net0,restrict=on",
+        "-device",
+        "pcie-root-port,id=rp1,slot=2,chassis=1",
+        "-device",
+        "vmgenid,guid=auto",
+        "-chardev",
+        "socket,id=serial,path=/tmp/densevm-rtc-repeat-1798104086-rt-01/clone-001.serial.sock,server=on,wait=off",
+        "-serial",
+        "chardev:serial",
+        "-qmp",
+        "unix:/tmp/densevm-rtc-repeat-1798104086-rt-01/clone-001.qmp.sock,server=on,wait=off",
+        "-incoming",
+        "defer"
+      ],
+      "ram_mapping": {
+        "page_estimates": {
+          "accounting": "rounded estimates derived from matching /proc/PID/smaps KiB totals; shared/private reflect smaps classifications, not guest-physical page positions; PSS is excluded because it apportions shared pages",
+          "page_size_bytes": 4096,
+          "private_dirty_pages_estimate": 922,
+          "private_pages_estimate": 922,
+          "resident_pages_estimate": 7600,
+          "shared_pages_estimate": 6678
+        },
+        "private_clean_kib": 0,
+        "private_dirty_kib": 3688,
+        "pss_kib": 17044,
+        "rss_kib": 30400,
+        "shared_clean_kib": 0,
+        "shared_dirty_kib": 26712
+      },
+      "vcpu_indexes": [
+        0
+      ],
+      "vmgenid": "444e938c-4d8b-4d95-a2a8-630e4dcc1a69"
+    },
+    "count": 2,
+    "extra": [],
+    "idle_cpu_sample_interval_ms": 1000,
+    "time_to_count_resumed_ms": 19481
+  },
+  "dhcp_identity": {
+    "guest_responses": [
+      "DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest",
+      "DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest",
+      "DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest",
+      "DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest"
+    ],
+    "method": "not measured",
+    "reason": "the tested guest does not run a DHCP client; unique MAC and static IP values do not prove DHCP client identity",
+    "status": "UNKNOWN",
+    "unique": null
+  },
+  "disk_io_benchmark": null,
+  "disk_isolation": true,
+  "disk_storage": {
+    "base_allocated_bytes": 200704,
+    "total_clone_overlay_allocated_bytes": 67706880
+  },
+  "distribution_checkpoint": {
+    "disk_probe_scope": "entire 64 MiB raw test disk",
+    "kind": "synthetic"
+  },
+  "divergence_all_verified": true,
+  "divergence_region_bytes": 33554432,
+  "divergence_scope": "clone A only",
+  "effective_ram_divergence_percent": 100,
+  "experiment": "two-clone-cow-probe",
+  "extra_clone_isolation": true,
+  "full_disk_isolation": true,
+  "guest": {
+    "kind": "synthetic-initramfs"
+  },
+  "guest_crash": {
+    "crash_observed": false,
+    "crashed_clone_qemu_alive": false,
+    "isolation_verified": false,
+    "other_clones_survived": false,
+    "requested": false,
+    "status": "not run; requires at least three clones"
+  },
+  "guest_oom": {
+    "all_guests_survived": null,
+    "isolation_verified": null,
+    "oom_kill_delta": 0,
+    "requested": false,
+    "response": "PRESSURE-SKIPPED",
+    "status": "skipped",
+    "total_worker_allocation_bytes": 536870912,
+    "worker_oom_killed": null
+  },
+  "guest_ram_mib": 256,
+  "guest_vcpus": 1,
+  "host": {
+    "clock_ticks_per_second": 100,
+    "kernel_memory_accounting": "UNKNOWN: process PSS excludes KVM metadata and host page tables",
+    "kernel_version": "6.18.68-1-lts",
+    "ksm": {
+      "available": true,
+      "counters": {
+        "full_scans": 1414,
+        "pages_shared": 0,
+        "pages_sharing": 0,
+        "pages_unshared": 0,
+        "pages_volatile": 0,
+        "run": 0
+      }
+    },
+    "kvm": {
+      "accessible": true,
+      "qualification": "device opened; live guest probe must confirm KVM enabled"
+    },
+    "page_size_bytes": 4096,
+    "qemu": {
+      "available": true,
+      "output": "QEMU emulator version 11.1.4\nCopyright (c) 2003-2026 Fabrice Bellard and the QEMU Project developers"
+    },
+    "qemu_img": {
+      "available": true,
+      "output": "qemu-img version 11.1.4\nCopyright (c) 2003-2026 Fabrice Bellard and the QEMU Project developers"
+    },
+    "qmp": {
+      "available": true,
+      "diagnostic_accelerator": "tcg (stopped, no guest)",
+      "machine_supported": true,
+      "memory_backend_properties": [
+        {
+          "name": "type",
+          "type": "string"
+        },
+        {
+          "description": "Mark the memory as private to QEMU or shared",
+          "name": "share",
+          "type": "bool"
+        },
+        {
+          "description": "Size of the memory region (ex: 500M)",
+          "name": "size",
+          "type": "int"
+        },
+        {
+          "description": "Set to 'off' to exclude from core dump",
+          "name": "dump",
+          "type": "bool"
+        },
+        {
+          "description": "Number of CPU threads to use for prealloc",
+          "name": "prealloc-threads",
+          "type": "int"
+        },
+        {
+          "name": "x-use-canonical-path-for-ramblock-id",
+          "type": "bool"
+        },
+        {
+          "description": "Set the NUMA policy",
+          "name": "policy",
+          "type": "HostMemPolicy"
+        },
+        {
+          "description": "Context to use for creating CPU threads for preallocation",
+          "name": "prealloc-context",
+          "type": "link<thread-context>"
+        },
+        {
+          "description": "Preallocate memory",
+          "name": "prealloc",
+          "type": "bool"
+        },
+        {
+          "description": "Reserve swap space (or huge pages) if applicable",
+          "name": "reserve",
+          "type": "bool"
+        },
+        {
+          "description": "Binds memory to the list of NUMA host nodes",
+          "name": "host-nodes",
+          "type": "int"
+        },
+        {
+          "description": "Mark memory as mergeable",
+          "name": "merge",
+          "type": "bool"
+        },
+        {
+          "name": "readonly",
+          "type": "bool"
+        },
+        {
+          "name": "align",
+          "type": "int"
+        },
+        {
+          "description": "Offset into the target file (ex: 1G)",
+          "name": "offset",
+          "type": "int"
+        },
+        {
+          "name": "mem-path",
+          "type": "string"
+        },
+        {
+          "description": "Whether to create Read Only Memory (ROM)",
+          "name": "rom",
+          "type": "OnOffAuto"
+        },
+        {
+          "name": "discard-data",
+          "type": "bool"
+        }
+      ],
+      "migration_capabilities": [
+        {
+          "capability": "xbzrle",
+          "state": false
+        },
+        {
+          "capability": "rdma-pin-all",
+          "state": false
+        },
+        {
+          "capability": "auto-converge",
+          "state": false
+        },
+        {
+          "capability": "events",
+          "state": false
+        },
+        {
+          "capability": "postcopy-ram",
+          "state": false
+        },
+        {
+          "capability": "x-colo",
+          "state": false
+        },
+        {
+          "capability": "release-ram",
+          "state": false
+        },
+        {
+          "capability": "return-path",
+          "state": false
+        },
+        {
+          "capability": "pause-before-switchover",
+          "state": false
+        },
+        {
+          "capability": "multifd",
+          "state": false
+        },
+        {
+          "capability": "dirty-bitmaps",
+          "state": false
+        },
+        {
+          "capability": "postcopy-blocktime",
+          "state": false
+        },
+        {
+          "capability": "late-block-activate",
+          "state": false
+        },
+        {
+          "capability": "x-ignore-shared",
+          "state": false
+        },
+        {
+          "capability": "validate-uuid",
+          "state": false
+        },
+        {
+          "capability": "background-snapshot",
+          "state": false
+        },
+        {
+          "capability": "zero-copy-send",
+          "state": false
+        },
+        {
+          "capability": "postcopy-preempt",
+          "state": false
+        },
+        {
+          "capability": "switchover-ack",
+          "state": false
+        },
+        {
+          "capability": "dirty-limit",
+          "state": false
+        },
+        {
+          "capability": "mapped-ram",
+          "state": false
+        }
+      ],
+      "required_machine": "pc-q35-11.1",
+      "template_error": null,
+      "template_supported": true,
+      "version": {
+        "package": "",
+        "qemu": {
+          "major": 11,
+          "micro": 4,
+          "minor": 1
+        }
+      }
+    }
+  },
+  "host_mem_available_kib_at_start": 6510756,
+  "host_mem_required_kib": 2097152,
+  "identity_unique": true,
+  "identity_validation_verified": true,
+  "kernel_provenance": {
+    "image_description": "Linux kernel x86 boot executable, bzImage, version 6.18.68-1-lts (linux-lts@archlinux) #1 SMP PREEMPT_DYNAMIC Mon, 14 Dec 2026 15:11:14 +0000, RO-rootFS, Normal VGA, setup size 512*39, syssize 0xfc320, jump 0x26c 0x8cd88ec0fc8cd239 instruction, protocol 2.15, from protected-mode code at offset 0x2cc 0xf88bb8 bytes ZST compressed, relocatable, handover offset 0xfb70b0, legacy 64-bit entry point, can be above 4G, 32-bit EFI handoff entry point, 64-bit EFI handoff entry point, EFI kexec boot support, xloadflags bit 5, max cmdline size 2047, init_size 0x4468000",
+    "override_requested": false,
+    "path": "/usr/lib/modules/6.18.68-1-lts/vmlinuz",
+    "protocol_version": 527,
+    "release": "6.18.68-1-lts",
+    "sha256": "e1d8a4077ebd6920733e9e92110addf5cd2f37f383fc38295bff94f311b426e2",
+    "version_string": "6.18.68-1-lts (linux-lts@archlinux) #1 SMP PREEMPT_DYNAMIC Mon, 14 Dec 2026 15:11:14 +0000"
+  },
+  "kernel_version": "6.18.68-1-lts",
+  "ksm_run": "0",
+  "ksm_telemetry": {
+    "counters_after": {
+      "full_scans": 1414,
+      "pages_shared": 0,
+      "pages_sharing": 0,
+      "pages_unshared": 0,
+      "pages_volatile": 0,
+      "run": 0
+    },
+    "counters_before": {
+      "full_scans": 1414,
+      "pages_shared": 0,
+      "pages_sharing": 0,
+      "pages_unshared": 0,
+      "pages_volatile": 0,
+      "run": 0
+    },
+    "ksmd_cpu_ticks_after": 143,
+    "ksmd_cpu_ticks_before": 143,
+    "ksmd_cpu_ticks_delta": 0,
+    "scope": "host-global counters; other KSM workloads may affect deltas"
+  },
+  "mac_unique": true,
+  "maskable_interrupt_isolation": {
+    "how_to_enable": "densevm probe --maskable-interrupt-isolation",
+    "status": "not-requested"
+  },
+  "maskable_interrupt_isolation_verified": null,
+  "nmi_isolation": {
+    "how_to_enable": "densevm probe --nmi-isolation",
+    "status": "not-requested"
+  },
+  "nmi_isolation_verified": null,
+  "parking": {
+    "requested": false
+  },
+  "parking_verified": true,
+  "process_isolation": null,
+  "process_isolation_pair_verified": null,
+  "process_isolation_scope": "not sampled for the synthetic initramfs guest profile",
+  "process_isolation_status": "not-requested",
+  "qemu_version": "QEMU emulator version 11.1.4",
+  "ram_divergence_bytes": 33554432,
+  "ram_divergence_pages": 8192,
+  "ram_isolation": true,
+  "range": {
+    "attacker_index": null,
+    "backend": null,
+    "connectivity_after_target_kill": true,
+    "connectivity_before": true,
+    "enabled": false,
+    "network_benchmark": null,
+    "target_count": null
+  },
+  "rtc_alarm": {
+    "how_to_enable": "densevm probe --rtc-alarm",
+    "status": "not-requested"
+  },
+  "rtc_alarm_verified": null,
+  "rtc_pause_diagnostic": {
+    "a_before_pause": {
+      "arm_reply": "RTC-ALARM-ARMED delay_seconds=5 alarm_time=09:21:38 rtc_now=09:21:33 rtc_alarm=09:21:38 alarm_IRQ=yes alrm_pending=no rtc_epoch_seconds=1798104093 rtc_interrupt_count=1",
+      "parsed": {
+        "alarm_deadline_epoch_seconds": 1798104098,
+        "alarm_enabled": true,
+        "alarm_pending": false,
+        "alarm_time_of_day": "09:21:38",
+        "alarm_wait_state": null,
+        "guest_rtc_epoch_seconds": 1798104093,
+        "rtc_interrupt_count": 1,
+        "rtc_time_of_day": "09:21:33"
+      }
+    },
+    "alarm_delay_seconds": 5,
+    "b_running_control_before_pause": {
+      "arm_reply": "RTC-ALARM-ARMED delay_seconds=5 alarm_time=09:21:38 rtc_now=09:21:33 rtc_alarm=09:21:38 alarm_IRQ=yes alrm_pending=no rtc_epoch_seconds=1798104093 rtc_interrupt_count=1",
+      "parsed": {
+        "alarm_deadline_epoch_seconds": 1798104098,
+        "alarm_enabled": true,
+        "alarm_pending": false,
+        "alarm_time_of_day": "09:21:38",
+        "alarm_wait_state": null,
+        "guest_rtc_epoch_seconds": 1798104093,
+        "rtc_interrupt_count": 1,
+        "rtc_time_of_day": "09:21:33"
+      }
+    },
+    "clock_mode": "rt",
+    "control_clone_classification": {
+      "reason": "RTC alarm poll event or RTC_AF flag observed",
+      "result": "delivered"
+    },
+    "control_clone_qmp_status_after_trial": "running",
+    "control_clone_samples": [
+      {
+        "alarm_enabled": false,
+        "alarm_events": 1,
+        "alarm_flags": 160,
+        "alarm_pending": false,
+        "alarm_time_of_day": "09:21:38",
+        "alarm_wait_state": "fired",
+        "guest_rtc_epoch_seconds": 1798104100,
+        "host_elapsed_since_resume_ms": 0,
+        "qmp_status": "running",
+        "rtc_interrupt_count": 312,
+        "rtc_time_of_day": "09:21:40"
+      },
+      {
+        "alarm_enabled": false,
+        "alarm_events": 1,
+        "alarm_flags": 160,
+        "alarm_pending": false,
+        "alarm_time_of_day": "09:21:38",
+        "alarm_wait_state": "fired",
+        "guest_rtc_epoch_seconds": 1798104101,
+        "host_elapsed_since_resume_ms": 1004,
+        "qmp_status": "running",
+        "rtc_interrupt_count": 312,
+        "rtc_time_of_day": "09:21:41"
+      },
+      {
+        "alarm_enabled": false,
+        "alarm_events": 1,
+        "alarm_flags": 160,
+        "alarm_pending": false,
+        "alarm_time_of_day": "09:21:38",
+        "alarm_wait_state": "fired",
+        "guest_rtc_epoch_seconds": 1798104102,
+        "host_elapsed_since_resume_ms": 2015,
+        "qmp_status": "running",
+        "rtc_interrupt_count": 312,
+        "rtc_time_of_day": "09:21:42"
+      },
+      {
+        "alarm_enabled": false,
+        "alarm_events": 1,
+        "alarm_flags": 160,
+        "alarm_pending": false,
+        "alarm_time_of_day": "09:21:38",
+        "alarm_wait_state": "fired",
+        "guest_rtc_epoch_seconds": 1798104103,
+        "host_elapsed_since_resume_ms": 3026,
+        "qmp_status": "running",
+        "rtc_interrupt_count": 312,
+        "rtc_time_of_day": "09:21:43"
+      },
+      {
+        "alarm_enabled": false,
+        "alarm_events": 1,
+        "alarm_flags": 160,
+        "alarm_pending": false,
+        "alarm_time_of_day": "09:21:38",
+        "alarm_wait_state": "fired",
+        "guest_rtc_epoch_seconds": 1798104104,
+        "host_elapsed_since_resume_ms": 4035,
+        "qmp_status": "running",
+        "rtc_interrupt_count": 312,
+        "rtc_time_of_day": "09:21:44"
+      },
+      {
+        "alarm_enabled": false,
+        "alarm_events": 1,
+        "alarm_flags": 160,
+        "alarm_pending": false,
+        "alarm_time_of_day": "09:21:38",
+        "alarm_wait_state": "fired",
+        "guest_rtc_epoch_seconds": 1798104105,
+        "host_elapsed_since_resume_ms": 5048,
+        "qmp_status": "running",
+        "rtc_interrupt_count": 312,
+        "rtc_time_of_day": "09:21:45"
+      },
+      {
+        "alarm_enabled": false,
+        "alarm_events": 1,
+        "alarm_flags": 160,
+        "alarm_pending": false,
+        "alarm_time_of_day": "09:21:38",
+        "alarm_wait_state": "fired",
+        "guest_rtc_epoch_seconds": 1798104106,
+        "host_elapsed_since_resume_ms": 6057,
+        "qmp_status": "running",
+        "rtc_interrupt_count": 312,
+        "rtc_time_of_day": "09:21:46"
+      },
+      {
+        "alarm_enabled": false,
+        "alarm_events": 1,
+        "alarm_flags": 160,
+        "alarm_pending": false,
+        "alarm_time_of_day": "09:21:38",
+        "alarm_wait_state": "fired",
+        "guest_rtc_epoch_seconds": 1798104107,
+        "host_elapsed_since_resume_ms": 7067,
+        "qmp_status": "running",
+        "rtc_interrupt_count": 312,
+        "rtc_time_of_day": "09:21:47"
+      },
+      {
+        "alarm_enabled": false,
+        "alarm_events": 1,
+        "alarm_flags": 160,
+        "alarm_pending": false,
+        "alarm_time_of_day": "09:21:38",
+        "alarm_wait_state": "fired",
+        "guest_rtc_epoch_seconds": 1798104108,
+        "host_elapsed_since_resume_ms": 8072,
+        "qmp_status": "running",
+        "rtc_interrupt_count": 312,
+        "rtc_time_of_day": "09:21:48"
+      },
+      {
+        "alarm_enabled": false,
+        "alarm_events": 1,
+        "alarm_flags": 160,
+        "alarm_pending": false,
+        "alarm_time_of_day": "09:21:38",
+        "alarm_wait_state": "fired",
+        "guest_rtc_epoch_seconds": 1798104109,
+        "host_elapsed_since_resume_ms": 9085,
+        "qmp_status": "running",
+        "rtc_interrupt_count": 312,
+        "rtc_time_of_day": "09:21:49"
+      },
+      {
+        "alarm_enabled": false,
+        "alarm_events": 1,
+        "alarm_flags": 160,
+        "alarm_pending": false,
+        "alarm_time_of_day": "09:21:38",
+        "alarm_wait_state": "fired",
+        "guest_rtc_epoch_seconds": 1798104110,
+        "host_elapsed_since_resume_ms": 10095,
+        "qmp_status": "running",
+        "rtc_interrupt_count": 312,
+        "rtc_time_of_day": "09:21:50"
+      },
+      {
+        "alarm_enabled": false,
+        "alarm_events": 1,
+        "alarm_flags": 160,
+        "alarm_pending": false,
+        "alarm_time_of_day": "09:21:38",
+        "alarm_wait_state": "fired",
+        "guest_rtc_epoch_seconds": 1798104111,
+        "host_elapsed_since_resume_ms": 11105,
+        "qmp_status": "running",
+        "rtc_interrupt_count": 312,
+        "rtc_time_of_day": "09:21:51"
+      },
+      {
+        "alarm_enabled": false,
+        "alarm_events": 1,
+        "alarm_flags": 160,
+        "alarm_pending": false,
+        "alarm_time_of_day": "09:21:38",
+        "alarm_wait_state": "fired",
+        "guest_rtc_epoch_seconds": 1798104112,
+        "host_elapsed_since_resume_ms": 12113,
+        "qmp_status": "running",
+        "rtc_interrupt_count": 312,
+        "rtc_time_of_day": "09:21:52"
+      }
+    ],
+    "control_sample_while_a_paused": {
+      "ping_response": "PONG",
+      "qmp_status": "running",
+      "sample": {
+        "alarm_enabled": false,
+        "alarm_events": 1,
+        "alarm_flags": 160,
+        "alarm_pending": false,
+        "alarm_time_of_day": "09:21:38",
+        "alarm_wait_state": "fired",
+        "guest_rtc_epoch_seconds": 1798104100,
+        "host_elapsed_since_resume_ms": 7020,
+        "qmp_status": "running",
+        "rtc_interrupt_count": 312,
+        "rtc_time_of_day": "09:21:40"
+      }
+    },
+    "interpretation": "guest RTC epoch, alarm state, poll-event count, and RTC interrupt count are observations; a missing field remains unknown",
+    "observation_window_seconds": 12,
+    "pause_duration_target_seconds": 7,
+    "paused_clone": "a",
+    "paused_clone_classification": {
+      "reason": "guest RTC passed the deadline, the alarm worker remained armed, and no alarm is pending",
+      "result": "passed_without_observed_delivery"
+    },
+    "paused_clone_qmp_status_after_trial": "running",
+    "paused_clone_samples_after_resume": [
+      {
+        "alarm_enabled": true,
+        "alarm_events": null,
+        "alarm_flags": null,
+        "alarm_pending": false,
+        "alarm_time_of_day": "09:21:38",
+        "alarm_wait_state": "armed",
+        "guest_rtc_epoch_seconds": 1798104100,
+        "host_elapsed_since_resume_ms": 0,
+        "qmp_status": "running",
+        "rtc_interrupt_count": 1,
+        "rtc_time_of_day": "09:21:40"
+      },
+      {
+        "alarm_enabled": true,
+        "alarm_events": null,
+        "alarm_flags": null,
+        "alarm_pending": false,
+        "alarm_time_of_day": "09:21:38",
+        "alarm_wait_state": "armed",
+        "guest_rtc_epoch_seconds": 1798104101,
+        "host_elapsed_since_resume_ms": 1004,
+        "qmp_status": "running",
+        "rtc_interrupt_count": 65,
+        "rtc_time_of_day": "09:21:41"
+      },
+      {
+        "alarm_enabled": true,
+        "alarm_events": null,
+        "alarm_flags": null,
+        "alarm_pending": false,
+        "alarm_time_of_day": "09:21:38",
+        "alarm_wait_state": "armed",
+        "guest_rtc_epoch_seconds": 1798104102,
+        "host_elapsed_since_resume_ms": 2015,
+        "qmp_status": "running",
+        "rtc_interrupt_count": 130,
+        "rtc_time_of_day": "09:21:42"
+      },
+      {
+        "alarm_enabled": true,
+        "alarm_events": null,
+        "alarm_flags": null,
+        "alarm_pending": false,
+        "alarm_time_of_day": "09:21:38",
+        "alarm_wait_state": "armed",
+        "guest_rtc_epoch_seconds": 1798104103,
+        "host_elapsed_since_resume_ms": 3026,
+        "qmp_status": "running",
+        "rtc_interrupt_count": 195,
+        "rtc_time_of_day": "09:21:43"
+      },
+      {
+        "alarm_enabled": true,
+        "alarm_events": null,
+        "alarm_flags": null,
+        "alarm_pending": false,
+        "alarm_time_of_day": "09:21:38",
+        "alarm_wait_state": "armed",
+        "guest_rtc_epoch_seconds": 1798104104,
+        "host_elapsed_since_resume_ms": 4035,
+        "qmp_status": "running",
+        "rtc_interrupt_count": 260,
+        "rtc_time_of_day": "09:21:44"
+      },
+      {
+        "alarm_enabled": true,
+        "alarm_events": null,
+        "alarm_flags": null,
+        "alarm_pending": false,
+        "alarm_time_of_day": "09:21:38",
+        "alarm_wait_state": "armed",
+        "guest_rtc_epoch_seconds": 1798104105,
+        "host_elapsed_since_resume_ms": 5048,
+        "qmp_status": "running",
+        "rtc_interrupt_count": 324,
+        "rtc_time_of_day": "09:21:45"
+      },
+      {
+        "alarm_enabled": true,
+        "alarm_events": null,
+        "alarm_flags": null,
+        "alarm_pending": false,
+        "alarm_time_of_day": "09:21:38",
+        "alarm_wait_state": "armed",
+        "guest_rtc_epoch_seconds": 1798104106,
+        "host_elapsed_since_resume_ms": 6057,
+        "qmp_status": "running",
+        "rtc_interrupt_count": 389,
+        "rtc_time_of_day": "09:21:46"
+      },
+      {
+        "alarm_enabled": true,
+        "alarm_events": null,
+        "alarm_flags": null,
+        "alarm_pending": false,
+        "alarm_time_of_day": "09:21:38",
+        "alarm_wait_state": "armed",
+        "guest_rtc_epoch_seconds": 1798104107,
+        "host_elapsed_since_resume_ms": 7067,
+        "qmp_status": "running",
+        "rtc_interrupt_count": 453,
+        "rtc_time_of_day": "09:21:47"
+      },
+      {
+        "alarm_enabled": true,
+        "alarm_events": null,
+        "alarm_flags": null,
+        "alarm_pending": false,
+        "alarm_time_of_day": "09:21:38",
+        "alarm_wait_state": "armed",
+        "guest_rtc_epoch_seconds": 1798104108,
+        "host_elapsed_since_resume_ms": 8072,
+        "qmp_status": "running",
+        "rtc_interrupt_count": 518,
+        "rtc_time_of_day": "09:21:48"
+      },
+      {
+        "alarm_enabled": true,
+        "alarm_events": null,
+        "alarm_flags": null,
+        "alarm_pending": false,
+        "alarm_time_of_day": "09:21:38",
+        "alarm_wait_state": "armed",
+        "guest_rtc_epoch_seconds": 1798104109,
+        "host_elapsed_since_resume_ms": 9085,
+        "qmp_status": "running",
+        "rtc_interrupt_count": 583,
+        "rtc_time_of_day": "09:21:49"
+      },
+      {
+        "alarm_enabled": true,
+        "alarm_events": null,
+        "alarm_flags": null,
+        "alarm_pending": false,
+        "alarm_time_of_day": "09:21:38",
+        "alarm_wait_state": "armed",
+        "guest_rtc_epoch_seconds": 1798104110,
+        "host_elapsed_since_resume_ms": 10095,
+        "qmp_status": "running",
+        "rtc_interrupt_count": 647,
+        "rtc_time_of_day": "09:21:50"
+      },
+      {
+        "alarm_enabled": true,
+        "alarm_events": null,
+        "alarm_flags": null,
+        "alarm_pending": false,
+        "alarm_time_of_day": "09:21:38",
+        "alarm_wait_state": "armed",
+        "guest_rtc_epoch_seconds": 1798104111,
+        "host_elapsed_since_resume_ms": 11105,
+        "qmp_status": "running",
+        "rtc_interrupt_count": 712,
+        "rtc_time_of_day": "09:21:51"
+      },
+      {
+        "alarm_enabled": true,
+        "alarm_events": null,
+        "alarm_flags": null,
+        "alarm_pending": false,
+        "alarm_time_of_day": "09:21:38",
+        "alarm_wait_state": "armed",
+        "guest_rtc_epoch_seconds": 1798104112,
+        "host_elapsed_since_resume_ms": 12113,
+        "qmp_status": "running",
+        "rtc_interrupt_count": 776,
+        "rtc_time_of_day": "09:21:52"
+      }
+    ],
+    "qmp_timestamps_ms_from_diagnostic_start": {
+      "pause_confirmation": 14,
+      "resume_confirmation": 7023,
+      "stop_request": 8
+    },
+    "running_control_clone": "b"
+  },
+  "sibling_timer_isolation": {
+    "requested": false
+  },
+  "sibling_timer_isolation_verified": true,
+  "snapshots": {
+    "after_divergence": {
+      "cgroup_memory": {
+        "status": "not-requested"
+      },
+      "clones": [
+        {
+          "memory": {
+            "private_clean_kib": 500,
+            "private_dirty_kib": 68000,
+            "pss_kib": 88551,
+            "rss_kib": 116252,
+            "shared_clean_kib": 21336,
+            "shared_dirty_kib": 26416
+          },
+          "pid": 509903,
+          "ram_mapping": {
+            "page_estimates": {
+              "accounting": "rounded estimates derived from matching /proc/PID/smaps KiB totals; shared/private reflect smaps classifications, not guest-physical page positions; PSS is excluded because it apportions shared pages",
+              "page_size_bytes": 4096,
+              "private_dirty_pages_estimate": 8984,
+              "private_pages_estimate": 8984,
+              "resident_pages_estimate": 15588,
+              "shared_pages_estimate": 6604
+            },
+            "private_clean_kib": 0,
+            "private_dirty_kib": 35936,
+            "pss_kib": 49144,
+            "rss_kib": 62352,
+            "shared_clean_kib": 0,
+            "shared_dirty_kib": 26416
+          }
+        },
+        {
+          "memory": {
+            "private_clean_kib": 312,
+            "private_dirty_kib": 36056,
+            "pss_kib": 56428,
+            "rss_kib": 84104,
+            "shared_clean_kib": 21320,
+            "shared_dirty_kib": 26416
+          },
+          "pid": 509905,
+          "ram_mapping": {
+            "page_estimates": {
+              "accounting": "rounded estimates derived from matching /proc/PID/smaps KiB totals; shared/private reflect smaps classifications, not guest-physical page positions; PSS is excluded because it apportions shared pages",
+              "page_size_bytes": 4096,
+              "private_dirty_pages_estimate": 996,
+              "private_pages_estimate": 996,
+              "resident_pages_estimate": 7600,
+              "shared_pages_estimate": 6604
+            },
+            "private_clean_kib": 0,
+            "private_dirty_kib": 3984,
+            "pss_kib": 17192,
+            "rss_kib": 30400,
+            "shared_clean_kib": 0,
+            "shared_dirty_kib": 26416
+          }
+        }
+      ],
+      "sampling": "sequential procfs reads while all clones are alive",
+      "template_file_resident_bytes": 164913152
+    },
+    "before_divergence": {
+      "cgroup_memory": {
+        "status": "not-requested"
+      },
+      "clones": [
+        {
+          "memory": {
+            "private_clean_kib": 500,
+            "private_dirty_kib": 35100,
+            "pss_kib": 55800,
+            "rss_kib": 83648,
+            "shared_clean_kib": 21336,
+            "shared_dirty_kib": 26712
+          },
+          "pid": 509903,
+          "ram_mapping": {
+            "page_estimates": {
+              "accounting": "rounded estimates derived from matching /proc/PID/smaps KiB totals; shared/private reflect smaps classifications, not guest-physical page positions; PSS is excluded because it apportions shared pages",
+              "page_size_bytes": 4096,
+              "private_dirty_pages_estimate": 759,
+              "private_pages_estimate": 759,
+              "resident_pages_estimate": 7437,
+              "shared_pages_estimate": 6678
+            },
+            "private_clean_kib": 0,
+            "private_dirty_kib": 3036,
+            "pss_kib": 16392,
+            "rss_kib": 29748,
+            "shared_clean_kib": 0,
+            "shared_dirty_kib": 26712
+          }
+        },
+        {
+          "memory": {
+            "private_clean_kib": 312,
+            "private_dirty_kib": 35760,
+            "pss_kib": 56280,
+            "rss_kib": 84104,
+            "shared_clean_kib": 21320,
+            "shared_dirty_kib": 26712
+          },
+          "pid": 509905,
+          "ram_mapping": {
+            "page_estimates": {
+              "accounting": "rounded estimates derived from matching /proc/PID/smaps KiB totals; shared/private reflect smaps classifications, not guest-physical page positions; PSS is excluded because it apportions shared pages",
+              "page_size_bytes": 4096,
+              "private_dirty_pages_estimate": 922,
+              "private_pages_estimate": 922,
+              "resident_pages_estimate": 7600,
+              "shared_pages_estimate": 6678
+            },
+            "private_clean_kib": 0,
+            "private_dirty_kib": 3688,
+            "pss_kib": 17044,
+            "rss_kib": 30400,
+            "shared_clean_kib": 0,
+            "shared_dirty_kib": 26712
+          }
+        }
+      ],
+      "sampling": "sequential procfs reads while all clones are alive",
+      "template_file_resident_bytes": 164909056
+    }
+  },
+  "ssh_host_keys": {
+    "identity_responses": [
+      "IDENTITY b666af9274fc7a264ce68597b1933ca3 densevm-b666af9274fc RNG-RESEEDED | SSH-IDENTITY ABSENT | DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest | VMGENID-REACTION UNKNOWN template baseline unavailable",
+      "IDENTITY 406231761ad244db8638bd35bfecfaef densevm-406231761ad2 RNG-RESEEDED | SSH-IDENTITY ABSENT | DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest | VMGENID-REACTION UNKNOWN template baseline unavailable",
+      "IDENTITY bef6bf01c6b0ec85fff09d8db53dcfce densevm-bef6bf01c6b0 RNG-RESEEDED | SSH-IDENTITY ABSENT | DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest | VMGENID-REACTION UNKNOWN template baseline unavailable",
+      "IDENTITY 82a26e081e1e12a10e7d0c6c3b97e7ae densevm-82a26e081e1e RNG-RESEEDED | SSH-IDENTITY ABSENT | DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest | VMGENID-REACTION UNKNOWN template baseline unavailable"
+    ],
+    "present": false,
+    "unique": true
+  },
+  "surviving_clones_verified": true,
+  "template": {
+    "machine_state_allocated_bytes": 311296,
+    "memory_file_allocated_bytes": 216834048,
+    "memory_file_bytes": 268435456,
+    "memory_file_resident_bytes": 164913152,
+    "memory_sha256": "a962f7374e584d40cfb450ba850108380d6fb2dcee7c5e9d3e3aac6fc498cc43",
+    "migration": {
+      "downtime": 2,
+      "ram": {
+        "dirty-pages-rate": 0,
+        "dirty-sync-count": 2,
+        "dirty-sync-missed-zero-copy": 0,
+        "downtime-bytes": 177340,
+        "duplicate": 87,
+        "mbps": 826.8213333333334,
+        "multifd-bytes": 0,
+        "normal": 43,
+        "normal-bytes": 176128,
+        "page-size": 4096,
+        "pages-per-second": 0,
+        "postcopy-bytes": 0,
+        "postcopy-requests": 0,
+        "precopy-bytes": 0,
+        "remaining": 0,
+        "total": 532480,
+        "transferred": 310058
+      },
+      "setup-time": 1,
+      "status": "completed",
+      "total-time": 4
+    },
+    "qemu_command": [
+      "qemu-system-x86_64",
+      "-machine",
+      "pc-q35-11.1,accel=kvm,mem-merge=off",
+      "-cpu",
+      "host",
+      "-m",
+      "256M",
+      "-smp",
+      "1",
+      "-rtc",
+      "clock=rt",
+      "-object",
+      "memory-backend-file,id=ram,mem-path=/tmp/densevm-rtc-repeat-1798104086-rt-01/memory.img,size=256M,share=on,readonly=off,merge=off",
+      "-machine",
+      "memory-backend=ram",
+      "-kernel",
+      "/usr/lib/modules/6.18.68-1-lts/vmlinuz",
+      "-initrd",
+      "/tmp/densevm-rtc-repeat-1798104086-rt-01/initramfs.cpio",
+      "-append",
+      "console=ttyS0 rdinit=/init panic=-1 loglevel=3",
+      "-display",
+      "none",
+      "-monitor",
+      "none",
+      "-nodefaults",
+      "-no-reboot",
+      "-drive",
+      "if=none,id=disk,file=/tmp/densevm-rtc-repeat-1798104086-rt-01/base.qcow2,format=qcow2",
+      "-device",
+      "virtio-blk-pci,drive=disk,id=blk0",
+      "-netdev",
+      "user,id=net0,restrict=on",
+      "-device",
+      "pcie-root-port,id=rp1,slot=2,chassis=1",
+      "-device",
+      "vmgenid,guid=auto",
+      "-chardev",
+      "socket,id=serial,path=/tmp/densevm-rtc-repeat-1798104086-rt-01/template.serial.sock,server=on,wait=off",
+      "-serial",
+      "chardev:serial",
+      "-qmp",
+      "unix:/tmp/densevm-rtc-repeat-1798104086-rt-01/template.qmp.sock,server=on,wait=off"
+    ],
+    "vmgenid": "951fb06f-7c56-49a4-a276-2a372ea72ad7"
+  },
+  "template_ram_unchanged": true,
+  "tsc_aux_state": {
+    "how_to_enable": "densevm probe --tsc-aux-state",
+    "status": "not-requested"
+  },
+  "tsc_aux_state_verified": null,
+  "vcpu_register_state": {
+    "how_to_enable": "densevm probe --vcpu-register-state",
+    "status": "not-requested"
+  },
+  "vcpu_register_state_verified": null,
+  "vmgenid_guest_reaction": {
+    "clone_responses": [
+      "VMGENID-REACTION UNKNOWN template baseline unavailable",
+      "VMGENID-REACTION UNKNOWN template baseline unavailable"
+    ],
+    "measurement": "positive delta in the Linux kernel log message emitted by add_vmfork_randomness before host entropy injection",
+    "status": "UNKNOWN"
+  },
+  "vmgenid_unique": true
+}

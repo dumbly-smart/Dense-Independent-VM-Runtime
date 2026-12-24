@@ -74,6 +74,16 @@ answered PONG while A was paused. The raw evidence is in
 This is one corrected trial and supports, but does not generalize, the earlier
 vm-clock observation.
 
+The diagnostic was then repeated three times per clock mode on the same host,
+QEMU, kernel, and synthetic guest. In all three `host` and all three `rt` runs,
+A's guest RTC passed its deadline but A remained armed with no pending alarm;
+all six running controls delivered and answered PONG during A's pause. In all
+three `vm` runs, paused A delivered after resume and B delivered as control.
+The measured pause windows ranged from 7,008 to 7,014 ms. The full per-trial
+records are in [`repeated RTC trials`](../results/2026-12-24/rtc-pause-diagnostic/repeated-3/README.md).
+These repetitions improve confidence for this particular configuration but
+do not cover other guest distributions, QEMU versions, or pause mechanisms.
+
 The new observations distinguish a missed guest-visible alarm from an alarm
 whose guest deadline has not yet passed for these specific runs. They still
 do not locate the failure within QEMU device state, interrupt injection, or
