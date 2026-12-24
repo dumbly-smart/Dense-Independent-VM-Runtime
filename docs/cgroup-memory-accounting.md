@@ -78,12 +78,13 @@ each arm's raw cgroup snapshots; compare them with PSS and disclose
 page-cache conditions. This remains a cgroup-scoped view, not a complete
 host-memory inventory.
 
-The first eight-clone KSM/cgroup run used an earlier wrapper that kept all
-arms and trials in one scope. Its KSM-arm clone snapshots had median
-`memory.current` 268,140,544 B higher than control, while cgroup `file` charge
-was 287,342,592 B higher. The file-cache shift dominated and made that run
-inconclusive; its process-PSS difference does not fix the attribution problem.
-The current wrapper uses separate arm scopes. See the [raw earlier run](../results/2026-12-25/native-ksm/eight-clone-cgroup-repeat-3/README.md).
+Two eight-clone KSM/cgroup runs are recorded. The first used one scope for all
+arms and trials; its file-cache charges carried over. The second used separate
+arm scopes, but clone-stage median cgroup `file` charge still differed by
+217,260,032 B (KSM lower), making the total memory comparison inconclusive.
+The second run's process-PSS result does not resolve that file-cache
+attribution problem. See the [first run](../results/2026-12-25/native-ksm/eight-clone-cgroup-repeat-3/README.md)
+and [separate-arm run](../results/2026-12-25/native-ksm/eight-clone-cgroup-isolated-arms-3/README.md).
 
 Linux documents that cgroup v2 accounts major user and kernel memory classes,
 but says its coverage is not completely watertight. `memory.stat` includes

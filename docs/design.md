@@ -142,10 +142,10 @@ and the [`eight-clone repeat`](../results/2026-12-25/native-ksm/eight-clone-repe
 At eight clones, the KSM arm had a median 8,096 KiB lower clone RAM-mapping
 PSS than control; complete kernel/KVM memory accounting was not collected. A
 cgroup-scoped KSM repeat wrapper is implemented to capture `memory.current`
-and `memory.stat`. Its first paired run was inconclusive because the later KSM
-arm had a substantially larger file-cache charge in the shared cgroup. The
-runner now creates a separate cgroup for each arm; that path has not yet been
-measured.
+and `memory.stat`. The first paired run was inconclusive because arms shared a
+cgroup. A second run used a separate cgroup per arm, but the KSM arm's clone
+file-cache charge was still 217 MB lower; cgroup memory totals remain
+inconclusive for net savings.
 The `memory-map` report now includes the kernel's per-process `KSM` field when
 the host exposes it, while preserving an unknown value when unavailable.
 Recursive template-tree COW proofs materialize generated

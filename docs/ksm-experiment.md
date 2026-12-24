@@ -132,14 +132,15 @@ PSS in the RAM mapping and 9,552 KiB of RAM-mapping KSM across eight clone
 processes. Its conventional baseline QEMU processes were mergeable but had
 zero merged pages and negative process profit. The result does not include
 complete kernel/KVM accounting or establish a general density gain.
-The cgroup-scoped follow-up was collected at
-[`eight-clone-cgroup-repeat-3`](../results/2026-12-25/native-ksm/eight-clone-cgroup-repeat-3/README.md),
-but its cgroup comparison is inconclusive because file-cache charges carried
-between arms. The wrapper now creates separate cgroups for each arm; a repeat
-is needed to evaluate the corrected accounting. Its behavior and cache limits
-are documented in
+The first cgroup-scoped follow-up at
+[`eight-clone-cgroup-repeat-3`](../results/2026-12-25/native-ksm/eight-clone-cgroup-repeat-3/README.md)
+reused one cgroup. The corrected separate-arm run at
+[`eight-clone-cgroup-isolated-arms-3`](../results/2026-12-25/native-ksm/eight-clone-cgroup-isolated-arms-3/README.md)
+still had a 217 MB median `file`-charge difference at clone snapshots. Its
+cgroup total remains inconclusive for KSM savings; separate cgroups do not
+equalize file-cache charge ownership. Method and limits are documented in
 [`docs/cgroup-memory-accounting.md`](cgroup-memory-accounting.md); a paired
-KSM/cgroup run with the corrected arm-level scopes remains to be collected.
+KSM/cgroup run with better balanced cache conditions remains open.
 
 The summary rejects pairs with different clone counts, guest RAM sizes,
 divergence sizes or scopes, guest image provenance, QEMU/kernel versions, or

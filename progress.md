@@ -91,13 +91,13 @@ the tested QEMU, kernel, guest, devices, and workload.
   allocations outside the cgroup remain outside the reported totals.
   The `experiments/cgroup/run-ksm-repeat.sh` wrapper places each KSM probe arm
   in its own child of an already delegated memory cgroup and preserves the
-  `memory.current`/`memory.stat` snapshots. The first KSM/cgroup run was
-  inconclusive: the KSM arm's median clone-stage `memory.current` was 255.7 MiB
-  higher, while file-cache charge was 274 MiB higher because the same cgroup
-  was reused across arms and trials. The process PSS reduction does not
-  resolve that attribution. The runner now uses separate cgroup lifetimes per
-  arm; another run is needed, and file-cache ownership still needs explicit
-  consideration.
+  `memory.current`/`memory.stat` snapshots. The first KSM/cgroup run reused one
+  cgroup and was cache-confounded. A second run used six distinct arm scopes,
+  but the KSM arm's clone-stage `memory.current` was 246,181,888 B lower and
+  its `file` charge was 217,260,032 B lower. File-cache ownership remains
+  unequal even with separate scopes; cgroup totals are inconclusive for net
+  KSM savings. Process PSS was lower in the KSM arm in all three pairs but
+  does not establish whole-host savings.
 - `memory-map` now reports optional per-process KSM KiB and page estimates from
   the kernel's `/proc/<pid>/smaps` `KSM` field. Missing kernel support remains
   `null`; this mapping-level field is distinct from host-global KSM counters.

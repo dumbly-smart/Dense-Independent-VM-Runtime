@@ -143,9 +143,9 @@ and page-count estimates for the matching RAM mapping; see
 The paired KSM harness and its output format are documented in
 [`docs/ksm-experiment.md`](docs/ksm-experiment.md). Native host runs, repeated
 pairs, and the divergence sweeps are complete for the tested configuration;
-the results do not establish general net whole-host savings. The first
-cgroup-scoped KSM run was inconclusive because file-cache charge carried
-between arms; the runner now creates separate arm scopes and needs a repeat.
+the results do not establish general net whole-host savings. Two cgroup-scoped
+KSM runs were inconclusive: the corrected separate-arm run still had a
+217 MB file-cache charge difference at clone snapshots.
 See [`docs/cgroup-memory-accounting.md`](docs/cgroup-memory-accounting.md).
 The nested pilot and sweep are separately documented under
 [`results/2026-12-24/nested-ksm/`](results/2026-12-24/nested-ksm/); they do not

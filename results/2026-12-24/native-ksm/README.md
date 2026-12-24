@@ -42,4 +42,6 @@ untested. See the [eight-clone result](../../2026-12-25/native-ksm/eight-clone-r
 Its cgroup-scoped follow-up is preserved at
 [`eight-clone-cgroup-repeat-3`](../../2026-12-25/native-ksm/eight-clone-cgroup-repeat-3/README.md);
 the cgroup comparison is inconclusive because file-cache charges carried
-between arms and trials.
+between arms and trials. A second run used separate cgroup scopes per arm, but
+its clone-stage file-cache charges still differed by about 217 MB; see the
+[`isolated-arm result`](../../2026-12-25/native-ksm/eight-clone-cgroup-isolated-arms-3/README.md).
