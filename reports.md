@@ -180,11 +180,11 @@ with zero merging pages and zero process-profit estimate. This is parser/CLI
 coverage only; no KSM page merge was observed. [Saved JSON](results/2026-12-24/ksm-smaps-cli-smoke.json).
 
 The post-change two-clone KVM isolation probe also completed with KSM disabled.
-Both live QEMU processes exposed `ksm_stat` and reported zero merging pages,
-zero KSM zero pages, and zero KSM KiB before and after guest RAM divergence.
-`densevm stats` preserved those values in its aggregate report. This verifies
-probe and report collection from QEMU, not positive KSM merging. [Saved
-summary](results/2026-12-24/ksm-qemu-probe-smoke.json).
+Baseline and clone QEMU processes exposed `ksm_stat` and reported zero merging
+pages, zero KSM zero pages, and zero KSM KiB before and after guest RAM
+divergence. `densevm stats` preserved the values in baseline and clone
+aggregates. This verifies probe and report collection from QEMU, not positive
+KSM merging. [Saved summary](results/2026-12-24/ksm-qemu-probe-smoke.json).
 
 The same page estimates are now attached to main probe RAM-mapping snapshots.
 In a 100%-of-test-region two-clone KVM divergence run, the writer gained an

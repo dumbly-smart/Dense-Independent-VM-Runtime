@@ -20,8 +20,8 @@ the tested QEMU, kernel, guest, devices, and workload.
 - Separate QEMU processes restore from a frozen RAM/device state and run as
   independent guests.
 - A current-build four-clone KVM probe passed on QEMU 11.1.4 / Linux
-  6.18.68-1-lts. Four ordinary baseline processes summed to 817,482 KiB PSS;
-  four template clones used 180,563 KiB PSS before and 213,527 KiB after the
+  6.18.68-1-lts. Four ordinary baseline processes summed to 816,472 KiB PSS;
+  four template clones used 181,847 KiB PSS before and 214,779 KiB after the
   default 32 MiB test-region divergence. RAM/disk isolation and unique
   identities passed. The guest OOM subexperiment was skipped, KSM was off, and
   process PSS excludes kernel/KVM allocations. See the
@@ -78,14 +78,16 @@ the tested QEMU, kernel, guest, devices, and workload.
   It also reports `/proc/<pid>/ksm_stat` fields when exposed. Fresh probe
   snapshots now preserve those per-process fields, and KSM pair summaries
   report phase-by-phase totals for rmap items, merging pages, zero pages, and
-  process profit, plus counts of mergeable processes and `merge_any` processes. The
+  process profit, plus counts of mergeable processes and `merge_any` processes.
+  Conventional baseline VM processes are sampled too, with a `baseline_ksm`
+  aggregate in `densevm stats`. The
   2026-12-24 CLI smoke reported 0 merging pages and a zero
   process-profit estimate for its private mapping; this confirms parsing only
   and did not observe any KSM merges. Existing host KSM experiment files
   predate these per-process fields. A current-build two-clone KVM probe then
-  confirmed both live QEMU processes exposed the new status fields; with host
-  KSM disabled, both reported zero merged pages before and after divergence.
-  This is collection coverage, not a positive merge result. Evidence:
+  confirmed baseline and clone QEMU processes exposed the new status fields;
+  with host KSM disabled, all reported zero merged pages before and after
+  divergence. This is collection coverage, not a positive merge result. Evidence:
   [`QEMU KSM-stat smoke`](results/2026-12-24/ksm-qemu-probe-smoke.json).
 - **CPU/device semantics: partial.** Previous KVM samples captured vCPU0 GPR/GS
   and selected LAPIC TPR state. The probe now parses all `info registers -a`
