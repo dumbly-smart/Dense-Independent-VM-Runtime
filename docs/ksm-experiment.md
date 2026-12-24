@@ -125,7 +125,7 @@ strings from sysfs are normalized to integers. Missing measurements stay
 `clone_ksm_kib` and `ram_mapping_ksm_kib` before and after divergence. Older
 result files without the field remain explicitly unknown. Fresh probe
 snapshots also capture each QEMU process's `/proc/PID/ksm_stat`; paired
-summaries aggregate `ksm_merging_pages`, `ksm_zero_pages`, and
+summaries aggregate `ksm_rmap_items`, `ksm_merging_pages`, `ksm_zero_pages`, and
 `ksm_process_profit` separately for each phase, and count QEMU processes with
 `ksm_mergeable` and `ksm_merge_any` set. These process-specific fields improve
 attribution but still include all KSM-eligible mappings in that QEMU process,

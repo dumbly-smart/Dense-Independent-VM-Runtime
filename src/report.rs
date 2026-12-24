@@ -72,6 +72,7 @@ fn snapshot_summary(snapshot: &Value, count: u64) -> Result<Value, String> {
     let ksm = json!({
         "process_ksm_kib":sum_optional_u64(clones, "memory", "ksm_kib"),
         "template_ram_mapping_ksm_kib":sum_optional_u64(clones, "ram_mapping", "ksm_kib"),
+        "process_ksm_rmap_items":sum_optional_ksm_stat(clones, "ksm_rmap_items"),
         "process_ksm_merging_pages":sum_optional_ksm_stat(clones, "ksm_merging_pages"),
         "process_ksm_zero_pages":sum_optional_ksm_stat(clones, "ksm_zero_pages"),
         "process_ksm_profit_bytes":sum_optional_ksm_stat(clones, "ksm_process_profit"),

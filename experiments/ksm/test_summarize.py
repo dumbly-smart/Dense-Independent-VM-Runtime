@@ -37,6 +37,7 @@ def sample_result(offset: int, ksm_run: int = 0) -> dict:
                             "status": "available",
                             "fields": {
                                 "ksm_merging_pages": 2 + offset,
+                                "ksm_rmap_items": 8 + offset,
                                 "ksm_zero_pages": 1,
                                 "ksm_process_profit": -10 + offset,
                                 "ksm_mergeable": True,
@@ -51,6 +52,7 @@ def sample_result(offset: int, ksm_run: int = 0) -> dict:
                             "status": "available",
                             "fields": {
                                 "ksm_merging_pages": 3 + offset,
+                                "ksm_rmap_items": 9 + offset,
                                 "ksm_zero_pages": 2,
                                 "ksm_process_profit": -5 + offset,
                                 "ksm_mergeable": False,
@@ -69,6 +71,7 @@ def sample_result(offset: int, ksm_run: int = 0) -> dict:
                             "status": "available",
                             "fields": {
                                 "ksm_merging_pages": 4 + offset,
+                                "ksm_rmap_items": 10 + offset,
                                 "ksm_zero_pages": 1,
                                 "ksm_process_profit": -4 + offset,
                                 "ksm_mergeable": True,
@@ -83,6 +86,7 @@ def sample_result(offset: int, ksm_run: int = 0) -> dict:
                             "status": "available",
                             "fields": {
                                 "ksm_merging_pages": 5 + offset,
+                                "ksm_rmap_items": 11 + offset,
                                 "ksm_zero_pages": 2,
                                 "ksm_process_profit": -3 + offset,
                                 "ksm_mergeable": True,
@@ -131,6 +135,7 @@ class KsmSummaryTests(unittest.TestCase):
         self.assertEqual(summary["with_ksm"]["clone_pss_kib"], {"before": 320, "after": 380})
         self.assertEqual(summary["with_ksm"]["clone_ksm_kib"], {"before": 30, "after": 38})
         self.assertEqual(summary["control"]["process_ksm_merging_pages"], {"before": 5, "after": 9})
+        self.assertEqual(summary["control"]["process_ksm_rmap_items"], {"before": 17, "after": 21})
         self.assertEqual(summary["control"]["process_ksm_profit_bytes"], {"before": -15, "after": -7})
         self.assertEqual(summary["control"]["process_ksm_mergeable_clones"], {"before": 1, "after": 2})
         self.assertEqual(summary["control"]["process_ksm_merge_any_clones"], {"before": 1, "after": 1})

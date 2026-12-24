@@ -19,6 +19,7 @@ class RepeatSummaryTests(unittest.TestCase):
                     "clone_ksm_kib": {"before": 4, "after": 5 + delta},
                     "ram_mapping_ksm_kib": {"before": 2, "after": 3 + delta},
                     "process_ksm_merging_pages": {"before": 1, "after": 2 + delta},
+                    "process_ksm_rmap_items": {"before": 11, "after": 12 + delta},
                     "process_ksm_profit_bytes": {"before": -10, "after": -5 + delta},
                     "process_ksm_mergeable_clones": {"before": 1, "after": 2},
                 },
@@ -28,6 +29,7 @@ class RepeatSummaryTests(unittest.TestCase):
                     "clone_ksm_kib": {"before": 6, "after": 8 + delta},
                     "ram_mapping_ksm_kib": {"before": 3, "after": 4 + delta},
                     "process_ksm_merging_pages": {"before": 3, "after": 4 + delta},
+                    "process_ksm_rmap_items": {"before": 13, "after": 14 + delta},
                     "process_ksm_profit_bytes": {"before": 6, "after": 7 + delta},
                     "process_ksm_mergeable_clones": {"before": 0, "after": 1},
                     "ksm_counter_deltas": {"pages_shared": shared, "pages_sharing": shared // 2},
@@ -47,6 +49,7 @@ class RepeatSummaryTests(unittest.TestCase):
         self.assertEqual(summary["control_process_ksm_kib_after"]["median"], 15)
         self.assertEqual(summary["with_ksm_ram_mapping_ksm_kib_after"]["per_trial"], [4.0, 14.0, 24.0])
         self.assertEqual(summary["control_process_ksm_merging_pages_after"]["median"], 12)
+        self.assertEqual(summary["with_ksm_process_ksm_rmap_items_after"]["median"], 24)
         self.assertEqual(summary["with_ksm_process_ksm_profit_bytes_after"]["median"], 17)
         self.assertEqual(summary["with_ksm_process_ksm_mergeable_clones_after"]["median"], 1)
 
@@ -56,6 +59,7 @@ class RepeatSummaryTests(unittest.TestCase):
         self.assertEqual(summary["ksm_pss_delta_kib"]["known_count"], 0)
         self.assertIsNone(summary["with_ksm_process_ksm_kib_after"]["median"])
         self.assertIsNone(summary["with_ksm_process_ksm_merging_pages_after"]["median"])
+        self.assertIsNone(summary["with_ksm_process_ksm_rmap_items_after"]["median"])
         self.assertIsNone(summary["with_ksm_process_ksm_mergeable_clones_after"]["median"])
 
 

@@ -35,6 +35,8 @@ def summarize_trials(trials: list[dict[str, Any]]) -> dict[str, Any]:
         "with_ksm_ram_mapping_ksm_kib_after": lambda c: c["with_ksm"]["ram_mapping_ksm_kib"]["after"],
         "control_process_ksm_merging_pages_after": lambda c: c["control"]["process_ksm_merging_pages"]["after"],
         "with_ksm_process_ksm_merging_pages_after": lambda c: c["with_ksm"]["process_ksm_merging_pages"]["after"],
+        "control_process_ksm_rmap_items_after": lambda c: c["control"]["process_ksm_rmap_items"]["after"],
+        "with_ksm_process_ksm_rmap_items_after": lambda c: c["with_ksm"]["process_ksm_rmap_items"]["after"],
         "control_process_ksm_profit_bytes_after": lambda c: c["control"]["process_ksm_profit_bytes"]["after"],
         "with_ksm_process_ksm_profit_bytes_after": lambda c: c["with_ksm"]["process_ksm_profit_bytes"]["after"],
         "control_process_ksm_mergeable_clones_after": lambda c: c["control"]["process_ksm_mergeable_clones"]["after"],

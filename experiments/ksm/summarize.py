@@ -128,6 +128,7 @@ def _run_summary(data: dict[str, Any], source: Path, ksm_requested: bool) -> dic
         "clone_ksm_kib": _sum_metric(data, "ksm_kib", "memory"),
         "ram_mapping_ksm_kib": _sum_metric(data, "ksm_kib", "ram_mapping"),
         "process_ksm_merging_pages": _sum_process_ksm_stat(data, "ksm_merging_pages"),
+        "process_ksm_rmap_items": _sum_process_ksm_stat(data, "ksm_rmap_items"),
         "process_ksm_zero_pages": _sum_process_ksm_stat(data, "ksm_zero_pages"),
         "process_ksm_profit_bytes": _sum_process_ksm_stat(data, "ksm_process_profit"),
         "process_ksm_mergeable_clones": _count_process_ksm_flag(data, "ksm_mergeable"),
