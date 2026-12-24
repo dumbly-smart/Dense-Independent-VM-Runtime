@@ -66,8 +66,11 @@ the tested QEMU, kernel, guest, devices, and workload.
   and 2,412 KiB KSM in clone RAM mappings); control clones had none. This proves
   merging occurred in the measured clone processes, but does not attribute the
   broader 5,628 KiB process-PSS gap to KSM or establish net host savings. The
-  divergence sweep still showed no divergence-dependent benefit. Host-global
-  counters remain unattributed; host `run` restoration was verified. See the
+  original divergence sweep predates process-level KSM instrumentation, so a
+  repeated instrumented six-point sweep remains to measure clone-level KSM
+  merging as divergence grows. The old sweep showed no divergence-dependent
+  process-PSS trend. Host-global counters remain unattributed; host `run`
+  restoration was verified. See the
   [native results](results/2026-12-24/native-ksm/README.md),
   [post-instrumentation repeat](results/2026-12-24/native-ksm/post-instrumentation-5/README.md),
   [five-pair summary](results/2026-12-24/native-ksm/repeated-5/README.md), and

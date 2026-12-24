@@ -115,6 +115,23 @@ sudo can authenticate. It preserves compact JSON, not large temporary RAM or
 disk images. The sweep stops on the first failed pair and records partial
 progress and the final KSM state.
 
+The original six-point native sweep predates per-process `/proc/PID/ksm_stat`
+and smaps KSM collection. To measure clone-level merging across divergence,
+repeat it into a new directory after confirming host KSM starts at `run=0`:
+
+```sh
+experiments/ksm/divergence_sweep.py \
+  --out results/2026-12-24/native-ksm/divergence-six-point-post-instrumentation \
+  --runs-per-point 3 --count 2 --sudo-ksm
+```
+
+This runs 18 pairs and preserves the original KSM setting after every pair.
+The 0% point provides a repeated comparison with the existing
+[`post-instrumentation five-pair run`](../results/2026-12-24/native-ksm/post-instrumentation-5/README.md);
+the remaining points test whether per-process merged pages, KSM KiB, and
+process profit change with divergence. It still measures one host and one
+synthetic workload, and host-global KSM counters remain unattributed.
+
 The summary rejects pairs with different clone counts, guest RAM sizes,
 divergence sizes or scopes, guest image provenance, QEMU/kernel versions, or
 host page-size/KVM configuration. It also verifies that the control result
