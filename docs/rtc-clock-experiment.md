@@ -64,12 +64,15 @@ alarm event and `RTC_AF` fields remained unknown, so A is classified
 `passed_without_observed_delivery`. B observed an alarm event with `RTC_AF` and
 is classified `delivered`.
 
-The earlier `vm` run, made before the sampler stopped reopening the exclusive
-`/dev/rtc0` device, is retained as prior-run evidence only. Its alarm worker
-event and `RTC_AF` were observed at guest epoch 1798087154, after the recorded
-deadline 1798087153. It lacks the newer per-sample time-of-day fields. No
-corrected `vm` retry was launched because available host memory was below the
-probe's safety threshold.
+The corrected `vm` diagnostic was subsequently run on 2026-12-24. It used two
+one-vCPU clones, paused A for approximately seven seconds, and sampled both
+guests for twelve seconds after resume. A remained armed before the alarm
+deadline on its first post-resume sample, then recorded one worker event with
+flags 160 (`RTC_IRQF | RTC_AF`). B delivered as the running control and
+answered PONG while A was paused. The raw evidence is in
+[`corrected vm trial`](../results/2026-12-24/rtc-pause-diagnostic/vm-corrected/README.md).
+This is one corrected trial and supports, but does not generalize, the earlier
+vm-clock observation.
 
 The new observations distinguish a missed guest-visible alarm from an alarm
 whose guest deadline has not yet passed for these specific runs. They still
