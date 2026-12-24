@@ -58,6 +58,10 @@ the tested QEMU, kernel, guest, devices, and workload.
   establish savings. More repetitions and larger divergence/count sweeps are
   needed. A bounded nested-KVM pilot also completed but is not native evidence.
   See [native KSM results](results/2026-12-24/native-ksm/README.md).
+  A repeat runner now executes 2–20 fresh pairs, retains compact JSON evidence
+  in the output directory, and computes per-trial medians/ranges. The planned
+  five-pair run still needs to be launched from a visible terminal so sudo can
+  authenticate. See `experiments/ksm/repeat.py` and `docs/ksm-experiment.md`.
   A six-point 0/5/10/25/50/100% nested divergence sweep completed, but its
   measurements are still inside the disposable guest and do not close the
   native-host task. Evidence: [nested KSM pilot](results/2026-12-24/nested-ksm/README.md)

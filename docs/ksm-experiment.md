@@ -83,6 +83,22 @@ The output directory contains:
   `ksmd` CPU ticks.
 * `run-status.json`: completion/failure stage and KSM restoration check.
 
+For repeated paired runs, use `experiments/ksm/repeat.py`. It starts a fresh
+`run.sh` pair for every trial, gives each pair a temporary directory, retains
+the compact result/provenance/status JSON under the requested output, removes
+temporary RAM/disk artifacts, and writes per-trial values plus medians/ranges
+to `summary.json`. Example from the repository root:
+
+```sh
+experiments/ksm/repeat.py \
+  --out results/2026-12-24/native-ksm/repeated-5 \
+  --runs 5 --count 2 --divergence-percent 0 --sudo-ksm
+```
+
+Run it in a visible terminal so sudo can prompt. The script requires a new
+output directory and records whether the host KSM state matches its initial
+value at the end. If a trial fails, it stops and saves an incomplete summary.
+
 The summary rejects pairs with different clone counts, guest RAM sizes,
 divergence sizes or scopes, guest image provenance, QEMU/kernel versions, or
 host page-size/KVM configuration. It also verifies that the control result

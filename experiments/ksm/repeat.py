@@ -1,0 +1,161 @@
+#!/usr/bin/env python3
+"""Run repeated matched native-host KSM pairs and retain compact evidence."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import shutil
+import statistics
+import subprocess
+import sys
+import tempfile
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[2]
+RUNNER = ROOT / "experiments" / "ksm" / "run.sh"
+
+
+def number(value: Any) -> float | None:
+    return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+
+
+def summarize_trials(trials: list[dict[str, Any]]) -> dict[str, Any]:
+    fields = {
+        "control_pss_delta_kib": lambda c: c["control"]["clone_pss_kib"]["after"] - c["control"]["clone_pss_kib"]["before"],
+        "ksm_pss_delta_kib": lambda c: c["with_ksm"]["clone_pss_kib"]["after"] - c["with_ksm"]["clone_pss_kib"]["before"],
+        "ksm_pages_shared_delta": lambda c: c["with_ksm"]["ksm_counter_deltas"]["pages_shared"],
+        "ksm_pages_sharing_delta": lambda c: c["with_ksm"]["ksm_counter_deltas"]["pages_sharing"],
+        "ksmd_cpu_ticks_delta": lambda c: c["with_ksm"]["ksmd_cpu_ticks_delta"],
+    }
+    summary: dict[str, Any] = {}
+    for name, getter in fields.items():
+        values = [number(getter(t["comparison"])) for t in trials]
+        known = [v for v in values if v is not None]
+        summary[name] = {
+            "per_trial": values,
+            "median": statistics.median(known) if known else None,
+            "min": min(known) if known else None,
+            "max": max(known) if known else None,
+            "known_count": len(known),
+        }
+    return summary
+
+
+def write_json(path: Path, value: Any) -> None:
+    path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", type=Path, required=True, help="new evidence directory")
+    parser.add_argument("--runs", type=int, default=5, help="number of independent pairs (2..20)")
+    parser.add_argument("--count", type=int, default=2, help="clones per pair (2..32)")
+    parser.add_argument("--divergence-percent", type=int, default=0)
+    parser.add_argument("--guest", type=Path)
+    parser.add_argument("--sudo-ksm", action="store_true", help="allow run.sh to sudo only for sysfs writes")
+    args = parser.parse_args()
+    out = args.out.resolve()
+    if not 2 <= args.runs <= 20:
+        parser.error("--runs must be from 2 through 20")
+    if not 2 <= args.count <= 32:
+        parser.error("--count must be from 2 through 32")
+    if not 0 <= args.divergence_percent <= 100:
+        parser.error("--divergence-percent must be from 0 through 100")
+    if out.exists():
+        parser.error(f"output path already exists: {out}")
+    out.mkdir(parents=True)
+    meta = {
+        "schema_version": 1,
+        "experiment": "repeated-paired-native-ksm",
+        "started_utc": datetime.now(timezone.utc).isoformat(),
+        "runs_requested": args.runs,
+        "clone_count": args.count,
+        "divergence_percent": args.divergence_percent,
+        "guest": str(args.guest.resolve()) if args.guest else None,
+        "sudo_ksm_requested": args.sudo_ksm,
+        "host_ksm_initial": Path("/sys/kernel/mm/ksm/run").read_text().strip(),
+    }
+    write_json(out / "run.json", meta)
+    trials: list[dict[str, Any]] = []
+    for index in range(1, args.runs + 1):
+        label = f"trial-{index:02d}"
+        trial_dir = out / label
+        trial_dir.mkdir()
+        with tempfile.TemporaryDirectory(prefix=f"densevm-ksm-{index:02d}-") as temporary:
+            temp_out = Path(temporary) / "pair"
+            command = [
+                str(RUNNER), "--out", str(temp_out), "--count", str(args.count),
+                "--divergence-percent", str(args.divergence_percent),
+            ]
+            if args.guest:
+                command += ["--guest", str(args.guest.resolve())]
+            if args.sudo_ksm:
+                command.append("--sudo-ksm")
+            print(f"\n=== {label}/{args.runs} ===", flush=True)
+            completed = subprocess.run(command, cwd=ROOT, check=False)
+            status_path = temp_out / "run-status.json"
+            if status_path.exists():
+                shutil.copy2(status_path, trial_dir / "run-status.json")
+            preflight_path = temp_out / "preflight.json"
+            if preflight_path.exists():
+                shutil.copy2(preflight_path, trial_dir / "preflight.json")
+            comparison_path = temp_out / "comparison.json"
+            if completed.returncode == 0 and comparison_path.exists() and status_path.exists():
+                status = json.loads(status_path.read_text())
+                comparison = json.loads(comparison_path.read_text())
+                if status.get("status") != "complete" or not status.get("restored_to_initial"):
+                    completed = subprocess.CompletedProcess(command, 1)
+                else:
+                    shutil.copy2(comparison_path, trial_dir / "comparison.json")
+                    for arm in ("template-cow", "template-cow-plus-ksm"):
+                        source = temp_out / arm / "result.json"
+                        if source.exists():
+                            shutil.copy2(source, trial_dir / f"{arm}-result.json")
+                    trials.append({"trial": label, "comparison": comparison})
+            write_json(trial_dir / "status.json", {
+                "exit_code": completed.returncode,
+                "status": "complete" if completed.returncode == 0 else "failed",
+            })
+            if completed.returncode != 0:
+                write_json(out / "summary.json", {
+                    "schema_version": 1,
+                    "status": "incomplete",
+                    "completed_trials": len(trials),
+                    "requested_trials": args.runs,
+                    "trials": [{"trial": t["trial"], "comparison": t["comparison"]} for t in trials],
+                })
+                break
+    final_host_run = Path("/sys/kernel/mm/ksm/run").read_text().strip()
+    summary = {
+        "schema_version": 1,
+        "status": "complete" if len(trials) == args.runs and final_host_run == meta["host_ksm_initial"] else "incomplete",
+        "runs_requested": args.runs,
+        "runs_completed": len(trials),
+        "host_ksm_initial": meta["host_ksm_initial"],
+        "host_ksm_final": final_host_run,
+        "host_setting_restored": final_host_run == meta["host_ksm_initial"],
+        "statistics": summarize_trials(trials),
+        "trials": [{"trial": t["trial"], "comparison": t["comparison"]} for t in trials],
+        "interpretation": "KSM counters and ksmd ticks are host-global; these repeated measurements do not attribute all changes to DenseVM.",
+    }
+    write_json(out / "summary.json", summary)
+    (out / "README.md").write_text(
+        "# Repeated paired native KSM experiment\n\n"
+        f"Status: **{summary['status']}**; completed {len(trials)} of {args.runs} requested pairs.\n\n"
+        f"Host KSM run value: {meta['host_ksm_initial']} before, {final_host_run} after; restoration verified: {summary['host_setting_restored']}.\n\n"
+        "Each trial runs a KSM-off control followed by the KSM-enabled arm. See `summary.json` for per-trial values and medians/ranges. The probe retains only machine-readable JSON in this directory; temporary RAM and disk artifacts are removed after each pair. KSM counters and ksmd CPU ticks are host-global, so unrelated host activity can affect them. A median is descriptive, not proof of causation.\n"
+    )
+    files = sorted(p for p in out.rglob("*") if p.is_file() and p.name != "SHA256SUMS")
+    (out / "SHA256SUMS").write_text("".join(
+        f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.relative_to(out)}\n" for p in files
+    ))
+    print(f"\nSaved compact evidence to {out}", flush=True)
+    return 0 if summary["status"] == "complete" else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
