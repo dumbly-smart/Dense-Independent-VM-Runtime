@@ -5,8 +5,8 @@ usage() {
   cat <<'USAGE'
 Usage: experiments/cgroup/run-ksm-repeat.sh --out DIR [repeat.py options]
 
-Run repeated paired native KSM probes in one dedicated delegated cgroup-v2
-memory scope. Supports the repeat.py options --runs, --count,
+Run repeated paired native KSM probes with a separate delegated cgroup-v2
+memory scope for each arm. Supports the repeat.py options --runs, --count,
 --divergence-percent, and --sudo-ksm. It does not enable controllers or set
 memory limits. DenseVM records memory.current and memory.stat at probe stages.
 USAGE
@@ -68,26 +68,6 @@ if [[ -z "$accounting_parent" ]]; then
   exit 3
 fi
 
-cgroup="$accounting_parent/densevm-ksm-$$-$(date +%s%N)"
-if ! mkdir "$cgroup"; then
-  echo "cannot create dedicated memory-accounted cgroup under $accounting_parent" >&2
-  exit 3
-fi
-cleanup() {
-  local status=$?
-  if ! rmdir "$cgroup" 2>/dev/null; then
-    echo "densevm: could not remove cgroup $cgroup; check for surviving probe processes" >&2
-  fi
-  return "$status"
-}
-trap cleanup EXIT
-if [[ ! -r "$cgroup/memory.current" || ! -r "$cgroup/memory.stat" ]]; then
-  echo 'new child cgroup has no memory accounting files; refusing to launch probes' >&2
-  exit 3
-fi
-
-DENSEVM_CGROUP_PATH="$cgroup" bash -c '
-  printf "%s\n" "$BASHPID" > "$DENSEVM_CGROUP_PATH/cgroup.procs" || exit 125
-  exec "$@"
-' densevm-cgroup-exec "$repeat_script" "${repeat_args[@]}"
+DENSEVM_CGROUP_PARENT_PATH="$accounting_parent" \
+  "$repeat_script" "${repeat_args[@]}"
 exit $?

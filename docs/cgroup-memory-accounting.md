@@ -53,33 +53,37 @@ For paired KSM experiments, use the dedicated wrapper:
 
 ```sh
 experiments/cgroup/run-ksm-repeat.sh \
-  --out results/2026-12-25/native-ksm/eight-clone-cgroup-repeat-3 \
+  --out results/2026-12-25/native-ksm/eight-clone-cgroup-isolated-arms-3 \
   --runs 3 \
   --count 8 \
   --divergence-percent 0 \
   --sudo-ksm
 ```
 
-The wrapper creates one temporary child cgroup under an already delegated
-memory-controller parent and runs the full repeated KSM experiment inside it.
-It records `memory.current` and `memory.stat` at the probe's baseline and clone
-snapshots, then removes only its own cgroup. It does not enable controllers or
-set memory limits. `--sudo-ksm` is passed through to the KSM harness, which
-uses sudo only for KSM sysfs writes. If the host has no writable delegated
-memory parent, the wrapper exits before starting QEMU.
+The wrapper finds an already delegated memory-controller parent and passes it
+to the KSM harness. The harness creates a separate temporary cgroup for each
+control or KSM probe arm, records `memory.current` and `memory.stat` at that
+probe's baseline and clone snapshots, then removes that arm's cgroup. The
+repeat driver stays outside those child scopes. This keeps the control and
+KSM arm charges separate and avoids retaining one cgroup across all pairs. It
+does not enable controllers or set memory limits. `--sudo-ksm` is passed
+through to the KSM harness, which uses sudo only for KSM sysfs writes. If the
+host has no writable delegated memory parent, the wrapper exits before
+starting QEMU.
 
-All pairs in one invocation share the same cgroup. File-cache charges may
-persist between pairs, so the cgroup snapshots are not independent cold-cache
-trials. The output preserves each pair's raw cgroup snapshots; compare them
-with PSS and disclose page-cache conditions. This is still a cgroup-scoped
-view, not a complete host-memory inventory.
+Separate cgroups do not guarantee cold or identical page-cache conditions.
+Linux can retain or reassign file-cache charges across scope lifetimes, and
+the first toucher can affect which cgroup is charged. The output preserves
+each arm's raw cgroup snapshots; compare them with PSS and disclose
+page-cache conditions. This remains a cgroup-scoped view, not a complete
+host-memory inventory.
 
-The first eight-clone KSM/cgroup run demonstrated why this limitation matters:
-the KSM-arm clone snapshots had median `memory.current` 268,140,544 B higher
-than control, while the cgroup `file` charge was 287,342,592 B higher. The
-larger file-cache shift dominated the total and made the cgroup comparison
-inconclusive. The paired process-PSS difference does not fix this attribution
-problem. See the [raw KSM/cgroup result](../results/2026-12-25/native-ksm/eight-clone-cgroup-repeat-3/README.md).
+The first eight-clone KSM/cgroup run used an earlier wrapper that kept all
+arms and trials in one scope. Its KSM-arm clone snapshots had median
+`memory.current` 268,140,544 B higher than control, while cgroup `file` charge
+was 287,342,592 B higher. The file-cache shift dominated and made that run
+inconclusive; its process-PSS difference does not fix the attribution problem.
+The current wrapper uses separate arm scopes. See the [raw earlier run](../results/2026-12-25/native-ksm/eight-clone-cgroup-repeat-3/README.md).
 
 Linux documents that cgroup v2 accounts major user and kernel memory classes,
 but says its coverage is not completely watertight. `memory.stat` includes

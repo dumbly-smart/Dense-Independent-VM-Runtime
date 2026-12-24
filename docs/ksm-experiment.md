@@ -135,9 +135,11 @@ complete kernel/KVM accounting or establish a general density gain.
 The cgroup-scoped follow-up was collected at
 [`eight-clone-cgroup-repeat-3`](../results/2026-12-25/native-ksm/eight-clone-cgroup-repeat-3/README.md),
 but its cgroup comparison is inconclusive because file-cache charges carried
-between arms. The wrapper and its cache-accounting limits are documented in
+between arms. The wrapper now creates separate cgroups for each arm; a repeat
+is needed to evaluate the corrected accounting. Its behavior and cache limits
+are documented in
 [`docs/cgroup-memory-accounting.md`](cgroup-memory-accounting.md); a paired
-KSM/cgroup run with isolated arm-level cgroup lifetimes remains to be built.
+KSM/cgroup run with the corrected arm-level scopes remains to be collected.
 
 The summary rejects pairs with different clone counts, guest RAM sizes,
 divergence sizes or scopes, guest image provenance, QEMU/kernel versions, or

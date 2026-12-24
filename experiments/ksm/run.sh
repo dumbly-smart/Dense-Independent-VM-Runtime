@@ -11,6 +11,8 @@ Runs matched template-COW and template-COW-plus-KSM probes. The output path
 must be new. KSM may initially be disabled or enabled. If already enabled,
 the host setting is preserved and only the QEMU mergeable-memory mode differs.
 With --sudo-ksm, sudo is used only to change the KSM run switch.
+If DENSEVM_CGROUP_PARENT_PATH is set, each arm runs in its own temporary
+delegated cgroup-v2 memory scope.
 USAGE
 }
 
@@ -69,6 +71,12 @@ elif [[ "$initial_run" != 0 && "$initial_run" != 1 ]]; then
   status=blocked; reason="KSM must initially be enabled or disabled (run=0 or 1), found run=$initial_run"
 elif [[ ! -x "$densevm_bin" ]]; then
   status=blocked; reason="DenseVM executable is missing or not executable: $densevm_bin"
+elif [[ -n "${DENSEVM_CGROUP_PARENT_PATH:-}" ]] \
+  && { [[ ! -d "$DENSEVM_CGROUP_PARENT_PATH" ]] \
+    || [[ ! -w "$DENSEVM_CGROUP_PARENT_PATH" ]] \
+    || [[ ! -r "$DENSEVM_CGROUP_PARENT_PATH/cgroup.subtree_control" ]] \
+    || ! grep -qw memory "$DENSEVM_CGROUP_PARENT_PATH/cgroup.subtree_control"; }; then
+  status=blocked; reason="cgroup parent is not writable with memory enabled: ${DENSEVM_CGROUP_PARENT_PATH}"
 elif [[ "$initial_run" == 1 ]]; then
   write_mode=pre-enabled
 elif [[ "$write_access" != true ]]; then
@@ -84,7 +92,8 @@ if ((check_only)); then
     KSM_PREFLIGHT_RUN=${initial_run:-null} KSM_PREFLIGHT_WRITABLE=$write_access \
     KSM_PREFLIGHT_BIN=$densevm_bin KSM_PREFLIGHT_COUNT=$count \
     KSM_PREFLIGHT_WRITE_MODE=$write_mode \
-    KSM_PREFLIGHT_DIVERGENCE=$divergence_percent python3 - <<'PY'
+    KSM_PREFLIGHT_DIVERGENCE=$divergence_percent \
+    KSM_PREFLIGHT_CGROUP_PARENT=${DENSEVM_CGROUP_PARENT_PATH:-} python3 - <<'PY'
 import json, os
 print(json.dumps({
     "status": os.environ["KSM_PREFLIGHT_STATUS"],
@@ -94,6 +103,8 @@ print(json.dumps({
     "ksm_write_mode": os.environ["KSM_PREFLIGHT_WRITE_MODE"],
     "sudo_credentials_checked": False,
     "densevm_binary": os.environ["KSM_PREFLIGHT_BIN"],
+    "cgroup_parent": os.environ.get("KSM_PREFLIGHT_CGROUP_PARENT") or None,
+    "cgroup_accounting": bool(os.environ.get("KSM_PREFLIGHT_CGROUP_PARENT")),
     "clone_count": int(os.environ["KSM_PREFLIGHT_COUNT"]),
     "divergence_percent": int(os.environ["KSM_PREFLIGHT_DIVERGENCE"]),
 }, indent=2))
@@ -111,7 +122,9 @@ KSM_PREFLIGHT_STATUS=$status KSM_PREFLIGHT_REASON=$reason \
   KSM_PREFLIGHT_BIN=$densevm_bin KSM_PREFLIGHT_COUNT=$count \
   KSM_PREFLIGHT_WRITE_MODE=$write_mode \
   KSM_PREFLIGHT_DIVERGENCE=$divergence_percent KSM_PREFLIGHT_GUEST=$guest \
-  KSM_PREFLIGHT_SKIP_OOM=$skip_guest_oom python3 - "$out/preflight.json" <<'PY'
+  KSM_PREFLIGHT_SKIP_OOM=$skip_guest_oom \
+  KSM_PREFLIGHT_CGROUP_PARENT=${DENSEVM_CGROUP_PARENT_PATH:-} \
+  python3 - "$out/preflight.json" <<'PY'
 import json, os, sys
 print(json.dumps({
     "status": os.environ["KSM_PREFLIGHT_STATUS"],
@@ -121,6 +134,8 @@ print(json.dumps({
     "ksm_write_mode": os.environ["KSM_PREFLIGHT_WRITE_MODE"],
     "sudo_credentials_checked": False,
     "densevm_binary": os.environ["KSM_PREFLIGHT_BIN"],
+    "cgroup_parent": os.environ.get("KSM_PREFLIGHT_CGROUP_PARENT") or None,
+    "cgroup_accounting": bool(os.environ.get("KSM_PREFLIGHT_CGROUP_PARENT")),
     "clone_count": int(os.environ["KSM_PREFLIGHT_COUNT"]),
     "divergence_percent": int(os.environ["KSM_PREFLIGHT_DIVERGENCE"]),
     "guest": os.environ["KSM_PREFLIGHT_GUEST"] or None,
@@ -136,6 +151,38 @@ fi
 common_args=(--count "$count" --divergence-percent "$divergence_percent")
 [[ -z "$guest" ]] || common_args+=(--guest "$guest")
 ((skip_guest_oom == 0)) || common_args+=(--skip-guest-oom)
+
+run_probe_arm() {
+  local arm=$1
+  shift
+  local parent=${DENSEVM_CGROUP_PARENT_PATH:-}
+  if [[ -z "$parent" ]]; then
+    run_owned_command "$densevm_bin" probe "$@"
+    return $?
+  fi
+
+  local cgroup="$parent/densevm-ksm-${BASHPID}-${arm}-$(date +%s%N)"
+  if ! mkdir "$cgroup"; then
+    echo "densevm: cannot create cgroup for KSM arm $arm under $parent" >&2
+    return 3
+  fi
+  if [[ ! -r "$cgroup/memory.current" || ! -r "$cgroup/memory.stat" ]]; then
+    rmdir "$cgroup" 2>/dev/null || true
+    echo "densevm: cgroup for KSM arm $arm lacks memory accounting files" >&2
+    return 3
+  fi
+
+  DENSEVM_CGROUP_PATH="$cgroup" run_owned_command bash -c '
+    printf "%s\n" "$BASHPID" > "$DENSEVM_CGROUP_PATH/cgroup.procs" || exit 125
+    exec "$@"
+  ' densevm-ksm-arm "$densevm_bin" probe "$@"
+  local result=$?
+  if ! rmdir "$cgroup"; then
+    echo "densevm: could not remove arm cgroup $cgroup; check for surviving processes" >&2
+    return 1
+  fi
+  return "$result"
+}
 
 write_run_status() {
   local stage=$1 exit_code=$2 current=$3
@@ -214,7 +261,7 @@ if [[ "$write_mode" == sudo ]] && ! sudo -v; then
   exit 1
 fi
 
-if run_owned_command "$densevm_bin" probe --out "$out/template-cow" "${common_args[@]}"; then
+if run_probe_arm control --out "$out/template-cow" "${common_args[@]}"; then
   :
 else
   result=$?
@@ -237,7 +284,7 @@ if [[ "$write_mode" == sudo ]]; then
   fi
 fi
 
-if run_owned_command "$densevm_bin" probe --out "$out/template-cow-plus-ksm" "${common_args[@]}" --ksm; then
+if run_probe_arm ksm --out "$out/template-cow-plus-ksm" "${common_args[@]}" --ksm; then
   :
 else
   result=$?
