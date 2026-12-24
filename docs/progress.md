@@ -128,4 +128,21 @@ Plan: `docs/superpowers/plans/2026-10-22-densevm-remaining-research.md`.
 
 - 2026-11-01 IA32_TSC_AUX write isolation: added opt-in `--tsc-aux-state`. The live QEMU 11.1.3 two-vCPU test passed on both CPU indexes; A/B values remained separate after each side wrote, and original values were restored. This covers only `IA32_TSC_AUX`, not other MSRs. Raw result: `results/2026-11-01/tsc-aux-state-isolation-two-clones.json`; method and limits: `results/2026-11-01/tsc-aux-state-isolation-two-clones.md`.
 
-- 2026-11-01 KSM permission recheck: `run=0`, all merge counters zero, `/sys/kernel/mm/ksm/run` is `0644 root:root`, write-open returns `EACCES`, and noninteractive sudo is unavailable. No host-global value was changed. Positive merge/PSS/ksmd measurements still need administrator access. Evidence: `results/2026-11-01/ksm-permission-check.json`.
+- 2026-11-01 KSM permission recheck: at that time `run=0`, all merge counters were zero, `/sys/kernel/mm/ksm/run` was `0644 root:root`, write-open returned `EACCES`, and noninteractive sudo was unavailable. No host-global value was changed. Later, an authorized native-host experiment completed with verified restoration; see [`native KSM results`](../results/2026-12-24/native-ksm/README.md). New process-specific `/proc/PID/ksm_stat` fields were then verified against both live QEMU clones with host KSM disabled: [`current-build probe`](../results/2026-12-24/ksm-qemu-probe-smoke.json).
+
+## 2026-12-24 KSM follow-up
+
+- Host-off/on and pre-enabled comparisons, five repeated pairs, and an
+  18-pair 0/5/10/25/50/100% divergence sweep completed with restoration
+  checked. The PSS difference did not follow divergence and host-global
+  `pages_sharing` stayed near 16–17 pages; this setup showed no measurable
+  divergence-dependent KSM benefit. The host counters remain unattributed.
+- Added optional `/proc/PID/smaps` KSM KiB/page reporting and per-process
+  `/proc/PID/ksm_stat` parsing. Probe snapshots carry `ksm_stat`; paired and
+  repeated summaries preserve per-phase process merging pages, zero pages,
+  and profit bytes. Old records remain unknown.
+- The live two-clone KVM isolation test passed after the snapshot change and
+  now asserts that each clone reports an explicit available/unavailable status
+  for process KSM telemetry. The measured host had KSM disabled, so both clones
+  reported zero merging pages. This is collection evidence, not positive KSM
+  merging. Full Rust tests and all KSM Python tests passed.
