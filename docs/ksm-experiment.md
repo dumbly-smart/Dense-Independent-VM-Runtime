@@ -99,6 +99,22 @@ Run it in a visible terminal so sudo can prompt. The script requires a new
 output directory and records whether the host KSM state matches its initial
 value at the end. If a trial fails, it stops and saves an incomplete summary.
 
+For the standard 0/5/10/25/50/100% divergence sweep, the driver runs repeated
+pairs at each point and writes a top-level `sweep.json` plus one subdirectory
+per percentage:
+
+```sh
+experiments/ksm/divergence_sweep.py \
+  --out results/2026-12-24/native-ksm/divergence-six-point \
+  --runs-per-point 3 --count 2 --sudo-ksm
+```
+
+This is 18 paired experiments. It requires KSM to begin at `run=0`; each pair
+restores that setting before the next point. Run it from a visible terminal so
+sudo can authenticate. It preserves compact JSON, not large temporary RAM or
+disk images. The sweep stops on the first failed pair and records partial
+progress and the final KSM state.
+
 The summary rejects pairs with different clone counts, guest RAM sizes,
 divergence sizes or scopes, guest image provenance, QEMU/kernel versions, or
 host page-size/KVM configuration. It also verifies that the control result

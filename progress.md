@@ -66,6 +66,8 @@ the tested QEMU, kernel, guest, devices, and workload.
   KiB range. This single sequential set is descriptive; global KSM counters
   cannot be attributed only to DenseVM, and more workloads/counts are needed.
   See the [five-pair evidence](results/2026-12-24/native-ksm/repeated-5/README.md).
+  A six-point native divergence driver is implemented at
+  `experiments/ksm/divergence_sweep.py`; its 18-pair run remains to be launched.
   A six-point 0/5/10/25/50/100% nested divergence sweep completed, but its
   measurements are still inside the disposable guest and do not close the
   native-host task. Evidence: [nested KSM pilot](results/2026-12-24/nested-ksm/README.md)
