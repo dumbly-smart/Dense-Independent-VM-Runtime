@@ -51,6 +51,19 @@ fn two_clones_resume_and_isolate_ram_and_disk() {
     );
     assert!(result["clones"]["a"]["memory"]["pss_kib"].as_u64().unwrap() > 0);
     assert!(result["clones"]["b"]["memory"]["pss_kib"].as_u64().unwrap() > 0);
+    for phase in ["before_divergence", "after_divergence"] {
+        for clone in result["snapshots"][phase]["clones"].as_array().unwrap() {
+            let ksm_stat = &clone["ksm_stat"];
+            assert!(matches!(
+                ksm_stat["status"].as_str(),
+                Some("available" | "unavailable")
+            ));
+            if ksm_stat["status"] == "available" {
+                assert!(ksm_stat["fields"]["ksm_merging_pages"].is_number());
+                assert!(ksm_stat["fields"]["ksm_process_profit"].is_number());
+            }
+        }
+    }
     let a = &result["clones"]["a"];
     let b = &result["clones"]["b"];
     let a_shared = a["ram_mapping"]["shared_clean_kib"].as_u64().unwrap()
