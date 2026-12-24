@@ -44,7 +44,7 @@ count recorded by each experiment. The detailed dated history is
 | [`results/vcpu-multi2/`](results/vcpu-multi2/) and [`run2`](results/vcpu-multi2-run2/) | Two-vCPU template migration, restore, and clone isolation, repeated twice. | These historical snapshots show CPU#0 only; later live capture of both CPU indexes is recorded under `results/kvm-recovery-2026-10-30/`. |
 | [`results/vcpu-qmp-smoke-2026-10-29/`](results/vcpu-qmp-smoke-2026-10-29/), [`results/vcpu-topology-2026-10-29/`](results/vcpu-topology-2026-10-29/), [`results/kvm-entry-2026-10-29/`](results/kvm-entry-2026-10-29/), and [`results/kvm-cpu-model-smoke-2026-10-29/`](results/kvm-cpu-model-smoke-2026-10-29/) | TCG smoke for two-vCPU QMP/HMP interfaces; KVM attempts at one and two vCPUs and under `host`/`qemu64` CPU models. | Those 2026-10-29 attempts failed before guest readiness; the later recovery result is listed separately. |
 | [`results/kvm-recovery-2026-10-30/`](results/kvm-recovery-2026-10-30/) | Successful two-clone KVM restore with RAM/disk divergence, unique identity, reboot, and sibling survival; one- and two-vCPU register capture; per-CPU TPR isolation on CPUs 0 and 1; cgroup-v2 baseline and 32 MiB divergence measurements. | Small synthetic-guest samples; cgroup includes cache charges but is not a complete host-memory inventory. APIC state beyond TPR and pending interrupts remain unverified. |
-| [`results/2026-10-24/ksm-comparison-blocked/`](results/2026-10-24/ksm-comparison-blocked/) | Read-only KSM capability/preflight output. | Positive KSM merge requires host-global write permission unavailable to this user. |
+| [`results/2026-10-24/ksm-comparison-blocked/`](results/2026-10-24/ksm-comparison-blocked/) | Historical read-only KSM capability/preflight output. | Permission state at that time only; native-host experiments later completed on 2026-12-24. |
 | [`results/2026-12-24/nested-ksm/`](results/2026-12-24/nested-ksm/) | Nested KVM paired KSM pilot and six-point 0–100% RAM divergence sweep, with raw pair outputs, checksums, verification, and rejected attempts. | All data is inside a disposable guest; host KSM stayed disabled. No native-host savings or production-scale density is established. |
 | [`results/2026-12-24/sibling-timer-isolation/`](results/2026-12-24/sibling-timer-isolation/README.md) | Two-clone KVM experiment: pause each VM in turn and sample sibling QMP state, serial responsiveness, and 10 ms timerfd counts over three trials per direction. | One synthetic guest, one host, one QEMU/kernel pair; timerfd progress does not establish exact interrupt delivery or all timer/device behavior. The first mismatched-kernel boot failure is retained. |
 | [`results/2026-12-24/kernel-selection-smoke/`](results/2026-12-24/kernel-selection-smoke/README.md) | Successful two-clone probe using the default synthetic kernel selector; recorded image release/hash and all verification flags. | Only result/provenance JSON retained; temporary RAM and disk artifacts are not in the repository. |
@@ -55,9 +55,9 @@ count recorded by each experiment. The detailed dated history is
 | [`results/2026-12-24/tsc-aux-two-vcpu/`](results/2026-12-24/tsc-aux-two-vcpu/README.md) | Current-build two-vCPU IA32_TSC_AUX writes stayed clone-private and restored on both CPUs. | One MSR and one synthetic guest configuration; other MSRs remain unverified. |
 | [`results/2026-12-24/nmi-isolation-current/`](results/2026-12-24/nmi-isolation-current/README.md) | Fresh QMP NMI delivery to clone A incremented only A's guest counter. | NMI path only; queued maskable interrupts and exact timing remain unverified. |
 | [`results/2026-12-24/core-proof-current/`](results/2026-12-24/core-proof-current/run.json) | Current-build two-clone KVM integration test covering RAM COW, disk overlays, template immutability, guest identity, backing verification, and OOM sibling isolation. | One host/build run; not a density benchmark or broad semantic proof. |
-| [`results/2026-12-24/native-ksm/`](results/2026-12-24/native-ksm/README.md) | Host-off/on paired KSM comparison with verified restoration, plus a pre-enabled-host comparison. | Single two-clone runs; global KSM counters are not attributable solely to DenseVM, and PSS deltas do not establish savings. |
-| [`results/2026-12-24/native-ksm/repeated-5/`](results/2026-12-24/native-ksm/repeated-5/README.md) | Five sequential two-clone host-off/on KSM pairs; compact raw JSON, per-trial paired PSS differences, medians/ranges, restoration checks, and checksums. | One host/configuration and zero divergence only; global KSM counters remain unattributed and the PSS difference is not a broad density result. |
-| [`results/2026-12-24/native-ksm/divergence-six-point/`](results/2026-12-24/native-ksm/divergence-six-point/README.md) | Eighteen native KSM pairs across 0/5/10/25/50/100% divergence, three per point, with compact results and verified restoration. | Process-PSS gap stayed similar across divergence despite only 16–17 median `pages_sharing`; no KSM savings attribution or broader density conclusion. |
+| [`results/2026-12-24/native-ksm/`](results/2026-12-24/native-ksm/README.md) | Host-off/on and pre-enabled-host paired KSM comparisons with verified restoration. | Initial two-clone samples; global KSM counters are not attributable solely to DenseVM. Follow-up repetition and divergence evidence are linked below. |
+| [`results/2026-12-24/native-ksm/repeated-5/`](results/2026-12-24/native-ksm/repeated-5/README.md) | Five sequential two-clone host-off/on KSM pairs; compact raw JSON, per-trial paired PSS differences, medians/ranges, restoration checks, and checksums. | One host/configuration and zero divergence only; global KSM counters remain unattributed. |
+| [`results/2026-12-24/native-ksm/divergence-six-point/`](results/2026-12-24/native-ksm/divergence-six-point/README.md) | Eighteen native KSM pairs across 0/5/10/25/50/100% divergence, three per point, with compact results and verified restoration. | Process-PSS gap did not follow divergence; this setup shows no measurable divergence-dependent KSM benefit. Other workloads remain untested. |
 
 ## Selected measured outcomes
 
@@ -163,9 +163,10 @@ and the machine-readable [comparison](results/kvm-recovery-2026-10-30/rtc-clock-
 
 ## RAM mapping page estimates
 
-`densevm memory-map PID RAM_FILE` now adds estimated resident, shared,
-private, and private-dirty page counts derived from matching `/proc/PID/smaps`
-KiB totals and the host page size. A two-process 8 MiB MAP_PRIVATE smoke
+`densevm memory-map PID RAM_FILE` adds estimated resident, shared, private,
+private-dirty, and (when exposed by the kernel) KSM-merged page counts derived
+from matching `/proc/PID/smaps` KiB totals and the host page size. Missing KSM
+accounting stays unknown (`null`) rather than becoming zero. A two-process 8 MiB MAP_PRIVATE smoke
 measured 1,920 shared and 128 private-dirty pages after one process changed
 128 pages. This validates the reporting command, not guest COW. The
 [method and caveats](docs/memory-map.md) explain why this is an aggregate

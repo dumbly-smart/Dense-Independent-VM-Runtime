@@ -48,37 +48,27 @@ the tested QEMU, kernel, guest, devices, and workload.
 
 ## Partial, blocked, or deferred
 
-- **Native-host KSM comparison: initial evidence obtained, density conclusion
-  still partial.** An authorized paired run used host `run=0` for the control,
-  `run=1` for the QEMU mergeable arm, and verified restoration to `0`. The
-  mergeable arm recorded host-global deltas of 343 `pages_shared`, 16
-  `pages_sharing`, and 5 `ksmd` CPU ticks. One pre-enabled-host comparison also
-  completed with `run=1` throughout. These are single two-clone samples; global
-  counters may reflect unrelated KSM workloads and PSS differences do not
-  establish savings. More repetitions and larger divergence/count sweeps are
-  needed. A bounded nested-KVM pilot also completed but is not native evidence.
-  See [native KSM results](results/2026-12-24/native-ksm/README.md).
-  A repeat runner now executes 2–20 fresh pairs, retains compact JSON evidence
-  in the output directory, and computes per-trial medians/ranges. The planned
-  five-pair run completed and restored host KSM to `0`. Paired after-run QEMU
-  PSS reduction (control minus KSM arm) had a 5,605 KiB median and 4,922–5,886
-  KiB range; RAM-mapping PSS reduction had a 1,157 KiB median and 739–1,273
-  KiB range. This single sequential set is descriptive; global KSM counters
-  cannot be attributed only to DenseVM, and more workloads/counts are needed.
-  See the [five-pair evidence](results/2026-12-24/native-ksm/repeated-5/README.md).
-  The six-point native sweep completed 18 pairs and restored host KSM to `0`.
-  Paired process-PSS differences remained around 5.4–5.8 MiB from 0% through
-  100% divergence, while median `pages_sharing` remained 16–17 pages. The PSS
-  difference did not track divergence and cannot be attributed to KSM; this
-  setup shows no measurable divergence-dependent KSM benefit. See the
+- **Native-host KSM comparison: measured for the tested configuration; benefit
+  not demonstrated.** Host-off/on and host-pre-enabled paired runs, five
+  repeated pairs, and an 18-pair six-point 0/5/10/25/50/100% divergence sweep
+  completed on 2026-12-24. The paired PSS difference stayed around 5.4–5.8 MiB
+  through the divergence sweep and median host `pages_sharing` stayed near
+  16–17 pages. The PSS difference did not track divergence and cannot be
+  attributed to DenseVM because KSM counters are host-global. This setup shows
+  no measurable divergence-dependent KSM benefit; other workloads remain
+  untested. Host `run` restoration was verified. See the [native results](results/2026-12-24/native-ksm/README.md),
+  [five-pair summary](results/2026-12-24/native-ksm/repeated-5/README.md), and
   [six-point sweep](results/2026-12-24/native-ksm/divergence-six-point/README.md).
-  A six-point 0/5/10/25/50/100% nested divergence sweep completed, but its
-  measurements are still inside the disposable guest and do not close the
-  native-host task. Evidence: [nested KSM pilot](results/2026-12-24/nested-ksm/README.md)
-  and [nested divergence sweep](results/2026-12-24/nested-ksm/divergence-sweep/README.md).
+  The bounded nested-KVM pilot and sweep remain separate guest-only evidence:
+  [pilot](results/2026-12-24/nested-ksm/README.md) and
+  [nested sweep](results/2026-12-24/nested-ksm/divergence-sweep/README.md).
 - **Whole-host memory cost: partial.** Process PSS and selected cgroup-v2
   accounting are measured. Some KVM allocations, kernel page tables, and
   allocations outside the cgroup remain outside the reported totals.
+- `memory-map` now reports optional per-process KSM KiB and page estimates from
+  the kernel's `/proc/<pid>/smaps` `KSM` field. Missing kernel support remains
+  `null`; this mapping-level field is distinct from host-global KSM counters.
+  Existing saved experiment files predate this output field.
 - **CPU/device semantics: partial.** Previous KVM samples captured vCPU0 GPR/GS
   and selected LAPIC TPR state. The probe now parses all `info registers -a`
   GPR blocks separately by vCPU, and a two-clone KVM restore succeeded on
