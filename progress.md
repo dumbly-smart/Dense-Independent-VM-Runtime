@@ -60,8 +60,12 @@ the tested QEMU, kernel, guest, devices, and workload.
   See [native KSM results](results/2026-12-24/native-ksm/README.md).
   A repeat runner now executes 2–20 fresh pairs, retains compact JSON evidence
   in the output directory, and computes per-trial medians/ranges. The planned
-  five-pair run still needs to be launched from a visible terminal so sudo can
-  authenticate. See `experiments/ksm/repeat.py` and `docs/ksm-experiment.md`.
+  five-pair run completed and restored host KSM to `0`. Paired after-run QEMU
+  PSS reduction (control minus KSM arm) had a 5,605 KiB median and 4,922–5,886
+  KiB range; RAM-mapping PSS reduction had a 1,157 KiB median and 739–1,273
+  KiB range. This single sequential set is descriptive; global KSM counters
+  cannot be attributed only to DenseVM, and more workloads/counts are needed.
+  See the [five-pair evidence](results/2026-12-24/native-ksm/repeated-5/README.md).
   A six-point 0/5/10/25/50/100% nested divergence sweep completed, but its
   measurements are still inside the disposable guest and do not close the
   native-host task. Evidence: [nested KSM pilot](results/2026-12-24/nested-ksm/README.md)

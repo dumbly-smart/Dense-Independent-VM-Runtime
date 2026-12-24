@@ -51,6 +51,7 @@ count recorded by each experiment. The detailed dated history is
 | [`results/2026-12-24/rtc-pause-diagnostic/`](results/2026-12-24/rtc-pause-diagnostic/README.md) | Corrected host/rt RTC pause state sampling with a running sibling control; prior vm alarm-specific evidence retained separately. | No corrected vm-mode rerun because host memory fell below the safety guard; exact QEMU/KVM interrupt loss point remains unknown. |
 | [`results/2026-12-24/core-proof-current/`](results/2026-12-24/core-proof-current/run.json) | Current-build two-clone KVM integration test covering RAM COW, disk overlays, template immutability, guest identity, backing verification, and OOM sibling isolation. | One host/build run; not a density benchmark or broad semantic proof. |
 | [`results/2026-12-24/native-ksm/`](results/2026-12-24/native-ksm/README.md) | Host-off/on paired KSM comparison with verified restoration, plus a pre-enabled-host comparison. | Single two-clone runs; global KSM counters are not attributable solely to DenseVM, and PSS deltas do not establish savings. |
+| [`results/2026-12-24/native-ksm/repeated-5/`](results/2026-12-24/native-ksm/repeated-5/README.md) | Five sequential two-clone host-off/on KSM pairs; compact raw JSON, per-trial paired PSS differences, medians/ranges, restoration checks, and checksums. | One host/configuration and zero divergence only; global KSM counters remain unattributed and the PSS difference is not a broad density result. |
 
 ## Selected measured outcomes
 

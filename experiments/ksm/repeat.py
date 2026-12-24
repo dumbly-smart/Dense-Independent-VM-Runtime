@@ -27,6 +27,8 @@ def summarize_trials(trials: list[dict[str, Any]]) -> dict[str, Any]:
     fields = {
         "control_pss_delta_kib": lambda c: c["control"]["clone_pss_kib"]["after"] - c["control"]["clone_pss_kib"]["before"],
         "ksm_pss_delta_kib": lambda c: c["with_ksm"]["clone_pss_kib"]["after"] - c["with_ksm"]["clone_pss_kib"]["before"],
+        "paired_after_pss_reduction_kib": lambda c: c["control"]["clone_pss_kib"]["after"] - c["with_ksm"]["clone_pss_kib"]["after"],
+        "paired_after_ram_mapping_pss_reduction_kib": lambda c: c["control"]["ram_mapping_pss_kib"]["after"] - c["with_ksm"]["ram_mapping_pss_kib"]["after"],
         "ksm_pages_shared_delta": lambda c: c["with_ksm"]["ksm_counter_deltas"]["pages_shared"],
         "ksm_pages_sharing_delta": lambda c: c["with_ksm"]["ksm_counter_deltas"]["pages_sharing"],
         "ksmd_cpu_ticks_delta": lambda c: c["with_ksm"]["ksmd_cpu_ticks_delta"],
