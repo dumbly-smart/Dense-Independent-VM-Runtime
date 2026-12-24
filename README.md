@@ -23,13 +23,16 @@ On the inspected Arch Linux host (QEMU 11.1.2, kernel 7.2.11), install or make
 available `qemu-system-x86_64`, `qemu-img`, `rustc`, `cargo`, `cpio`,
 `modinfo`, `fincore`, and `sha256sum`. The host kernel and its matching
 `virtio_net`, `net_failover`, and `failover` modules must be present, as must
-`/dev/kvm` and `/boot/vmlinuz-linux`. The probe uses 256 MiB guest RAM,
+`/dev/kvm` and at least one matching Linux x86 kernel image. The probe uses 256 MiB guest RAM,
 roughly 160 MiB of allocated template RAM file storage, and a 64 MiB virtual
 disk. KSM stays in its existing state; the reference run had it disabled.
-The synthetic probe embeds modules from the running host kernel. If
-`/boot/vmlinuz-linux` does not match their vermagic, specify the matching image
-with `--kernel PATH`; the selected image description and SHA-256 are written
-to `result.json`.
+The synthetic probe embeds modules from the running host kernel. Before it
+creates output or launches QEMU, it checks module vermagic and the Linux x86
+boot-protocol release in candidate images. It tries
+`/usr/lib/modules/<release>/vmlinuz`, `/boot/vmlinuz-<release>`, then
+`/boot/vmlinuz-linux`. To select another matching image, pass `--kernel PATH`;
+the explicit path is validated as the only candidate. The chosen image
+description and SHA-256 are written to `result.json`.
 
 ```sh
 cargo test

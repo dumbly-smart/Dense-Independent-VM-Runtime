@@ -47,6 +47,7 @@ count recorded by each experiment. The detailed dated history is
 | [`results/2026-10-24/ksm-comparison-blocked/`](results/2026-10-24/ksm-comparison-blocked/) | Read-only KSM capability/preflight output. | Positive KSM merge requires host-global write permission unavailable to this user. |
 | [`results/2026-12-24/nested-ksm/`](results/2026-12-24/nested-ksm/) | Nested KVM paired KSM pilot and six-point 0–100% RAM divergence sweep, with raw pair outputs, checksums, verification, and rejected attempts. | All data is inside a disposable guest; host KSM stayed disabled. No native-host savings or production-scale density is established. |
 | [`results/2026-12-24/sibling-timer-isolation/`](results/2026-12-24/sibling-timer-isolation/README.md) | Two-clone KVM experiment: pause each VM in turn and sample sibling QMP state, serial responsiveness, and 10 ms timerfd counts over three trials per direction. | One synthetic guest, one host, one QEMU/kernel pair; timerfd progress does not establish exact interrupt delivery or all timer/device behavior. The first mismatched-kernel boot failure is retained. |
+| [`results/2026-12-24/kernel-selection-smoke/`](results/2026-12-24/kernel-selection-smoke/README.md) | Successful two-clone probe using the default synthetic kernel selector; recorded image release/hash and all verification flags. | Only result/provenance JSON retained; temporary RAM and disk artifacts are not in the repository. |
 
 ## Selected measured outcomes
 
