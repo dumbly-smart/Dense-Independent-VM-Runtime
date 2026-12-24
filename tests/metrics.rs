@@ -12,7 +12,7 @@ fn counts_translation_block_trace_events_and_rejects_missing_events() {
 
 #[test]
 fn parses_resident_shared_and_private_kib() {
-    let sample = "Rss:                 120 kB\nPss:                  70 kB\nShared_Clean:         40 kB\nShared_Dirty:         20 kB\nPrivate_Clean:        10 kB\nPrivate_Dirty:        50 kB\n";
+    let sample = "Rss:                 120 kB\nPss:                  70 kB\nShared_Clean:         40 kB\nShared_Dirty:         20 kB\nPrivate_Clean:        10 kB\nPrivate_Dirty:        50 kB\nKSM:                   8 kB\n";
     let got = parse_smaps_rollup(sample).unwrap();
     assert_eq!(
         got,
@@ -23,6 +23,7 @@ fn parses_resident_shared_and_private_kib() {
             shared_dirty_kib: 20,
             private_clean_kib: 10,
             private_dirty_kib: 50,
+            ksm_kib: Some(8),
         }
     );
 }
@@ -36,6 +37,7 @@ fn estimates_shared_and_private_ram_pages_from_smaps_totals() {
         shared_dirty_kib: 16,
         private_clean_kib: 32,
         private_dirty_kib: 32,
+        ksm_kib: Some(12),
     };
     let pages = estimate_ram_pages(&totals, 4096).unwrap();
     assert_eq!(pages["page_size_bytes"], 4096);
@@ -55,11 +57,20 @@ fn reports_kib_totals_and_page_estimates_together_for_a_ram_mapping() {
         shared_dirty_kib: 16,
         private_clean_kib: 32,
         private_dirty_kib: 32,
+        ksm_kib: Some(12),
     };
     let report = ram_mapping_report(&totals, 4096).unwrap();
     assert_eq!(report["private_dirty_kib"], 32);
     assert_eq!(report["page_estimates"]["shared_pages_estimate"], 16);
     assert_eq!(report["page_estimates"]["private_dirty_pages_estimate"], 8);
+    assert_eq!(report["page_estimates"]["ksm_pages_estimate"], 3);
+}
+
+#[test]
+fn missing_ksm_accounting_stays_unknown_and_malformed_values_fail() {
+    let sample = "Rss: 4 kB\nPss: 4 kB\nShared_Clean: 0 kB\nShared_Dirty: 0 kB\nPrivate_Clean: 0 kB\nPrivate_Dirty: 4 kB\n";
+    assert_eq!(parse_smaps_rollup(sample).unwrap().ksm_kib, None);
+    assert!(parse_smaps_rollup(&format!("{sample}KSM: nope kB\n")).is_err());
 }
 
 #[test]
@@ -79,6 +90,7 @@ fn sums_only_the_template_ram_file_mappings() {
             shared_dirty_kib: 0,
             private_clean_kib: 0,
             private_dirty_kib: 10,
+            ksm_kib: None,
         }
     );
     assert!(parse_smaps_for_path(sample, "/tmp/absent.img").is_err());

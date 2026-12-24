@@ -10,6 +10,10 @@ pub struct MemoryTotals {
     pub shared_dirty_kib: u64,
     pub private_clean_kib: u64,
     pub private_dirty_kib: u64,
+    /// Kernel-reported KSM-merged resident memory, when exposed by smaps.
+    /// This is distinct from ordinary shared mappings and may be unavailable
+    /// on older kernels.
+    pub ksm_kib: Option<u64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -68,6 +72,7 @@ impl MemoryTotals {
             shared_dirty_kib: 0,
             private_clean_kib: 0,
             private_dirty_kib: 0,
+            ksm_kib: Some(0),
         }
     }
     fn add(&mut self, other: Self) {
@@ -77,6 +82,10 @@ impl MemoryTotals {
         self.shared_dirty_kib += other.shared_dirty_kib;
         self.private_clean_kib += other.private_clean_kib;
         self.private_dirty_kib += other.private_dirty_kib;
+        self.ksm_kib = match (self.ksm_kib, other.ksm_kib) {
+            (Some(left), Some(right)) => left.checked_add(right),
+            _ => None,
+        };
     }
 }
 
@@ -104,6 +113,7 @@ pub fn estimate_ram_pages(totals: &MemoryTotals, page_size_bytes: u64) -> Result
         "shared_pages_estimate":pages_for_kib(shared_kib)?,
         "private_pages_estimate":pages_for_kib(private_kib)?,
         "private_dirty_pages_estimate":pages_for_kib(totals.private_dirty_kib)?,
+        "ksm_pages_estimate":totals.ksm_kib.map(pages_for_kib).transpose()?,
         "accounting":"rounded estimates derived from matching /proc/PID/smaps KiB totals; shared/private reflect smaps classifications, not guest-physical page positions; PSS is excluded because it apportions shared pages"
     }))
 }
@@ -131,6 +141,21 @@ pub fn parse_smaps_rollup(input: &str) -> Result<MemoryTotals, String> {
         }
         Ok(value)
     }
+    fn read_optional(input: &str, key: &str) -> Result<Option<u64>, String> {
+        let Some(line) = input.lines().find(|line| line.starts_with(key)) else {
+            return Ok(None);
+        };
+        let mut fields = line[key.len()..].split_whitespace();
+        let value = fields
+            .next()
+            .ok_or_else(|| format!("missing value for {key}"))?
+            .parse::<u64>()
+            .map_err(|error| format!("invalid {key}: {error}"))?;
+        if fields.next() != Some("kB") {
+            return Err(format!("invalid unit for {key}"));
+        }
+        Ok(Some(value))
+    }
     Ok(MemoryTotals {
         rss_kib: read(input, "Rss:")?,
         pss_kib: read(input, "Pss:")?,
@@ -138,6 +163,7 @@ pub fn parse_smaps_rollup(input: &str) -> Result<MemoryTotals, String> {
         shared_dirty_kib: read(input, "Shared_Dirty:")?,
         private_clean_kib: read(input, "Private_Clean:")?,
         private_dirty_kib: read(input, "Private_Dirty:")?,
+        ksm_kib: read_optional(input, "KSM:")?,
     })
 }
 
