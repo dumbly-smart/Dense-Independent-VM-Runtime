@@ -87,6 +87,8 @@ fn parses_per_process_ksm_status_without_discarding_future_fields() {
     assert_eq!(status["future_counter"], 19);
     assert!(parse_ksm_stat("ksm_rmap_items 1\nksm_rmap_items 2\n").is_err());
     assert!(parse_ksm_stat("ksm_rmap_items\n").is_err());
+    assert!(parse_ksm_stat("ksm_merging_pages invalid\n").is_err());
+    assert!(parse_ksm_stat("ksm_mergeable maybe\n").is_err());
 }
 
 #[test]

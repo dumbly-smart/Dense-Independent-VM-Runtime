@@ -81,12 +81,31 @@ pub fn parse_ksm_stat(input: &str) -> Result<Value, String> {
         if parts.next().is_some() {
             return Err(format!("extra values for KSM status field {key}"));
         }
-        let value = match raw {
-            "yes" => Value::Bool(true),
-            "no" => Value::Bool(false),
-            _ => match raw.parse::<i64>() {
-                Ok(number) => json!(number),
-                Err(_) => Value::String(raw.to_string()),
+        let value = match key {
+            "ksm_rmap_items" | "ksm_zero_pages" | "ksm_merging_pages" => {
+                let number = raw
+                    .parse::<u64>()
+                    .map_err(|error| format!("invalid numeric KSM status field {key}: {error}"))?;
+                json!(number)
+            }
+            "ksm_process_profit" => {
+                let number = raw
+                    .parse::<i64>()
+                    .map_err(|error| format!("invalid numeric KSM status field {key}: {error}"))?;
+                json!(number)
+            }
+            "ksm_merge_any" | "ksm_mergeable" => match raw {
+                "yes" => Value::Bool(true),
+                "no" => Value::Bool(false),
+                _ => return Err(format!("invalid boolean KSM status field {key}")),
+            },
+            _ => match raw {
+                "yes" => Value::Bool(true),
+                "no" => Value::Bool(false),
+                _ => raw
+                    .parse::<i64>()
+                    .map(|number| json!(number))
+                    .unwrap_or_else(|_| Value::String(raw.to_string())),
             },
         };
         if fields.insert(key.to_string(), value).is_some() {
