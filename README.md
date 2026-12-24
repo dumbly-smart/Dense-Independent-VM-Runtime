@@ -26,6 +26,10 @@ available `qemu-system-x86_64`, `qemu-img`, `rustc`, `cargo`, `cpio`,
 `/dev/kvm` and `/boot/vmlinuz-linux`. The probe uses 256 MiB guest RAM,
 roughly 160 MiB of allocated template RAM file storage, and a 64 MiB virtual
 disk. KSM stays in its existing state; the reference run had it disabled.
+The synthetic probe embeds modules from the running host kernel. If
+`/boot/vmlinuz-linux` does not match their vermagic, specify the matching image
+with `--kernel PATH`; the selected image description and SHA-256 are written
+to `result.json`.
 
 ```sh
 cargo test
@@ -38,6 +42,8 @@ cargo run -- probe --out /tmp/densevm-my-run
 cargo run -- probe --out /tmp/densevm-my-8m-run --divergence-mib 8
 # Measure explicit QMP stop/resume of idle clones:
 cargo run -- probe --out /tmp/densevm-park-run --park-idle
+# Verify that a running sibling keeps responding and ticking while its peer is paused:
+cargo run -- probe --out /tmp/densevm-sibling-timer --skip-guest-oom --sibling-timer-isolation --kernel /path/to/matching-vmlinuz
 # Compare the same probe with KSM temporarily enabled; prior KSM settings are restored:
 cargo run -- probe --out /tmp/densevm-my-ksm-run --ksm
 # Run a paired COW-only vs KSM experiment with preflight and summary:

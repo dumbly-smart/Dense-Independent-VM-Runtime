@@ -1,0 +1,53 @@
+{
+  "attempt": 1,
+  "status": "failed_before_guest_ready",
+  "command": "target/debug/densevm probe --skip-guest-oom --sibling-timer-isolation --divergence-percent 0 --out /tmp/dvsi-20261224-001",
+  "exit_code": 1,
+  "error": "densevm probe failed: serial timeout waiting for READY",
+  "phase": "ordinary baseline VM boot, before clone restore and before timerfd trials",
+  "preflight": {
+    "mem_available_line": "MemAvailable:    7982112 kB",
+    "kvm_char_device": true,
+    "kvm_readable": true,
+    "qemu_version": "QEMU emulator version 11.1.4",
+    "host_kernel": "6.18.68-1-lts"
+  },
+  "kernel_module_mismatch_evidence": {
+    "booted_kernel_path": "/boot/vmlinuz-linux",
+    "booted_kernel_description": "Linux kernel x86 boot executable, bzImage, version 7.3.8-arch1-1 (linux@archlinux) #1 SMP PREEMPT_DYNAMIC Sun, 06 Dec 2026 12:15:27 +0000, RO-rootFS, Normal VGA, setup size 512*39, syssize 0x10a420, jump 0x26c 0x8cd88ec0fc8cd239 instruction, protocol 2.15, from protected-mode code at offset 0x2cc 0x1068e59 bytes ZST compressed, relocatable, handover offset 0x1097880, legacy 64-bit entry point, can be above 4G, 32-bit EFI handoff entry point, 64-bit EFI handoff entry point, EFI kexec boot support, xloadflags bit 5, max cmdline size 2047, init_size 0x4675000",
+    "embedded_module_vermagic": {
+      "failover": {
+        "vermagic": "6.18.68-1-lts SMP preempt mod_unload",
+        "path": "/lib/modules/6.18.68-1-lts/kernel/net/core/failover.ko.zst"
+      },
+      "net_failover": {
+        "vermagic": "6.18.68-1-lts SMP preempt mod_unload",
+        "path": "/lib/modules/6.18.68-1-lts/kernel/drivers/net/net_failover.ko.zst"
+      },
+      "virtio_net": {
+        "vermagic": "6.18.68-1-lts SMP preempt mod_unload",
+        "path": "/lib/modules/6.18.68-1-lts/kernel/drivers/net/virtio_net.ko.zst"
+      }
+    },
+    "matching_kernel_image": {
+      "path": "/boot/vmlinuz-linux-lts",
+      "description": "Linux kernel x86 boot executable, bzImage, version 6.18.68-1-lts (linux-lts@archlinux) #1 SMP PREEMPT_DYNAMIC Mon, 14 Dec 2026 15:11:14 +0000, RO-rootFS, Normal VGA, setup size 512*39, syssize 0xfc320, jump 0x26c 0x8cd88ec0fc8cd239 instruction, protocol 2.15, from protected-mode code at offset 0x2cc 0xf88bb8 bytes ZST compressed, relocatable, handover offset 0xfb70b0, legacy 64-bit entry point, can be above 4G, 32-bit EFI handoff entry point, 64-bit EFI handoff entry point, EFI kexec boot support, xloadflags bit 5, max cmdline size 2047, init_size 0x4468000",
+      "sha256": "e1d8a4077ebd6920733e9e92110addf5cd2f37f383fc38295bff94f311b426e2"
+    }
+  },
+  "artifacts": {
+    "temporary_workspace": "/tmp/dvsi-20261224-001",
+    "initramfs_sha256": "57855391ea26ee487cead2a6d4f4107955ee40c1112463e3706786d71cfa92a8",
+    "qemu_stderr_log": {
+      "path": "/home/xtrmn8/Dense-Independent-VM-Runtime/results/2026-12-24/sibling-timer-isolation/attempt-001/baseline-000.qemu.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "disk_images_retained_in_tmp_only": true
+  },
+  "cleanup": {
+    "owned_qemu_children_remaining": false,
+    "check": "pgrep -af qemu-system-x86_64 showed only the pgrep shell itself"
+  },
+  "reproducibility_note": "No timerfd observations or result.json were produced; this attempt is not a completed experiment."
+}

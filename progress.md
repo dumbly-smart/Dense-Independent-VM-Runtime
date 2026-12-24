@@ -108,7 +108,12 @@ the tested QEMU, kernel, guest, devices, and workload.
   [`divergence cgroup sample`](results/kvm-recovery-2026-10-30/cg100/).
 - **Timers while parked: partial.** QMP pause nearly eliminates host CPU use,
   but guest time and alarms differ. Parking is not semantically equivalent to
-  continuous execution.
+  continuous execution. A 2026-12-24 two-clone KVM probe paused each clone in
+  turn three times for about 1.2 seconds; the running sibling returned PONG
+  and accumulated 120–121 expirations per interval on a 10 ms guest timerfd.
+  This checks sibling progress only for the tested guest timer path; exact
+  interrupt timing and other clock/device behavior remain unverified. Evidence:
+  [`sibling timer isolation`](results/2026-12-24/sibling-timer-isolation/run-001.json).
 - **Distribution coverage: partial.** Alpine/BusyBox profiles were tested;
   other distributions' entropy, machine-id, DHCP, SSH, and service identity
   behavior remain unknown.

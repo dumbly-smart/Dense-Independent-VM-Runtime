@@ -1,0 +1,49 @@
+{
+  "status": "completed",
+  "command": "target/debug/densevm probe --skip-guest-oom --sibling-timer-isolation --kernel /boot/vmlinuz-linux-lts --divergence-percent 0 --out /tmp/dvsi-lts-20261224-001",
+  "result_path": "run-001.json",
+  "result_sha256": "df9fdd1706d870903e338f55f8a45323893acc09cb47b4c57b82b2015ddd2db7",
+  "result_verified": true,
+  "qemu_version": "QEMU emulator version 11.1.4",
+  "host_kernel_release": "6.18.68-1-lts",
+  "guest_kernel": {
+    "image_description": "Linux kernel x86 boot executable, bzImage, version 6.18.68-1-lts (linux-lts@archlinux) #1 SMP PREEMPT_DYNAMIC Mon, 14 Dec 2026 15:11:14 +0000, RO-rootFS, Normal VGA, setup size 512*39, syssize 0xfc320, jump 0x26c 0x8cd88ec0fc8cd239 instruction, protocol 2.15, from protected-mode code at offset 0x2cc 0xf88bb8 bytes ZST compressed, relocatable, handover offset 0xfb70b0, legacy 64-bit entry point, can be above 4G, 32-bit EFI handoff entry point, 64-bit EFI handoff entry point, EFI kexec boot support, xloadflags bit 5, max cmdline size 2047, init_size 0x4468000",
+    "override_requested": true,
+    "path": "/boot/vmlinuz-linux-lts",
+    "sha256": "e1d8a4077ebd6920733e9e92110addf5cd2f37f383fc38295bff94f311b426e2"
+  },
+  "host_kernel_module_vermagic": {
+    "failover": {
+      "vermagic": "6.18.68-1-lts SMP preempt mod_unload",
+      "path": "/lib/modules/6.18.68-1-lts/kernel/net/core/failover.ko.zst"
+    },
+    "net_failover": {
+      "vermagic": "6.18.68-1-lts SMP preempt mod_unload",
+      "path": "/lib/modules/6.18.68-1-lts/kernel/drivers/net/net_failover.ko.zst"
+    },
+    "virtio_net": {
+      "vermagic": "6.18.68-1-lts SMP preempt mod_unload",
+      "path": "/lib/modules/6.18.68-1-lts/kernel/drivers/net/virtio_net.ko.zst"
+    }
+  },
+  "guest_ram_mib": 256,
+  "clone_count": 2,
+  "timerfd_interval_ms": 10,
+  "pause_trials": 6,
+  "pause_ms_requested": 1200,
+  "ksm_host_run_before_and_after": "0",
+  "ksm_host_run_observed_after": "0",
+  "host_ksm_writes": "none; --ksm was not supplied",
+  "owned_qemu_processes_remaining": false,
+  "limitations": "Timerfd expiration count and ping response were observed while one QEMU had QMP status paused. This does not establish exact interrupt delivery time or broader clock semantics.",
+  "prior_failed_attempt": "attempt-001/failure.json",
+  "cleanup_check": {
+    "process_command": "ps -eo pid=,comm=,args= | awk '$2 ~ /^qemu-system/ {print}'",
+    "process_output_after_probe": "",
+    "processes_remaining": false,
+    "stale_socket_probe": "baseline-000.qmp.sock: ConnectionRefusedError [Errno 111]; baseline-001.qmp.sock: ConnectionRefusedError [Errno 111]; clone-001.qmp.sock: ConnectionRefusedError [Errno 111]",
+    "stale_socket_files_removed_after_confirming_no_listener": true,
+    "qmp_socket_files_remaining": "",
+    "qmp_status_before_exit": "all six trial records report paused_clone_qmp_status_after_resume=running and sibling_qmp_status_during_sample=running"
+  }
+}
