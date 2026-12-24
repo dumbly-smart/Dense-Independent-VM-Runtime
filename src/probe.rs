@@ -227,7 +227,11 @@ struct GuestArtifacts {
     merge: bool,
 }
 
-fn prepare_guest(out: &Path, guest_dir: Option<&Path>) -> Result<GuestArtifacts, String> {
+fn prepare_guest(
+    out: &Path,
+    guest_dir: Option<&Path>,
+    kernel_override: Option<&Path>,
+) -> Result<GuestArtifacts, String> {
     if let Some(directory) = guest_dir {
         let directory = directory
             .canonicalize()
@@ -257,8 +261,15 @@ fn prepare_guest(out: &Path, guest_dir: Option<&Path>) -> Result<GuestArtifacts,
             merge: false,
         })
     } else {
+        let kernel = kernel_override.unwrap_or_else(|| Path::new("/boot/vmlinuz-linux"));
+        if !kernel.is_file() {
+            return Err(format!(
+                "guest kernel image does not exist: {}",
+                kernel.display()
+            ));
+        }
         Ok(GuestArtifacts {
-            kernel: PathBuf::from("/boot/vmlinuz-linux"),
+            kernel: kernel.to_path_buf(),
             initramfs: build_initramfs(out)?,
             disk: None,
             metadata: json!({"kind":"synthetic-initramfs"}),
@@ -320,6 +331,18 @@ fn login_prompt(stream: &mut UnixStream) -> Result<bool, String> {
 #[cfg(test)]
 mod login_tests {
     use super::*;
+
+    #[test]
+    fn rejects_missing_synthetic_kernel_override_before_boot() {
+        let error = prepare_guest(
+            Path::new("/tmp/densevm-kernel-override-test"),
+            None,
+            Some(Path::new("/tmp/densevm-missing-kernel-image")),
+        )
+        .err()
+        .unwrap();
+        assert!(error.contains("guest kernel image does not exist"));
+    }
     use std::os::unix::net::UnixListener;
     use std::time::SystemTime;
 
@@ -1615,6 +1638,148 @@ fn resume_and_verify(qmp: &mut Qmp) -> Result<bool, String> {
     Ok(true)
 }
 
+fn qmp_status(qmp: &mut Qmp) -> Result<String, String> {
+    qmp.execute("query-status", None)?["status"]
+        .as_str()
+        .map(str::to_owned)
+        .ok_or_else(|| "QMP query-status omitted guest status".into())
+}
+
+fn ensure_qmp_running(qmp: &mut Qmp) -> Result<(), String> {
+    match qmp_status(qmp)?.as_str() {
+        "running" => Ok(()),
+        "paused" => {
+            resume_and_verify(qmp)?;
+            Ok(())
+        }
+        status => Err(format!(
+            "cannot restore QEMU from unexpected status {status}"
+        )),
+    }
+}
+
+fn run_sibling_timer_isolation(
+    aq: &mut Qmp,
+    bq: &mut Qmp,
+    aserial: &mut Serial,
+    bserial: &mut Serial,
+) -> Result<(bool, Value), String> {
+    const TRIALS_PER_DIRECTION: usize = 3;
+    const PAUSE_MS: u64 = 1_200;
+    aserial.command("timer-start", "TIMER-STARTED ")?;
+    bserial.command("timer-start", "TIMER-STARTED ")?;
+
+    let mut trials = Vec::with_capacity(TRIALS_PER_DIRECTION * 2);
+    let mut all_verified = true;
+    for trial_index in 1..=TRIALS_PER_DIRECTION {
+        for pause_a in [true, false] {
+            let result = if pause_a {
+                run_one_sibling_timer_trial("a", aq, "b", bq, bserial, trial_index, PAUSE_MS)
+            } else {
+                run_one_sibling_timer_trial("b", bq, "a", aq, aserial, trial_index, PAUSE_MS)
+            };
+            let mut detail = match result {
+                Ok(detail) => detail,
+                Err(error) => {
+                    all_verified = false;
+                    json!({
+                        "trial": trial_index,
+                        "paused_clone": if pause_a {"a"} else {"b"},
+                        "sibling_clone": if pause_a {"b"} else {"a"},
+                        "requested_pause_ms": PAUSE_MS,
+                        "error": error,
+                        "verified": false
+                    })
+                }
+            };
+            let verified = detail["verified"].as_bool().unwrap_or(false);
+            all_verified &= verified;
+            trials.push(std::mem::take(&mut detail));
+        }
+    }
+    // A final pair check prevents a failed trial from leaving either owned VM paused.
+    ensure_qmp_running(aq)?;
+    ensure_qmp_running(bq)?;
+    Ok((
+        all_verified,
+        json!({
+            "requested": true,
+            "timerfd_interval_ms": 10,
+            "trials_per_direction": TRIALS_PER_DIRECTION,
+            "trials": trials,
+            "verified": all_verified,
+            "interpretation": "timerfd expiration counts and ping responsiveness were sampled while the sibling QMP status was paused; this does not claim exact interrupt delivery timing"
+        }),
+    ))
+}
+
+fn run_one_sibling_timer_trial(
+    paused_name: &str,
+    paused_qmp: &mut Qmp,
+    sibling_name: &str,
+    sibling_qmp: &mut Qmp,
+    sibling_serial: &mut Serial,
+    trial_index: usize,
+    pause_ms: u64,
+) -> Result<Value, String> {
+    let before_response = sibling_serial.command("timer-read", "TIMER-EXPIRATIONS ")?;
+    let before = parse_guest_timer_expirations(&before_response)?;
+    let result = (|| -> Result<Value, String> {
+        stop_and_verify(paused_qmp)?;
+        let paused_status = qmp_status(paused_qmp)?;
+        let sibling_status = qmp_status(sibling_qmp)?;
+        if paused_status != "paused" || sibling_status != "running" {
+            return Err(format!(
+                "unexpected statuses during pause: target={paused_status}, sibling={sibling_status}"
+            ));
+        }
+        let started = Instant::now();
+        thread::sleep(Duration::from_millis(pause_ms));
+        let timer_response = sibling_serial.command("timer-read", "TIMER-EXPIRATIONS ")?;
+        let after = parse_guest_timer_expirations(&timer_response)?;
+        let ping = sibling_serial.command("ping", "PONG")?;
+        let interval_ns = started.elapsed().as_nanos();
+        let paused_status_after_sample = qmp_status(paused_qmp)?;
+        let sibling_status_after_sample = qmp_status(sibling_qmp)?;
+        let delta = after
+            .checked_sub(before)
+            .ok_or_else(|| format!("sibling timerfd count decreased from {before} to {after}"))?;
+        let interval_ok = (1_000_000_000..=2_000_000_000).contains(&interval_ns);
+        let verified = interval_ok
+            && delta > 0
+            && ping.trim() == "PONG"
+            && paused_status_after_sample == "paused"
+            && sibling_status_after_sample == "running";
+        Ok(json!({
+            "trial": trial_index,
+            "paused_clone": paused_name,
+            "sibling_clone": sibling_name,
+            "requested_pause_ms": pause_ms,
+            "host_monotonic_interval_ns": interval_ns,
+            "sibling_timerfd_expirations_before": before,
+            "sibling_timerfd_expirations_after": after,
+            "sibling_timerfd_expirations_delta": delta,
+            "sibling_ping_response": ping.trim(),
+            "paused_clone_qmp_status_during_sample": paused_status_after_sample,
+            "sibling_qmp_status_during_sample": sibling_status_after_sample,
+            "paused_clone_qmp_status_after_resume": "pending",
+            "verified": verified
+        }))
+    })();
+    // Recover even if a command fails after QMP accepted `stop`.
+    let recovery = ensure_qmp_running(paused_qmp);
+    if let Err(recovery_error) = recovery {
+        return Err(format!(
+            "failed to restore paused clone {paused_name} after timer trial: {recovery_error}"
+        ));
+    }
+    let mut detail = result?;
+    let resumed_status = qmp_status(paused_qmp)?;
+    detail["paused_clone_qmp_status_after_resume"] = json!(resumed_status);
+    detail["verified"] = json!(detail["verified"] == true && resumed_status == "running");
+    Ok(detail)
+}
+
 fn freeze_translation_traces(vms: &[Vm], logs: &[Option<PathBuf>]) -> Result<Vec<u64>, String> {
     if vms.len() != logs.len() {
         return Err("translation trace boundary must include one log per VM".into());
@@ -2356,8 +2521,10 @@ pub fn run_experiment(
             ksm,
             divergence_pages,
             park_idle,
+            sibling_timer_isolation: false,
             divergence_all,
             guest_dir: None,
+            kernel: None,
             range: false,
             skip_guest_oom: false,
             vcpu_register_state: false,
@@ -2378,8 +2545,10 @@ pub struct ProbeOptions<'a> {
     pub ksm: bool,
     pub divergence_pages: u32,
     pub park_idle: bool,
+    pub sibling_timer_isolation: bool,
     pub divergence_all: bool,
     pub guest_dir: Option<&'a Path>,
+    pub kernel: Option<&'a Path>,
     pub range: bool,
     pub skip_guest_oom: bool,
     pub vcpu_register_state: bool,
@@ -2418,6 +2587,12 @@ pub fn run_options(out: &Path, options: ProbeOptions<'_>) -> Result<(), String> 
     if options.lapic_tpr_state && !options.vcpu_register_state {
         return Err("LAPIC TPR sampling requires vCPU register sampling".into());
     }
+    if options.sibling_timer_isolation && count != 2 {
+        return Err("--sibling-timer-isolation requires exactly 2 clones".into());
+    }
+    if options.guest_dir.is_some() && options.kernel.is_some() {
+        return Err("--kernel applies only to the synthetic guest; omit it with --guest".into());
+    }
     let socket_dir = prospective_output_dir(out)?;
     validate_output_socket_paths(&socket_dir, count, options.guest_dir.is_some())?;
     let mut ksm_guard = if ksm {
@@ -2439,8 +2614,10 @@ fn run_two_clone(out: &Path, options: ProbeOptions<'_>) -> Result<(), String> {
         ksm,
         divergence_pages,
         park_idle,
+        sibling_timer_isolation,
         divergence_all,
         guest_dir,
+        kernel,
         range,
         skip_guest_oom,
         vcpu_register_state: capture_vcpu_register_state,
@@ -2495,7 +2672,13 @@ fn run_two_clone(out: &Path, options: ProbeOptions<'_>) -> Result<(), String> {
         .create(out)
         .map_err(|e| format!("create new output directory: {e}"))?;
     let out = out.canonicalize().map_err(|e| e.to_string())?;
-    let mut guest = prepare_guest(&out, guest_dir)?;
+    let mut guest = prepare_guest(&out, guest_dir, kernel)?;
+    let kernel_provenance = json!({
+        "path": guest.kernel,
+        "image_description": output(Command::new("file").args(["--brief"]).arg(&guest.kernel))?.trim(),
+        "sha256": sha256(&guest.kernel)?,
+        "override_requested": kernel.is_some()
+    });
     guest.merge = ksm;
     let identity_validation = guest.metadata["identity_validation"] == true;
     if identity_validation && range {
@@ -3487,6 +3670,12 @@ fn run_two_clone(out: &Path, options: ProbeOptions<'_>) -> Result<(), String> {
             "guest_clock_scope":"wall time, /proc/uptime, /proc/interrupts LOC counters, and /sys/class/rtc/rtc0/since_epoch sampled around QMP pause; timerfd expiration counters sampled before pause and after resume; post-resume reads include execution after resume and do not isolate events during pause"
         });
     }
+    let (sibling_timer_isolation_verified, sibling_timer_isolation_details) =
+        if sibling_timer_isolation {
+            run_sibling_timer_isolation(&mut aq, &mut bq, &mut aserial, &mut bserial)?
+        } else {
+            (true, json!({"requested": false}))
+        };
     // `-no-reboot` turns a guest reboot into QEMU shutdown. The guest may reset
     // its UART before the acknowledgement drains, so observe the process/QMP
     // state instead of waiting for a serial reply that can be lost on reset.
@@ -3661,6 +3850,9 @@ fn run_two_clone(out: &Path, options: ProbeOptions<'_>) -> Result<(), String> {
         "rtc_alarm":rtc_alarm,
         "rtc_alarm_verified":rtc_alarm_verified
     });
+    result["sibling_timer_isolation_verified"] = json!(sibling_timer_isolation_verified);
+    result["sibling_timer_isolation"] = sibling_timer_isolation_details;
+    result["kernel_provenance"] = kernel_provenance;
     result["nmi_isolation"] = nmi_isolation;
     result["nmi_isolation_verified"] = json!(nmi_isolation_verified);
     result["maskable_interrupt_isolation"] = maskable_interrupt_isolation;
@@ -3753,6 +3945,7 @@ fn run_two_clone(out: &Path, options: ProbeOptions<'_>) -> Result<(), String> {
         && b_survives_guest_reboot
         && b_survives_a_kill
         && parking_verified
+        && sibling_timer_isolation_verified
         && divergence_all_verified
         && process_isolation != Some(false)
         && guest_oom_check_passed
@@ -3954,7 +4147,7 @@ pub fn run_baseline(
     }
     fs::create_dir(out).map_err(|e| format!("create new output directory: {e}"))?;
     let out = out.canonicalize().map_err(|e| e.to_string())?;
-    let guest = prepare_guest(&out, None)?;
+    let guest = prepare_guest(&out, None, None)?;
     let base = out.join("base.qcow2");
     checked(
         Command::new("qemu-img")

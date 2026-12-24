@@ -121,6 +121,62 @@ fn parked_clones_report_guest_timerfd_samples() {
 }
 
 #[test]
+#[ignore = "requires local KVM and QEMU; runs six bounded sibling timerfd pause trials"]
+fn running_sibling_timerfd_continues_when_other_vm_is_paused() {
+    let stamp = SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let out = std::env::temp_dir().join(format!(
+        "densevm-sibling-timer-{}-{stamp}",
+        std::process::id()
+    ));
+    let status = Command::new(env!("CARGO_BIN_EXE_densevm"))
+        .args([
+            "probe",
+            "--skip-guest-oom",
+            "--sibling-timer-isolation",
+            "--divergence-percent",
+            "0",
+            "--out",
+            out.to_str().unwrap(),
+        ])
+        .status()
+        .unwrap();
+    assert!(
+        status.success(),
+        "probe failed; artifacts at {}",
+        out.display()
+    );
+    let result: Value =
+        serde_json::from_slice(&std::fs::read(out.join("result.json")).unwrap()).unwrap();
+    assert_eq!(result["sibling_timer_isolation_verified"], true);
+    let trials = result["sibling_timer_isolation"]["trials"]
+        .as_array()
+        .unwrap();
+    assert_eq!(trials.len(), 6);
+    for (clone, expected) in [("a", 3), ("b", 3)] {
+        assert_eq!(
+            trials
+                .iter()
+                .filter(|trial| trial["paused_clone"] == clone)
+                .count(),
+            expected
+        );
+    }
+    for trial in trials {
+        assert_eq!(trial["verified"], true);
+        assert!(trial["sibling_timerfd_expirations_delta"].as_u64().unwrap() > 0);
+        assert_eq!(trial["sibling_ping_response"], "PONG");
+        assert_eq!(trial["paused_clone_qmp_status_during_sample"], "paused");
+        assert_eq!(trial["sibling_qmp_status_during_sample"], "running");
+        assert_eq!(trial["paused_clone_qmp_status_after_resume"], "running");
+        let interval = trial["host_monotonic_interval_ns"].as_u64().unwrap();
+        assert!((1_000_000_000..=2_000_000_000).contains(&interval));
+    }
+}
+
+#[test]
 #[ignore = "requires local KVM and QEMU; captures guest general-purpose registers with QMP"]
 fn clones_report_independent_vcpu_register_snapshots() {
     let stamp = SystemTime::now()

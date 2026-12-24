@@ -36,8 +36,10 @@ pub enum Command {
         ksm: bool,
         divergence_pages: u32,
         park_idle: bool,
+        sibling_timer_isolation: bool,
         divergence_all: bool,
         guest_dir: Option<PathBuf>,
+        kernel: Option<PathBuf>,
         range: bool,
         skip_guest_oom: bool,
         vcpu_register_state: bool,
@@ -179,8 +181,10 @@ where
     let mut vcpus = 1;
     let mut ksm = false;
     let mut park_idle = false;
+    let mut sibling_timer_isolation = false;
     let mut divergence_all = false;
     let mut guest_dir = None;
+    let mut kernel = None;
     let mut range = false;
     let mut skip_guest_oom = false;
     let mut vcpu_register_state = false;
@@ -212,8 +216,10 @@ where
             }
             "--ksm" => ksm = true,
             "--park-idle" => park_idle = true,
+            "--sibling-timer-isolation" => sibling_timer_isolation = true,
             "--divergence-all" => divergence_all = true,
             "--guest" => guest_dir = Some(PathBuf::from(value(args, "--guest")?)),
+            "--kernel" => kernel = Some(PathBuf::from(value(args, "--kernel")?)),
             "--range" => range = true,
             "--skip-guest-oom" => skip_guest_oom = true,
             "--vcpu-register-state" => vcpu_register_state = true,
@@ -266,8 +272,10 @@ where
         ksm,
         divergence_pages,
         park_idle,
+        sibling_timer_isolation,
         divergence_all,
         guest_dir,
+        kernel,
         range,
         skip_guest_oom,
         vcpu_register_state,

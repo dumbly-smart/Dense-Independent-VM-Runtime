@@ -16,8 +16,10 @@ fn parses_probe_with_count_and_output() {
             ksm: false,
             divergence_pages: 8192,
             park_idle: false,
+            sibling_timer_isolation: false,
             divergence_all: false,
             guest_dir: None,
+            kernel: None,
             range: false,
             skip_guest_oom: false,
             vcpu_register_state: false,
@@ -46,8 +48,10 @@ fn parses_probe_with_count_and_output() {
             ksm: false,
             divergence_pages: 2048,
             park_idle: false,
+            sibling_timer_isolation: false,
             divergence_all: false,
             guest_dir: None,
+            kernel: None,
             range: false,
             skip_guest_oom: false,
             vcpu_register_state: false,
@@ -59,6 +63,41 @@ fn parses_probe_with_count_and_output() {
             rtc_clock: None
         }
     );
+}
+
+#[test]
+fn parses_opt_in_sibling_timer_isolation() {
+    assert!(matches!(
+        parse_args([
+            "densevm",
+            "probe",
+            "--out",
+            "/tmp/run",
+            "--sibling-timer-isolation"
+        ]),
+        Ok(Command::Probe {
+            sibling_timer_isolation: true,
+            ..
+        })
+    ));
+}
+
+#[test]
+fn parses_synthetic_guest_kernel_override() {
+    assert!(matches!(
+        parse_args([
+            "densevm",
+            "probe",
+            "--out",
+            "/tmp/run",
+            "--kernel",
+            "/boot/vmlinuz-linux-lts"
+        ]),
+        Ok(Command::Probe {
+            kernel: Some(path),
+            ..
+        }) if path == PathBuf::from("/boot/vmlinuz-linux-lts")
+    ));
 }
 
 #[test]
