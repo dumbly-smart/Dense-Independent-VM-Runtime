@@ -169,6 +169,8 @@ def _run_summary(data: dict[str, Any], source: Path, ksm_requested: bool) -> dic
         "baseline_process_ksm_profit_bytes": _sum_baseline_ksm_stat(data, "ksm_process_profit"),
         "baseline_process_ksm_mergeable_vms": _count_baseline_ksm_flag(data, "ksm_mergeable"),
         "baseline_process_ksm_merge_any_vms": _count_baseline_ksm_flag(data, "ksm_merge_any"),
+        "baseline_process_ksm_mergeable_vms": _count_baseline_ksm_flag(data, "ksm_mergeable"),
+        "baseline_process_ksm_merge_any_vms": _count_baseline_ksm_flag(data, "ksm_merge_any"),
     }
 
 

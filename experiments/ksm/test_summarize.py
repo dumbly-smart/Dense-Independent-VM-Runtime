@@ -162,6 +162,7 @@ class KsmSummaryTests(unittest.TestCase):
         self.assertEqual(summary["control"]["baseline_process_pss_kib"], 300)
         self.assertEqual(summary["control"]["baseline_process_ksm_kib"], 10)
         self.assertEqual(summary["control"]["baseline_process_ksm_merging_pages"], 3)
+        self.assertEqual(summary["control"]["baseline_process_ksm_mergeable_vms"], 0)
         self.assertEqual(summary["control"]["ram_mapping_pss_kib"], {"before": 100, "after": 160})
         self.assertEqual(summary["control"]["clone_ksm_kib"], {"before": 10, "after": 18})
         self.assertEqual(summary["control"]["ram_mapping_ksm_kib"], {"before": 5, "after": 12})
