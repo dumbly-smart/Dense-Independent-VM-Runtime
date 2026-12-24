@@ -62,6 +62,23 @@ class RepeatSummaryTests(unittest.TestCase):
         self.assertIsNone(summary["with_ksm_process_ksm_rmap_items_after"]["median"])
         self.assertIsNone(summary["with_ksm_process_ksm_mergeable_clones_after"]["median"])
 
+    def test_older_comparisons_without_process_ksm_fields_remain_unknown(self):
+        comparison = {
+            "control": {
+                "clone_pss_kib": {"before": 100, "after": 110},
+                "ram_mapping_pss_kib": {"before": 50, "after": 60},
+            },
+            "with_ksm": {
+                "clone_pss_kib": {"before": 100, "after": 105},
+                "ram_mapping_pss_kib": {"before": 50, "after": 55},
+                "ksm_counter_deltas": {"pages_shared": 0, "pages_sharing": 0},
+                "ksmd_cpu_ticks_delta": 0,
+            },
+        }
+        summary = repeat.summarize_trials([{"comparison": comparison}])
+        self.assertIsNone(summary["control_process_ksm_rmap_items_after"]["median"])
+        self.assertEqual(summary["control_process_ksm_rmap_items_after"]["known_count"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()

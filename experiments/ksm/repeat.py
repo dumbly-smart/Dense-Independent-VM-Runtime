@@ -23,24 +23,29 @@ def number(value: Any) -> float | None:
     return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else None
 
 
+def metric_after(comparison: dict[str, Any], arm: str, field: str) -> Any:
+    values = comparison.get(arm, {}).get(field)
+    return values.get("after") if isinstance(values, dict) else None
+
+
 def summarize_trials(trials: list[dict[str, Any]]) -> dict[str, Any]:
     fields = {
         "control_pss_delta_kib": lambda c: c["control"]["clone_pss_kib"]["after"] - c["control"]["clone_pss_kib"]["before"],
         "ksm_pss_delta_kib": lambda c: c["with_ksm"]["clone_pss_kib"]["after"] - c["with_ksm"]["clone_pss_kib"]["before"],
         "paired_after_pss_reduction_kib": lambda c: c["control"]["clone_pss_kib"]["after"] - c["with_ksm"]["clone_pss_kib"]["after"],
         "paired_after_ram_mapping_pss_reduction_kib": lambda c: c["control"]["ram_mapping_pss_kib"]["after"] - c["with_ksm"]["ram_mapping_pss_kib"]["after"],
-        "control_process_ksm_kib_after": lambda c: c["control"]["clone_ksm_kib"]["after"],
-        "with_ksm_process_ksm_kib_after": lambda c: c["with_ksm"]["clone_ksm_kib"]["after"],
-        "control_ram_mapping_ksm_kib_after": lambda c: c["control"]["ram_mapping_ksm_kib"]["after"],
-        "with_ksm_ram_mapping_ksm_kib_after": lambda c: c["with_ksm"]["ram_mapping_ksm_kib"]["after"],
-        "control_process_ksm_merging_pages_after": lambda c: c["control"]["process_ksm_merging_pages"]["after"],
-        "with_ksm_process_ksm_merging_pages_after": lambda c: c["with_ksm"]["process_ksm_merging_pages"]["after"],
-        "control_process_ksm_rmap_items_after": lambda c: c["control"]["process_ksm_rmap_items"]["after"],
-        "with_ksm_process_ksm_rmap_items_after": lambda c: c["with_ksm"]["process_ksm_rmap_items"]["after"],
-        "control_process_ksm_profit_bytes_after": lambda c: c["control"]["process_ksm_profit_bytes"]["after"],
-        "with_ksm_process_ksm_profit_bytes_after": lambda c: c["with_ksm"]["process_ksm_profit_bytes"]["after"],
-        "control_process_ksm_mergeable_clones_after": lambda c: c["control"]["process_ksm_mergeable_clones"]["after"],
-        "with_ksm_process_ksm_mergeable_clones_after": lambda c: c["with_ksm"]["process_ksm_mergeable_clones"]["after"],
+        "control_process_ksm_kib_after": lambda c: metric_after(c, "control", "clone_ksm_kib"),
+        "with_ksm_process_ksm_kib_after": lambda c: metric_after(c, "with_ksm", "clone_ksm_kib"),
+        "control_ram_mapping_ksm_kib_after": lambda c: metric_after(c, "control", "ram_mapping_ksm_kib"),
+        "with_ksm_ram_mapping_ksm_kib_after": lambda c: metric_after(c, "with_ksm", "ram_mapping_ksm_kib"),
+        "control_process_ksm_merging_pages_after": lambda c: metric_after(c, "control", "process_ksm_merging_pages"),
+        "with_ksm_process_ksm_merging_pages_after": lambda c: metric_after(c, "with_ksm", "process_ksm_merging_pages"),
+        "control_process_ksm_rmap_items_after": lambda c: metric_after(c, "control", "process_ksm_rmap_items"),
+        "with_ksm_process_ksm_rmap_items_after": lambda c: metric_after(c, "with_ksm", "process_ksm_rmap_items"),
+        "control_process_ksm_profit_bytes_after": lambda c: metric_after(c, "control", "process_ksm_profit_bytes"),
+        "with_ksm_process_ksm_profit_bytes_after": lambda c: metric_after(c, "with_ksm", "process_ksm_profit_bytes"),
+        "control_process_ksm_mergeable_clones_after": lambda c: metric_after(c, "control", "process_ksm_mergeable_clones"),
+        "with_ksm_process_ksm_mergeable_clones_after": lambda c: metric_after(c, "with_ksm", "process_ksm_mergeable_clones"),
         "ksm_pages_shared_delta": lambda c: c["with_ksm"]["ksm_counter_deltas"]["pages_shared"],
         "ksm_pages_sharing_delta": lambda c: c["with_ksm"]["ksm_counter_deltas"]["pages_sharing"],
         "ksmd_cpu_ticks_delta": lambda c: c["with_ksm"]["ksmd_cpu_ticks_delta"],
