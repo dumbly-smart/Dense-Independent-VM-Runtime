@@ -87,14 +87,13 @@ the tested QEMU, kernel, guest, devices, and workload.
   process profit, plus counts of mergeable processes and `merge_any` processes.
   Conventional baseline VM processes are sampled too, with a `baseline_ksm`
   aggregate in `densevm stats`. The
-  2026-12-24 CLI smoke reported 0 merging pages and a zero
-  process-profit estimate for its private mapping; this confirms parsing only
-  and did not observe any KSM merges. Existing host KSM experiment files
-  predate these per-process fields. A current-build two-clone KVM probe then
-  confirmed baseline and clone QEMU processes exposed the new status fields;
-  with host KSM disabled, all reported zero merged pages before and after
-  divergence. This is collection coverage, not a positive merge result. Evidence:
-  [`QEMU KSM-stat smoke`](results/2026-12-24/ksm-qemu-probe-smoke.json).
+  initial 2026-12-24 CLI smoke and KSM-disabled two-clone probe reported zero
+  merged pages, validating collection only. The later five-pair native-host
+  repeat with host KSM enabled observed merged pages in both clone QEMU
+  processes in all five KSM arms; median clone RAM-mapping KSM was 2,412 KiB.
+  That positive process-level evidence does not establish net whole-host
+  savings. See the [`QEMU KSM-stat smoke`](results/2026-12-24/ksm-qemu-probe-smoke.json)
+  and [post-instrumentation repeat](results/2026-12-24/native-ksm/post-instrumentation-5/README.md).
 - **CPU/device semantics: partial.** Previous KVM samples captured vCPU0 GPR/GS
   and selected LAPIC TPR state. The probe now parses all `info registers -a`
   GPR blocks separately by vCPU, and a two-clone KVM restore succeeded on
