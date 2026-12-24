@@ -62,6 +62,13 @@ result labels this limit in its `page_estimates.accounting` field. For a
 clone-to-clone comparison, sample each live QEMU process against the same RAM
 file and compare its shared/private categories at the same workload point.
 
+The updated CLI was smoke-tested against a live child process with an 8 MiB
+private file mapping and one dirtied byte. The report included the kernel's
+`ksm_kib: 0` and `ksm_pages_estimate: 0` fields alongside the private-dirty
+page estimate. This verifies that the CLI carries the real `smaps` KSM field
+through to JSON; it does not show that KSM merged any pages. See the saved
+[CLI output](../results/2026-12-24/ksm-smaps-cli-smoke.json).
+
 ## Command smoke evidence
 
 The real CLI was exercised against two processes mapping the same 8 MiB file

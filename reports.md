@@ -172,6 +172,12 @@ measured 1,920 shared and 128 private-dirty pages after one process changed
 [method and caveats](docs/memory-map.md) explain why this is an aggregate
 classification rather than a guest-physical page map.
 
+After adding the optional per-process KSM field, the CLI was exercised against
+a live process with an 8 MiB MAP_PRIVATE file mapping and one dirty byte. It
+reported the matching mapping's KSM field as zero and preserved the private
+page estimate. This is parser/CLI coverage only; no KSM page merge was
+observed. [Saved JSON](results/2026-12-24/ksm-smaps-cli-smoke.json).
+
 The same page estimates are now attached to main probe RAM-mapping snapshots.
 In a 100%-of-test-region two-clone KVM divergence run, the writer gained an
 estimated 8,208 private-dirty pages and the untouched sibling gained 52.
