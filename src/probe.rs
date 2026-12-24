@@ -172,6 +172,182 @@ fn sha256(path: &Path) -> Result<String, String> {
         .ok_or_else(|| "empty sha256sum output".to_string())
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct KernelImageInfo {
+    release: String,
+    version_string: String,
+    protocol_version: u16,
+}
+
+fn parse_x86_bzimage(bytes: &[u8]) -> Result<KernelImageInfo, String> {
+    const SETUP_SECTS_OFFSET: usize = 0x1f1;
+    const HEADER_OFFSET: usize = 0x202;
+    const PROTOCOL_OFFSET: usize = 0x206;
+    const KERNEL_VERSION_POINTER_OFFSET: usize = 0x20e;
+    const HEADER_BASE: usize = 0x200;
+    if bytes.len() < KERNEL_VERSION_POINTER_OFFSET + 2 {
+        return Err("truncated x86 boot-protocol header".into());
+    }
+    if bytes[HEADER_OFFSET..HEADER_OFFSET + 4] != *b"HdrS" {
+        return Err("missing x86 boot-protocol HdrS magic".into());
+    }
+    let protocol_version = u16::from_le_bytes([bytes[PROTOCOL_OFFSET], bytes[PROTOCOL_OFFSET + 1]]);
+    if protocol_version < 0x0200 {
+        return Err(format!(
+            "unsupported x86 boot protocol version 0x{protocol_version:04x}"
+        ));
+    }
+    let setup_sects = if bytes[SETUP_SECTS_OFFSET] == 0 {
+        4usize
+    } else {
+        usize::from(bytes[SETUP_SECTS_OFFSET])
+    };
+    let setup_bytes = setup_sects
+        .checked_mul(512)
+        .ok_or("x86 setup-area size overflow")?;
+    let setup_end = HEADER_BASE
+        .checked_add(setup_bytes)
+        .ok_or("x86 setup-area end overflow")?;
+    if bytes.len() < setup_end {
+        return Err(format!(
+            "truncated x86 setup area: need {setup_end} bytes, found {}",
+            bytes.len()
+        ));
+    }
+    let relative_pointer = usize::from(u16::from_le_bytes([
+        bytes[KERNEL_VERSION_POINTER_OFFSET],
+        bytes[KERNEL_VERSION_POINTER_OFFSET + 1],
+    ]));
+    if relative_pointer == 0 {
+        return Err("x86 boot-protocol kernel_version pointer is zero".into());
+    }
+    if relative_pointer < KERNEL_VERSION_POINTER_OFFSET - HEADER_BASE + 2 {
+        return Err(format!(
+            "x86 kernel_version pointer 0x{relative_pointer:x} overlaps the boot-protocol header"
+        ));
+    }
+    if relative_pointer >= setup_bytes {
+        return Err(format!(
+            "x86 kernel_version pointer 0x{relative_pointer:x} is outside the {setup_bytes}-byte setup area"
+        ));
+    }
+    let version_start = HEADER_BASE
+        .checked_add(relative_pointer)
+        .ok_or("x86 kernel_version pointer overflow")?;
+    let tail = &bytes[version_start..setup_end];
+    let terminator = tail
+        .iter()
+        .position(|byte| *byte == 0)
+        .ok_or("x86 kernel version string is not NUL-terminated inside the setup area")?;
+    let version_string = std::str::from_utf8(&tail[..terminator])
+        .map_err(|_| "x86 kernel version string is not valid UTF-8")?
+        .trim()
+        .to_owned();
+    let release = version_string
+        .split_whitespace()
+        .next()
+        .filter(|part| !part.is_empty())
+        .ok_or("x86 kernel version string is empty")?
+        .to_owned();
+    Ok(KernelImageInfo {
+        release,
+        version_string,
+        protocol_version,
+    })
+}
+
+fn resolve_kernel_from_candidates<F>(
+    expected_release: &str,
+    candidates: &[PathBuf],
+    mut read_image: F,
+) -> Result<(PathBuf, KernelImageInfo), String>
+where
+    F: FnMut(&Path) -> Result<Vec<u8>, String>,
+{
+    let mut attempts = Vec::with_capacity(candidates.len());
+    for path in candidates {
+        match read_image(path) {
+            Ok(bytes) => match parse_x86_bzimage(&bytes) {
+                Ok(info) if info.release == expected_release => {
+                    return Ok((path.clone(), info));
+                }
+                Ok(info) => attempts.push(format!(
+                    "{}: observed release {:?}, expected {:?}",
+                    path.display(),
+                    info.release,
+                    expected_release
+                )),
+                Err(error) => attempts.push(format!("{}: invalid image: {error}", path.display())),
+            },
+            Err(error) => attempts.push(format!("{}: unreadable: {error}", path.display())),
+        }
+    }
+    Err(format!(
+        "no matching Linux x86 bzImage for expected release {expected_release:?}; attempted paths and observed releases: {}",
+        if attempts.is_empty() {
+            "<none>".to_owned()
+        } else {
+            attempts.join("; ")
+        }
+    ))
+}
+
+fn expected_synthetic_module_release() -> Result<String, String> {
+    let running_release = output(Command::new("uname").arg("-r"))?.trim().to_owned();
+    if running_release.is_empty() {
+        return Err("uname -r returned an empty release".into());
+    }
+    let mut module_releases = Vec::new();
+    for module in ["failover", "net_failover", "virtio_net"] {
+        let vermagic = output(Command::new("modinfo").args(["-F", "vermagic", module]))?;
+        let release = vermagic
+            .split_whitespace()
+            .next()
+            .ok_or_else(|| format!("modinfo returned empty vermagic for {module}"))?;
+        module_releases.push((module, release.to_owned()));
+    }
+    let expected = &module_releases[0].1;
+    if module_releases
+        .iter()
+        .any(|(_, release)| release != expected)
+    {
+        return Err(format!(
+            "synthetic guest modules have inconsistent vermagic releases: {module_releases:?}"
+        ));
+    }
+    if expected != &running_release {
+        return Err(format!(
+            "synthetic guest module release {:?} does not match running host kernel {:?}",
+            expected, running_release
+        ));
+    }
+    Ok(expected.clone())
+}
+
+fn resolve_synthetic_kernel(
+    expected_release: &str,
+    explicit_path: Option<&Path>,
+) -> Result<(PathBuf, KernelImageInfo), String> {
+    let candidates = synthetic_kernel_candidates(expected_release, explicit_path);
+    resolve_kernel_from_candidates(expected_release, &candidates, |path| {
+        fs::read(path).map_err(|error| error.to_string())
+    })
+}
+
+fn synthetic_kernel_candidates(
+    expected_release: &str,
+    explicit_path: Option<&Path>,
+) -> Vec<PathBuf> {
+    match explicit_path {
+        Some(path) => vec![path.to_path_buf()],
+        None => vec![
+            PathBuf::from(format!("/usr/lib/modules/{expected_release}/vmlinuz")),
+            PathBuf::from(format!("/boot/vmlinuz-{expected_release}")),
+            PathBuf::from("/boot/vmlinuz-linux"),
+        ],
+    }
+}
+
 fn build_initramfs(out: &Path) -> Result<PathBuf, String> {
     let root = out.join("initramfs-root");
     fs::create_dir_all(root.join("dev")).map_err(|e| e.to_string())?;
@@ -261,7 +437,7 @@ fn prepare_guest(
             merge: false,
         })
     } else {
-        let kernel = kernel_override.unwrap_or_else(|| Path::new("/boot/vmlinuz-linux"));
+        let kernel = kernel_override.ok_or("synthetic guest kernel was not preflighted")?;
         if !kernel.is_file() {
             return Err(format!(
                 "guest kernel image does not exist: {}",
@@ -331,6 +507,176 @@ fn login_prompt(stream: &mut UnixStream) -> Result<bool, String> {
 #[cfg(test)]
 mod login_tests {
     use super::*;
+
+    fn fake_bzimage(version: &str, pointer: u16, setup_sects: u8) -> Vec<u8> {
+        let setup_sects = if setup_sects == 0 { 4 } else { setup_sects };
+        let setup_end = 0x200 + usize::from(setup_sects) * 512;
+        let mut bytes = vec![0; setup_end];
+        bytes[0x1f1] = setup_sects;
+        bytes[0x202..0x206].copy_from_slice(b"HdrS");
+        bytes[0x206..0x208].copy_from_slice(&0x020f_u16.to_le_bytes());
+        bytes[0x20e..0x210].copy_from_slice(&pointer.to_le_bytes());
+        if pointer >= 0x10 {
+            let start = 0x200 + usize::from(pointer);
+            let encoded = version.as_bytes();
+            if start + encoded.len() < bytes.len() {
+                bytes[start..start + encoded.len()].copy_from_slice(encoded);
+                bytes[start + encoded.len()] = 0;
+            }
+        }
+        bytes
+    }
+
+    #[test]
+    fn parses_exact_linux_x86_bzimage_release() {
+        let bytes = fake_bzimage("6.18.68-1-lts (test build)", 0x100, 4);
+        let parsed = parse_x86_bzimage(&bytes).unwrap();
+        assert_eq!(parsed.release, "6.18.68-1-lts");
+        assert_eq!(parsed.version_string, "6.18.68-1-lts (test build)");
+        assert_eq!(parsed.protocol_version, 0x020f);
+    }
+
+    #[test]
+    fn rejects_truncated_or_malformed_x86_kernel_headers() {
+        assert!(
+            parse_x86_bzimage(&[0; 0x20f])
+                .unwrap_err()
+                .contains("truncated")
+        );
+        let mut malformed = fake_bzimage("6.18.68", 0x100, 4);
+        malformed[0x202..0x206].copy_from_slice(b"Bad!");
+        assert!(parse_x86_bzimage(&malformed).unwrap_err().contains("HdrS"));
+        let mut short_setup = fake_bzimage("6.18.68", 0x100, 4);
+        short_setup.truncate(0x400);
+        assert!(
+            parse_x86_bzimage(&short_setup)
+                .unwrap_err()
+                .contains("setup area")
+        );
+    }
+
+    #[test]
+    fn rejects_zero_and_out_of_range_kernel_version_pointers() {
+        let zero = fake_bzimage("6.18.68", 0, 4);
+        assert!(
+            parse_x86_bzimage(&zero)
+                .unwrap_err()
+                .contains("pointer is zero")
+        );
+        let outside = fake_bzimage("6.18.68", 0x0800, 4);
+        assert!(parse_x86_bzimage(&outside).unwrap_err().contains("outside"));
+        let overlaps_header = fake_bzimage("6.18.68", 0x08, 4);
+        assert!(
+            parse_x86_bzimage(&overlaps_header)
+                .unwrap_err()
+                .contains("overlaps the boot-protocol header")
+        );
+    }
+
+    #[test]
+    fn requires_nul_terminated_kernel_version_inside_setup_area() {
+        let mut bytes = fake_bzimage("", 0x100, 4);
+        let start = 0x300;
+        bytes[start..].fill(b'x');
+        assert!(
+            parse_x86_bzimage(&bytes)
+                .unwrap_err()
+                .contains("not NUL-terminated")
+        );
+    }
+
+    #[test]
+    fn kernel_candidate_resolution_falls_back_in_order_and_requires_exact_release() {
+        let first = PathBuf::from("/candidate/first");
+        let second = PathBuf::from("/candidate/second");
+        let mut images = std::collections::HashMap::new();
+        images.insert(first.clone(), fake_bzimage("6.18.68-1-lts-extra", 0x100, 4));
+        images.insert(
+            second.clone(),
+            fake_bzimage("6.18.68-1-lts (matched)", 0x100, 4),
+        );
+        let (selected, info) = resolve_kernel_from_candidates(
+            "6.18.68-1-lts",
+            &[first.clone(), second.clone()],
+            |path| {
+                images
+                    .get(path)
+                    .cloned()
+                    .ok_or_else(|| "missing fixture".to_owned())
+            },
+        )
+        .unwrap();
+        assert_eq!(selected, second);
+        assert_eq!(info.release, "6.18.68-1-lts");
+
+        let error =
+            resolve_kernel_from_candidates("6.18.68-1-lts", std::slice::from_ref(&first), |path| {
+                images
+                    .get(path)
+                    .cloned()
+                    .ok_or_else(|| "missing fixture".to_owned())
+            })
+            .unwrap_err();
+        assert!(error.contains("expected release \"6.18.68-1-lts\""));
+        assert!(error.contains("observed release \"6.18.68-1-lts-extra\""));
+        assert!(error.contains("/candidate/first"));
+    }
+
+    #[test]
+    fn uses_documented_default_kernel_candidate_order_and_explicit_path_alone() {
+        assert_eq!(
+            synthetic_kernel_candidates("6.18.68-1-lts", None),
+            vec![
+                PathBuf::from("/usr/lib/modules/6.18.68-1-lts/vmlinuz"),
+                PathBuf::from("/boot/vmlinuz-6.18.68-1-lts"),
+                PathBuf::from("/boot/vmlinuz-linux"),
+            ]
+        );
+        assert_eq!(
+            synthetic_kernel_candidates("6.18.68-1-lts", Some(Path::new("/tmp/custom-kernel"))),
+            vec![PathBuf::from("/tmp/custom-kernel")]
+        );
+    }
+
+    #[test]
+    fn all_mismatched_kernel_candidates_fail_before_output_creation() {
+        let nonce = SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root =
+            std::env::temp_dir().join(format!("densevm-bad-kernel-{}-{nonce}", std::process::id()));
+        let kernel = root.with_extension("bzimage");
+        let out = root.with_extension("out");
+        fs::write(&kernel, fake_bzimage("6.18.68-1-lts-suffix", 0x100, 4)).unwrap();
+        let before_ksm = crate::inspect::ksm_status().ok();
+        let options = ProbeOptions {
+            count: 2,
+            vcpus: 1,
+            ksm: true,
+            divergence_pages: 0,
+            park_idle: false,
+            sibling_timer_isolation: false,
+            divergence_all: false,
+            guest_dir: None,
+            kernel: Some(&kernel),
+            range: false,
+            skip_guest_oom: true,
+            vcpu_register_state: false,
+            lapic_tpr_state: false,
+            nmi_isolation: false,
+            maskable_interrupt_isolation: false,
+            tsc_aux_state: false,
+            rtc_alarm: false,
+            rtc_clock: None,
+        };
+        let error = run_options(&out, options).unwrap_err();
+        assert!(error.contains("no matching Linux x86 bzImage"));
+        assert!(error.contains(kernel.to_str().unwrap()));
+        assert!(!out.exists());
+        assert_eq!(crate::inspect::ksm_status().ok(), before_ksm);
+        let _ = fs::remove_file(kernel);
+    }
 
     #[test]
     fn rejects_missing_synthetic_kernel_override_before_boot() {
@@ -2593,6 +2939,12 @@ pub fn run_options(out: &Path, options: ProbeOptions<'_>) -> Result<(), String> 
     if options.guest_dir.is_some() && options.kernel.is_some() {
         return Err("--kernel applies only to the synthetic guest; omit it with --guest".into());
     }
+    let selected_kernel = if options.guest_dir.is_none() {
+        let expected_release = expected_synthetic_module_release()?;
+        Some(resolve_synthetic_kernel(&expected_release, options.kernel)?.0)
+    } else {
+        None
+    };
     let socket_dir = prospective_output_dir(out)?;
     validate_output_socket_paths(&socket_dir, count, options.guest_dir.is_some())?;
     let mut ksm_guard = if ksm {
@@ -2600,14 +2952,18 @@ pub fn run_options(out: &Path, options: ProbeOptions<'_>) -> Result<(), String> 
     } else {
         None
     };
-    let result = run_two_clone(out, options);
+    let result = run_two_clone(out, options, selected_kernel.as_deref());
     if let Some(guard) = &mut ksm_guard {
         guard.restore()?;
     }
     result
 }
 
-fn run_two_clone(out: &Path, options: ProbeOptions<'_>) -> Result<(), String> {
+fn run_two_clone(
+    out: &Path,
+    options: ProbeOptions<'_>,
+    selected_kernel: Option<&Path>,
+) -> Result<(), String> {
     let ProbeOptions {
         count,
         vcpus,
@@ -2672,7 +3028,7 @@ fn run_two_clone(out: &Path, options: ProbeOptions<'_>) -> Result<(), String> {
         .create(out)
         .map_err(|e| format!("create new output directory: {e}"))?;
     let out = out.canonicalize().map_err(|e| e.to_string())?;
-    let mut guest = prepare_guest(&out, guest_dir, kernel)?;
+    let mut guest = prepare_guest(&out, guest_dir, selected_kernel)?;
     let kernel_provenance = json!({
         "path": guest.kernel,
         "image_description": output(Command::new("file").args(["--brief"]).arg(&guest.kernel))?.trim(),
@@ -4128,6 +4484,8 @@ pub fn run_baseline(
     if trace_translations && count > 2 {
         return Err("translation tracing is limited to at most two VMs to bound log size".into());
     }
+    let expected_release = expected_synthetic_module_release()?;
+    let selected_kernel = resolve_synthetic_kernel(&expected_release, None)?.0;
     let trace_codegen_complete =
         trace_translations && tcg && qemu_trace_event_supported("translate_block_complete")?;
     let host = crate::capabilities::host_report();
@@ -4147,7 +4505,7 @@ pub fn run_baseline(
     }
     fs::create_dir(out).map_err(|e| format!("create new output directory: {e}"))?;
     let out = out.canonicalize().map_err(|e| e.to_string())?;
-    let guest = prepare_guest(&out, None, None)?;
+    let guest = prepare_guest(&out, None, Some(&selected_kernel))?;
     let base = out.join("base.qcow2");
     checked(
         Command::new("qemu-img")
