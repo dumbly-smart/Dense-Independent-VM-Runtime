@@ -28,12 +28,20 @@ def metric_after(comparison: dict[str, Any], arm: str, field: str) -> Any:
     return values.get("after") if isinstance(values, dict) else None
 
 
+def metric_value(comparison: dict[str, Any], arm: str, field: str) -> Any:
+    return comparison.get(arm, {}).get(field)
+
+
 def summarize_trials(trials: list[dict[str, Any]]) -> dict[str, Any]:
     fields = {
         "control_pss_delta_kib": lambda c: c["control"]["clone_pss_kib"]["after"] - c["control"]["clone_pss_kib"]["before"],
         "ksm_pss_delta_kib": lambda c: c["with_ksm"]["clone_pss_kib"]["after"] - c["with_ksm"]["clone_pss_kib"]["before"],
         "paired_after_pss_reduction_kib": lambda c: c["control"]["clone_pss_kib"]["after"] - c["with_ksm"]["clone_pss_kib"]["after"],
         "paired_after_ram_mapping_pss_reduction_kib": lambda c: c["control"]["ram_mapping_pss_kib"]["after"] - c["with_ksm"]["ram_mapping_pss_kib"]["after"],
+        "control_baseline_process_pss_kib": lambda c: metric_value(c, "control", "baseline_process_pss_kib"),
+        "with_ksm_baseline_process_pss_kib": lambda c: metric_value(c, "with_ksm", "baseline_process_pss_kib"),
+        "control_baseline_process_ksm_merging_pages": lambda c: metric_value(c, "control", "baseline_process_ksm_merging_pages"),
+        "with_ksm_baseline_process_ksm_merging_pages": lambda c: metric_value(c, "with_ksm", "baseline_process_ksm_merging_pages"),
         "control_process_ksm_kib_after": lambda c: metric_after(c, "control", "clone_ksm_kib"),
         "with_ksm_process_ksm_kib_after": lambda c: metric_after(c, "with_ksm", "clone_ksm_kib"),
         "control_ram_mapping_ksm_kib_after": lambda c: metric_after(c, "control", "ram_mapping_ksm_kib"),

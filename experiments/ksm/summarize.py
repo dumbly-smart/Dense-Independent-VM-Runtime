@@ -90,6 +90,30 @@ def _counter_deltas(data: dict[str, Any]) -> dict[str, int | None]:
     }
 
 
+def _sum_baseline_memory(data: dict[str, Any], field: str) -> int | None:
+    vms = data.get("baseline", {}).get("vms")
+    values = [vm.get("memory", {}).get(field) for vm in vms] if isinstance(vms, list) else []
+    return sum(values) if values and all(type(value) is int for value in values) else None
+
+
+def _sum_baseline_ksm_stat(data: dict[str, Any], field: str) -> int | None:
+    vms = data.get("baseline", {}).get("vms")
+    values = [
+        vm.get("ksm_stat", {}).get("fields", {}).get(field)
+        for vm in vms
+    ] if isinstance(vms, list) else []
+    return sum(values) if values and all(type(value) is int for value in values) else None
+
+
+def _count_baseline_ksm_flag(data: dict[str, Any], field: str) -> int | None:
+    vms = data.get("baseline", {}).get("vms")
+    values = [
+        vm.get("ksm_stat", {}).get("fields", {}).get(field)
+        for vm in vms
+    ] if isinstance(vms, list) else []
+    return sum(values) if values and all(type(value) is bool for value in values) else None
+
+
 def _sum_process_ksm_stat(data: dict[str, Any], field: str) -> dict[str, int | None]:
     result: dict[str, int | None] = {}
     for phase in ("before_divergence", "after_divergence"):
@@ -137,6 +161,14 @@ def _run_summary(data: dict[str, Any], source: Path, ksm_requested: bool) -> dic
         "ksmd_cpu_ticks_delta": telemetry.get("ksmd_cpu_ticks_delta"),
         "ksm_telemetry_scope": telemetry.get("scope"),
         "ksm_run_at_result": data.get("ksm_run"),
+        "baseline_process_pss_kib": _sum_baseline_memory(data, "pss_kib"),
+        "baseline_process_ksm_kib": _sum_baseline_memory(data, "ksm_kib"),
+        "baseline_process_ksm_rmap_items": _sum_baseline_ksm_stat(data, "ksm_rmap_items"),
+        "baseline_process_ksm_merging_pages": _sum_baseline_ksm_stat(data, "ksm_merging_pages"),
+        "baseline_process_ksm_zero_pages": _sum_baseline_ksm_stat(data, "ksm_zero_pages"),
+        "baseline_process_ksm_profit_bytes": _sum_baseline_ksm_stat(data, "ksm_process_profit"),
+        "baseline_process_ksm_mergeable_vms": _count_baseline_ksm_flag(data, "ksm_mergeable"),
+        "baseline_process_ksm_merge_any_vms": _count_baseline_ksm_flag(data, "ksm_merge_any"),
     }
 
 

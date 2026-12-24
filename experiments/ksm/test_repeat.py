@@ -14,6 +14,8 @@ class RepeatSummaryTests(unittest.TestCase):
         def comparison(delta, shared):
             return {
                 "control": {
+                    "baseline_process_pss_kib": 300 + delta,
+                    "baseline_process_ksm_merging_pages": 2,
                     "clone_pss_kib": {"before": 100, "after": 110 + delta},
                     "ram_mapping_pss_kib": {"before": 80, "after": 90 + delta},
                     "clone_ksm_kib": {"before": 4, "after": 5 + delta},
@@ -24,6 +26,8 @@ class RepeatSummaryTests(unittest.TestCase):
                     "process_ksm_mergeable_clones": {"before": 1, "after": 2},
                 },
                 "with_ksm": {
+                    "baseline_process_pss_kib": 310 + delta,
+                    "baseline_process_ksm_merging_pages": 4,
                     "clone_pss_kib": {"before": 100, "after": 120 + delta},
                     "ram_mapping_pss_kib": {"before": 70, "after": 80 + delta},
                     "clone_ksm_kib": {"before": 6, "after": 8 + delta},
@@ -42,6 +46,8 @@ class RepeatSummaryTests(unittest.TestCase):
             {"comparison": comparison(20, 30)},
         ])
         self.assertEqual(summary["control_pss_delta_kib"]["median"], 20)
+        self.assertEqual(summary["control_baseline_process_pss_kib"]["median"], 310)
+        self.assertEqual(summary["with_ksm_baseline_process_ksm_merging_pages"]["median"], 4)
         self.assertEqual(summary["control_pss_delta_kib"]["min"], 10)
         self.assertEqual(summary["control_pss_delta_kib"]["max"], 30)
         self.assertEqual(summary["ksm_pages_shared_delta"]["median"], 20)

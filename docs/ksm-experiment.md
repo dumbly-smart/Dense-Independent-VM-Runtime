@@ -130,7 +130,8 @@ summaries aggregate `ksm_rmap_items`, `ksm_merging_pages`, `ksm_zero_pages`, and
 `ksm_mergeable` and `ksm_merge_any` set. These process-specific fields improve
 attribution but still include all KSM-eligible mappings in that QEMU process,
 not just the template RAM file. Conventional baseline VM process KSM status is
-captured too, and `densevm stats` reports its aggregate under `baseline_ksm`.
+captured too. `densevm stats` reports its aggregate under `baseline_ksm`, and
+KSM pair/repeat summaries retain baseline process PSS and KSM telemetry.
 A live two-clone QEMU/KVM probe on
 QEMU 11.1.4 / Linux 6.18.68-1-lts confirmed that baseline and clone QEMU
 processes exposed the file. With host KSM at `run=0`, all reported zero

@@ -27,6 +27,36 @@ def sample_result(offset: int, ksm_run: int = 0) -> dict:
         "ram_divergence_pages": 8192,
         "divergence_scope": "clone A only",
         "clones": {"count": 2},
+        "baseline": {
+            "vms": [
+                {
+                    "memory": {"pss_kib": 100 + offset, "ksm_kib": 4 + offset},
+                    "ksm_stat": {
+                        "fields": {
+                            "ksm_rmap_items": 2 + offset,
+                            "ksm_merging_pages": 1 + offset,
+                            "ksm_zero_pages": 0,
+                            "ksm_process_profit": -2048 + offset,
+                            "ksm_mergeable": False,
+                            "ksm_merge_any": False,
+                        }
+                    },
+                },
+                {
+                    "memory": {"pss_kib": 200 + offset, "ksm_kib": 6 + offset},
+                    "ksm_stat": {
+                        "fields": {
+                            "ksm_rmap_items": 3 + offset,
+                            "ksm_merging_pages": 2 + offset,
+                            "ksm_zero_pages": 1,
+                            "ksm_process_profit": -1024 + offset,
+                            "ksm_mergeable": False,
+                            "ksm_merge_any": False,
+                        }
+                    },
+                },
+            ]
+        },
         "snapshots": {
             "before_divergence": {
                 "clones": [
@@ -129,6 +159,9 @@ class KsmSummaryTests(unittest.TestCase):
         summary = self.summarize(sample_result(0), sample_result(10, ksm_run=1))
         self.assertEqual(summary["status"], "paired")
         self.assertEqual(summary["control"]["clone_pss_kib"], {"before": 300, "after": 360})
+        self.assertEqual(summary["control"]["baseline_process_pss_kib"], 300)
+        self.assertEqual(summary["control"]["baseline_process_ksm_kib"], 10)
+        self.assertEqual(summary["control"]["baseline_process_ksm_merging_pages"], 3)
         self.assertEqual(summary["control"]["ram_mapping_pss_kib"], {"before": 100, "after": 160})
         self.assertEqual(summary["control"]["clone_ksm_kib"], {"before": 10, "after": 18})
         self.assertEqual(summary["control"]["ram_mapping_ksm_kib"], {"before": 5, "after": 12})
