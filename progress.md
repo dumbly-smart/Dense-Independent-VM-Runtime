@@ -83,6 +83,14 @@ the tested QEMU, kernel, guest, devices, and workload.
   [eight-clone repeat](results/2026-12-25/native-ksm/eight-clone-repeat-3/README.md),
   [five-pair summary](results/2026-12-24/native-ksm/repeated-5/README.md), and
   [six-point sweep](results/2026-12-24/native-ksm/divergence-six-point/README.md).
+  A later six-pair eight-clone run alternated first-arm order (three pairs per
+  order), isolated each arm in its own delegated cgroup, verified all six
+  cgroups were removed, and restored host KSM from `run=0` to `run=0`. Median
+  clone RAM-mapping PSS reduction was 8,489.5 KiB and median summed clone KSM
+  merging pages was 3,421.5. Whole-cgroup `memory.current` and `file` charge
+  differences reversed direction with first-arm order, so those totals remain
+  inconclusive for net savings. All saved checksums verify. See the
+  [balanced-order result](results/2026-12-25/native-ksm/eight-clone-cgroup-balanced-order-6/README.md).
   The bounded nested-KVM pilot and sweep remain separate guest-only evidence:
   [pilot](results/2026-12-24/nested-ksm/README.md) and
   [nested sweep](results/2026-12-24/nested-ksm/divergence-sweep/README.md).
