@@ -16,6 +16,7 @@ fn result() -> Value {
 fn reports_measured_pss_and_a_separately_labeled_cache_upper_bound() {
     let report = summarize(&result()).unwrap();
     assert_eq!(report["baseline_process_pss_kib"], 2000);
+    assert!(report["baseline_ksm"]["process_ksm_kib"].is_null());
     assert_eq!(report["before_divergence"]["process_pss_kib"], 1000);
     assert_eq!(report["after_divergence"]["process_pss_kib"], 1200);
     assert_eq!(
@@ -41,6 +42,35 @@ fn reports_measured_pss_and_a_separately_labeled_cache_upper_bound() {
         report["cgroup_memory"]["baseline"]["status"],
         "not-recorded"
     );
+}
+
+#[test]
+fn reports_optional_baseline_ksm_metrics() {
+    let mut data = result();
+    for (index, vm) in data["baseline"]["vms"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .enumerate()
+    {
+        vm["memory"]["ksm_kib"] = json!((index as u64 + 1) * 4);
+        vm["ksm_stat"] = json!({
+            "status":"available",
+            "fields":{
+                "ksm_rmap_items":index as u64 + 2,
+                "ksm_merging_pages":index as u64 + 1,
+                "ksm_zero_pages":0,
+                "ksm_process_profit":-4096,
+                "ksm_mergeable":index == 0,
+                "ksm_merge_any":false
+            }
+        });
+    }
+    let report = summarize(&data).unwrap();
+    assert_eq!(report["baseline_ksm"]["process_ksm_kib"], 12);
+    assert_eq!(report["baseline_ksm"]["process_ksm_rmap_items"], 5);
+    assert_eq!(report["baseline_ksm"]["process_ksm_mergeable_vm_count"], 1);
+    assert_eq!(report["baseline_ksm"]["process_ksm_profit_bytes"], -8192);
 }
 
 #[test]

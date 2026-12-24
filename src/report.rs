@@ -102,6 +102,15 @@ pub fn summarize(result: &Value) -> Result<Value, String> {
         .filter(|vms| vms.len() as u64 == count)
         .ok_or("baseline VM count mismatch")?;
     let baseline_pss = sum_memory(baseline, "pss_kib")?;
+    let baseline_ksm = json!({
+        "process_ksm_kib":sum_optional_u64(baseline, "memory", "ksm_kib"),
+        "process_ksm_rmap_items":sum_optional_ksm_stat(baseline, "ksm_rmap_items"),
+        "process_ksm_merging_pages":sum_optional_ksm_stat(baseline, "ksm_merging_pages"),
+        "process_ksm_zero_pages":sum_optional_ksm_stat(baseline, "ksm_zero_pages"),
+        "process_ksm_profit_bytes":sum_optional_ksm_stat(baseline, "ksm_process_profit"),
+        "process_ksm_mergeable_vm_count":count_process_ksm_flag(baseline, "ksm_mergeable"),
+        "process_ksm_merge_any_vm_count":count_process_ksm_flag(baseline, "ksm_merge_any"),
+    });
     let before = snapshot_summary(&result["snapshots"]["before_divergence"], count)?;
     let after = snapshot_summary(&result["snapshots"]["after_divergence"], count)?;
     let configured = number(result, "guest_ram_mib")?
@@ -118,6 +127,7 @@ pub fn summarize(result: &Value) -> Result<Value, String> {
         "clone_count":count,
         "configured_guest_ram_kib":configured,
         "baseline_process_pss_kib":baseline_pss,
+        "baseline_ksm":baseline_ksm,
         "before_divergence":before,
         "after_divergence":after,
         "cgroup_memory":cgroup_memory,
