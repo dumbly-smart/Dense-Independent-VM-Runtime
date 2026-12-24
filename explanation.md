@@ -399,7 +399,10 @@ pretending virtual RAM is physical RAM.
 
 The repository intentionally leaves several questions open:
 
-- positive KSM benefit and scan CPU cost on a host where KSM can be enabled;
+- net host-memory benefit, scaling behavior, and scan CPU cost from KSM on
+  additional hosts/workloads. A five-pair native-host repeat observed merged
+  pages in both clone QEMU processes in every KSM arm, but did not establish
+  net host savings; see the [instrumented KSM repeat](results/2026-12-24/native-ksm/post-instrumentation-5/README.md);
 - complete host physical memory including every KVM and kernel allocation;
 - independent CPU state for vCPU1 and broader MSR/APIC/interrupt behavior;
 - ordinary distro behavior beyond the tested Alpine identity profile;
