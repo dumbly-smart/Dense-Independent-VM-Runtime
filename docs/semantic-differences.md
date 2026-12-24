@@ -92,8 +92,9 @@ after the run when procfs/sysfs expose them. These deltas are not attributable
 solely to DenseVM if other host processes use KSM concurrently; CPU values are
 raw scheduler ticks and should be converted using the host's clock-tick rate.
 `experiments/ksm/run.sh` runs matched COW-only and KSM probes and summarizes
-clone PSS, RAM-mapping PSS, per-process KSM KiB, global KSM counters, and
-`ksmd` ticks. The native host comparisons, five repeated pairs, and six-point
+clone PSS, RAM-mapping PSS, per-process KSM KiB, `/proc/PID/ksm_stat` merging
+pages/zero pages/profit, host-global KSM counters, and `ksmd` ticks. The native
+host comparisons, five repeated pairs, and six-point
 divergence sweep completed on 2026-12-24 and restored the host `run` value to
 its initial setting. Host-global counters remain unattributed to DenseVM; the
 tested configuration showed no divergence-dependent KSM benefit. Older
