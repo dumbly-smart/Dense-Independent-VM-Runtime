@@ -128,7 +128,12 @@ snapshots also capture each QEMU process's `/proc/PID/ksm_stat`; paired
 summaries aggregate `ksm_merging_pages`, `ksm_zero_pages`, and
 `ksm_process_profit` separately for each phase. These process-specific fields
 improve attribution but still include all KSM-eligible mappings in that QEMU
-process, not just the template RAM file.
+process, not just the template RAM file. A live two-clone QEMU/KVM probe on
+QEMU 11.1.4 / Linux 6.18.68-1-lts confirmed that both QEMU processes exposed
+the file. With host KSM at `run=0`, both reported zero merging/zero pages and
+zero KSM KiB before and after divergence. This validates collection only, not
+positive merging. See the compact
+[`QEMU process KSM-stat smoke`](../results/2026-12-24/ksm-qemu-probe-smoke.json).
 KSM counters and `ksmd` CPU ticks are host-global; other processes can affect
 them. The PSS values are summed QEMU process measurements and do not include
 all kernel/KVM allocations. A positive `pages_shared` delta alone does not

@@ -74,7 +74,11 @@ the tested QEMU, kernel, guest, devices, and workload.
   profit. The 2026-12-24 CLI smoke reported 0 merging pages and a zero
   process-profit estimate for its private mapping; this confirms parsing only
   and did not observe any KSM merges. Existing host KSM experiment files
-  predate these per-process fields.
+  predate these per-process fields. A current-build two-clone KVM probe then
+  confirmed both live QEMU processes exposed the new status fields; with host
+  KSM disabled, both reported zero merged pages before and after divergence.
+  This is collection coverage, not a positive merge result. Evidence:
+  [`QEMU KSM-stat smoke`](results/2026-12-24/ksm-qemu-probe-smoke.json).
 - **CPU/device semantics: partial.** Previous KVM samples captured vCPU0 GPR/GS
   and selected LAPIC TPR state. The probe now parses all `info registers -a`
   GPR blocks separately by vCPU, and a two-clone KVM restore succeeded on
