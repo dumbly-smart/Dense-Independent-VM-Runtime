@@ -120,6 +120,11 @@ the tested QEMU, kernel, guest, devices, and workload.
   clone-private, and both clones restored both original TPR values. Full
   per-vCPU snapshots are saved in
   [`current TPR run`](results/2026-12-24/lapic-tpr-two-vcpu-current/README.md).
+- The QMP register-snapshot integration test now explicitly requests two
+  vCPUs; the current-build run passed and captured 32 GPR values and five
+  control-register fields on both CPUs in both clones. This is snapshot
+  evidence, not independent control-register write proof. See the
+  [`two-vCPU register run`](results/2026-12-24/vcpu-register-state-two-vcpu/README.md).
 - The LAPIC probe now targets a selected guest CPU through `/dev/cpu/N/msr`
   and QMP `human-monitor-command`'s local `cpu-index` argument. On QEMU 11.1.2,
   the two-clone isolation sequence passed independently on vCPU 0 and vCPU 1;

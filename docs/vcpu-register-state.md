@@ -86,6 +86,14 @@ per-vCPU LAPIC snapshots are in
 [`current two-vCPU run`](../results/2026-12-24/lapic-tpr-two-vcpu-current/README.md).
 This refreshes the TPR evidence only; the limits above still apply.
 
+The register-snapshot integration test was also corrected to request two
+vCPUs explicitly (it previously exercised only the default one-vCPU case).
+The current QEMU 11.1.4 / Linux 6.18.68-1-lts run passed and recorded 32 GPR
+values across CPU 0 and CPU 1, plus CR0/CR2/CR3/CR4/EFER for each CPU in both
+clones. The workload's user GS base was observed on CPU 0. These are paused
+snapshots, not independent writes to those registers. Raw data:
+[`current two-vCPU register run`](../results/2026-12-24/vcpu-register-state-two-vcpu/README.md).
+
 An earlier `/dev/mem`-only attempt read back the value from its mapping but
 QEMU continued to report TPR `0x10`; that raw failed observation is retained
 separately. A first task-priority-class attempt also timed out on the guest
