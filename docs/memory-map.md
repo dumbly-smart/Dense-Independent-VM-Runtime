@@ -44,11 +44,12 @@ the state directory and `/proc/<pid>`.
   QEMU can dirty guest RAM for other reasons, and some guest changes need not
   appear as a private dirty page at the instant sampled.
 - `ksm_pages_estimate` comes from the kernel's `KSM` field in each matching
-  `smaps` entry. It counts memory currently attributed to KSM and is separate
-  from the ordinary `Shared_Clean` and `Shared_Dirty` classifications. Kernels
-  that do not expose `KSM` produce `null` for both the KiB count and page
-  estimate; DenseVM does not interpret a missing field as zero. This is
-  per-process accounting, not a count of all KSM pages on the host.
+  `smaps` entry. Linux defines this as the amount backed by actual KSM pages;
+  KSM-placed zero pages are excluded. It is separate from the ordinary
+  `Shared_Clean` and `Shared_Dirty` classifications. Kernels that do not expose
+  `KSM` produce `null` for both the KiB count and page estimate; DenseVM does
+  not interpret a missing field as zero. This is per-process accounting, not a
+  count of all KSM pages on the host. See the [Linux `/proc` documentation](https://docs.kernel.org/filesystems/proc.html).
 - A `Private_Clean` page may still refer to file-backed template contents; it
   is called private because only this process maps it at sample time. A single
   process cannot demonstrate inter-process page sharing by itself.
