@@ -19,6 +19,12 @@ the tested QEMU, kernel, guest, devices, and workload.
 
 - Separate QEMU processes restore from a frozen RAM/device state and run as
   independent guests.
+- A fresh 2026-12-24 current-build two-clone integration run passed the core
+  RAM/disk/identity/backing checks and guest OOM sibling-isolation assertion.
+  Saved machine-readable output and checksums are in
+  [`core proof`](results/2026-12-24/core-proof-current/run.json). This refreshes
+  the correctness sample; it does not establish density or full-device-state
+  equivalence.
 - Unchanged file-backed template RAM is shared through private writable
   mappings; a guest write creates private pages. Sibling RAM and disk markers
   remain unchanged in recorded isolation checks.
