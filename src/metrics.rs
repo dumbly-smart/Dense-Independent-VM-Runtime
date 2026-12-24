@@ -64,8 +64,9 @@ pub fn parse_cgroup_memory(current: &str, stat: &str) -> Result<Value, String> {
 }
 
 /// Parse the key/value records exposed by `/proc/<pid>/ksm_stat`.
-/// Numeric fields are kept as JSON integers, boolean fields as booleans, and
-/// unknown future fields as strings so newer kernel additions are preserved.
+/// Known numeric fields are kept as JSON integers and known boolean fields as
+/// booleans. Unknown future values are preserved, with simple numeric and
+/// boolean tokens converted to their corresponding JSON types.
 pub fn parse_ksm_stat(input: &str) -> Result<Value, String> {
     let mut fields = BTreeMap::new();
     for line in input.lines().filter(|line| !line.trim().is_empty()) {
