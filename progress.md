@@ -19,6 +19,13 @@ the tested QEMU, kernel, guest, devices, and workload.
 
 - Separate QEMU processes restore from a frozen RAM/device state and run as
   independent guests.
+- A current-build four-clone KVM probe passed on QEMU 11.1.4 / Linux
+  6.18.68-1-lts. Four ordinary baseline processes summed to 817,482 KiB PSS;
+  four template clones used 180,563 KiB PSS before and 213,527 KiB after the
+  default 32 MiB test-region divergence. RAM/disk isolation and unique
+  identities passed. The guest OOM subexperiment was skipped, KSM was off, and
+  process PSS excludes kernel/KVM allocations. See the
+  [current-host sample](results/2026-12-24/current-host-four-clone-README.md).
 - A fresh 2026-12-24 current-build two-clone integration run passed the core
   RAM/disk/identity/backing checks and guest OOM sibling-isolation assertion.
   Saved machine-readable output and checksums are in

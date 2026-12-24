@@ -1,0 +1,98 @@
+{
+  "experiment": "current-host-four-clone-probe",
+  "qemu_version": "QEMU emulator version 11.1.4",
+  "kernel_version": "6.18.68-1-lts",
+  "guest_ram_mib": 256,
+  "guest_vcpus": 1,
+  "clone_count": 4,
+  "host_ksm_run": "0",
+  "host_mem_available_kib_at_start": 5107204,
+  "host_mem_required_kib_preflight": 2097152,
+  "divergence_scope": "clone A only",
+  "effective_ram_divergence_percent": 100,
+  "isolation": {
+    "ram": true,
+    "disk": true,
+    "backing_verified": true,
+    "identity_unique": true,
+    "surviving_clones_verified": true
+  },
+  "baseline_vm_pss_kib": [
+    204898,
+    203641,
+    204194,
+    204749
+  ],
+  "clone_process_pss_kib_before_divergence": [
+    44887,
+    44947,
+    45615,
+    45114
+  ],
+  "stats_report": {
+    "baseline_process_pss_kib": 817482,
+    "before_divergence": {
+      "cache_accounting": "PSS plus full template cache intentionally double-counts mapped template pages; this is a conservative user-space bound, not total host memory",
+      "ksm": {
+        "accounting": "KSM counters are separate from shared/private totals and may be unavailable on older kernels",
+        "process_ksm_kib": 0,
+        "process_ksm_merge_any_clone_count": 0,
+        "process_ksm_mergeable_clone_count": 0,
+        "process_ksm_merging_pages": 0,
+        "process_ksm_profit_bytes": 0,
+        "process_ksm_rmap_items": 0,
+        "process_ksm_zero_pages": 0,
+        "template_ram_mapping_ksm_kib": 0
+      },
+      "process_private_kib": 138956,
+      "process_pss_kib": 180563,
+      "process_pss_plus_full_template_cache_kib": 341547,
+      "process_rss_kib": 338272,
+      "template_file_resident_kib": 160984,
+      "template_ram_mapping": {
+        "accounting": "sum across clone mappings of the template RAM file; shared mapped pages are counted once per clone mapping, while mapping PSS apportions shared pages",
+        "private_clean_kib": 0,
+        "private_dirty_kib": 10160,
+        "private_kib": 10160,
+        "pss_kib": 36311,
+        "shared_clean_kib": 0,
+        "shared_dirty_kib": 103692,
+        "shared_mapped_kib": 103692
+      }
+    },
+    "after_divergence": {
+      "cache_accounting": "PSS plus full template cache intentionally double-counts mapped template pages; this is a conservative user-space bound, not total host memory",
+      "ksm": {
+        "accounting": "KSM counters are separate from shared/private totals and may be unavailable on older kernels",
+        "process_ksm_kib": 0,
+        "process_ksm_merge_any_clone_count": 0,
+        "process_ksm_mergeable_clone_count": 0,
+        "process_ksm_merging_pages": 0,
+        "process_ksm_profit_bytes": 0,
+        "process_ksm_rmap_items": 0,
+        "process_ksm_zero_pages": 0,
+        "template_ram_mapping_ksm_kib": 0
+      },
+      "process_private_kib": 171880,
+      "process_pss_kib": 213527,
+      "process_pss_plus_full_template_cache_kib": 374515,
+      "process_rss_kib": 370848,
+      "template_file_resident_kib": 160988,
+      "template_ram_mapping": {
+        "accounting": "sum across clone mappings of the template RAM file; shared mapped pages are counted once per clone mapping, while mapping PSS apportions shared pages",
+        "private_clean_kib": 0,
+        "private_dirty_kib": 43084,
+        "private_kib": 43084,
+        "pss_kib": 69236,
+        "shared_clean_kib": 0,
+        "shared_dirty_kib": 103344,
+        "shared_mapped_kib": 103344
+      }
+    }
+  },
+  "disk_allocated_bytes": {
+    "base_allocated_bytes": 200704,
+    "total_clone_overlay_allocated_bytes": 68370432
+  },
+  "scope": "One current-host four-clone probe; guest OOM subexperiment skipped; PSS excludes kernel/KVM memory and this is not a broad density conclusion."
+}
