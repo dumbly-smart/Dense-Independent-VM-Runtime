@@ -115,6 +115,11 @@ the tested QEMU, kernel, guest, devices, and workload.
   new assertion with the old one-vCPU launch, then passed after adding
   `--vcpus 2`. Raw result:
   [`lapic-tpr-isolation-2vcpu.json`](results/kvm-recovery-2026-10-30/lapic-tpr-isolation-2vcpu.json).
+- A fresh 2026-12-24 two-vCPU TPR isolation run passed on QEMU 11.1.4 / Linux
+  6.18.68-1-lts: CPU 0 and CPU 1 were tested separately, writes remained
+  clone-private, and both clones restored both original TPR values. Full
+  per-vCPU snapshots are saved in
+  [`current TPR run`](results/2026-12-24/lapic-tpr-two-vcpu-current/README.md).
 - The LAPIC probe now targets a selected guest CPU through `/dev/cpu/N/msr`
   and QMP `human-monitor-command`'s local `cpu-index` argument. On QEMU 11.1.2,
   the two-clone isolation sequence passed independently on vCPU 0 and vCPU 1;

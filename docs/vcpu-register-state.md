@@ -78,6 +78,14 @@ guest uses the x2APIC MSR path for CPU 1; xAPIC MMIO fallback is deliberately
 limited to CPU 0. This does not establish isolation for other LAPIC registers,
 pending interrupts, or other MSRs.
 
+A fresh current-build rerun on 2026-12-24 passed the same two-vCPU sequence
+with QEMU 11.1.4 / Linux 6.18.68-1-lts. Both CPUs began at TPR `0x10`; A's
+write to `0x11` stayed private while B stayed at `0x10`, B's write to `0x12`
+stayed private while A returned to `0x10`, and both restored to `0x10`. Raw
+per-vCPU LAPIC snapshots are in
+[`current two-vCPU run`](../results/2026-12-24/lapic-tpr-two-vcpu-current/README.md).
+This refreshes the TPR evidence only; the limits above still apply.
+
 An earlier `/dev/mem`-only attempt read back the value from its mapping but
 QEMU continued to report TPR `0x10`; that raw failed observation is retained
 separately. A first task-priority-class attempt also timed out on the guest
