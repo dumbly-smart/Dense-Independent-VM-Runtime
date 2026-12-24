@@ -176,6 +176,16 @@ exactly the configured CPU index set, and stores GPRs under keys such as
 `CPU#0:RAX` and `CPU#1:RAX`. Live KVM evidence for both vCPU indexes is now
 recorded above; the QMP/TCG smoke remains interface validation only.
 
+Synthetic probe and baseline startup now resolve the module release from
+`modinfo` and reject any Linux x86 bzImage whose embedded boot-protocol
+release does not match. This runs before KSM changes, output creation, or
+QEMU launch; `--kernel PATH` supplies one explicit candidate. A mismatched
+`7.3.8-arch1-1` image with `6.18.68-1-lts` modules failed before guest ready,
+then the default selector chose the matching LTS image and a two-clone probe
+passed. The selected image description and hash are in the result. Evidence:
+[`kernel selection smoke`](results/2026-12-24/kernel-selection-smoke/README.md)
+and [retained mismatch](results/2026-12-24/sibling-timer-isolation/attempt-001/failure.json).
+
 Probe, baseline, and persistent clone-start commands now use one shared check
 for QMP and serial socket path lengths (plus optional login sockets in the
 probe) before enabling KSM or creating guest/disk artifacts. An overlong probe
