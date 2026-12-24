@@ -116,21 +116,14 @@ disk images. The sweep stops on the first failed pair and records partial
 progress and the final KSM state.
 
 The original six-point native sweep predates per-process `/proc/PID/ksm_stat`
-and smaps KSM collection. To measure clone-level merging across divergence,
-repeat it into a new directory after confirming host KSM starts at `run=0`:
-
-```sh
-experiments/ksm/divergence_sweep.py \
-  --out results/2026-12-24/native-ksm/divergence-six-point-post-instrumentation \
-  --runs-per-point 3 --count 2 --sudo-ksm
-```
-
-This runs 18 pairs and preserves the original KSM setting after every pair.
-The 0% point provides a repeated comparison with the existing
-[`post-instrumentation five-pair run`](../results/2026-12-24/native-ksm/post-instrumentation-5/README.md);
-the remaining points test whether per-process merged pages, KSM KiB, and
-process profit change with divergence. It still measures one host and one
-synthetic workload, and host-global KSM counters remain unattributed.
+and smaps KSM collection. A repeated instrumented sweep now exists at
+[`divergence-six-point-post-instrumentation`](../results/2026-12-24/native-ksm/divergence-six-point-post-instrumentation/README.md).
+It completed 18 pairs with host KSM restored to `run=0`. Clone QEMU processes
+showed KSM merging in every KSM arm at every divergence point, but the
+per-process merged-page counts, KSM KiB, process profit, and PSS reduction had
+no monotonic relationship to requested divergence in these three-run samples.
+This remains one host and one synthetic workload; global KSM counters are
+unattributed, and net whole-host savings are not established.
 
 The summary rejects pairs with different clone counts, guest RAM sizes,
 divergence sizes or scopes, guest image provenance, QEMU/kernel versions, or

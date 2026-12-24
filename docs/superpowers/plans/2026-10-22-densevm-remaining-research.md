@@ -115,14 +115,14 @@
 - [x] Add a paired COW-only/KSM runner, read-only permission/state preflight, comparable-run summary, and tests for PSS/counter aggregation and missing values. The local preflight is saved under `results/2026-10-24/ksm-comparison-blocked/`.
 - [x] Complete a bounded nested-KVM paired pilot using a disposable QEMU 11.0.5 build pinned to `pc-q35-11.0`. The guest KSM setting returned to its original `run=0`; positive KSM counter deltas were observed inside the guest. This does not close the native-host KSM measurement. Evidence: `results/2026-12-24/nested-ksm/README.md`.
 - [x] Run and validate a nested two-clone divergence sweep at 0/5/10/25/50/100% of the 32 MiB guest test region. Verify page counts, raw isolation, KSM restoration, re-summarized pairs, checksums, and retain rejected attempts. This supplies nested guest evidence only; it does not close native-host KSM. Evidence: `results/2026-12-24/nested-ksm/divergence-sweep/README.md`.
-- [x] **Native-host paired runs and repeated metrics:** Run host-off/on and host-pre-enabled comparisons; complete repeated pairs, an 18-pair 0/5/10/25/50/100% divergence sweep, and a post-instrumentation five-pair repeat. Verify original KSM `run` restoration and retain process PSS, per-process KSM telemetry, host-global counters, and `ksmd` ticks. The latest repeat showed per-process merging in clone QEMU processes (median 774 pages and 2,412 KiB in clone RAM mappings), but does not establish net host savings. The divergence sweep showed no divergence-dependent benefit; host-global deltas remain unattributed. Evidence: `results/2026-12-24/native-ksm/README.md` and `post-instrumentation-5/README.md`.
+- [x] **Native-host paired runs and repeated metrics:** Run host-off/on and host-pre-enabled comparisons; complete repeated pairs, two 18-pair 0/5/10/25/50/100% divergence sweeps, and a post-instrumentation five-pair repeat. Verify original KSM `run` restoration and retain process PSS, per-process KSM telemetry, host-global counters, and `ksmd` ticks. The instrumented sweep found per-process merging at every divergence point (median 746–821 merged pages; 2,268–2,600 KiB in clone RAM mappings) but no monotonic divergence trend or established net host savings. Host-global deltas remain unattributed. Evidence: `results/2026-12-24/native-ksm/README.md`, `post-instrumentation-5/README.md`, and `divergence-six-point-post-instrumentation/README.md`.
 - [x] Add per-process `KSM` accounting from `/proc/smaps` to the RAM-map and probe JSON, and preserve it in paired/repeated summaries. `memory-map` also exposes optional `/proc/PID/ksm_stat` fields. Missing kernel fields remain unknown. A live CLI smoke is saved in `results/2026-12-24/ksm-smaps-cli-smoke.json`.
 - [x] Document side-channel and operational trade-offs and commit.
 
 Native-host KSM comparison is complete for the measured setup. Per-process
-telemetry confirms merging in clone QEMU processes, but the evidence does not
-establish net host-memory savings or a useful density benefit, and does not
-generalize to other workloads. The six-point nested pilot remains separately
+telemetry confirms merging in clone QEMU processes across all measured
+divergence levels, but the evidence does not establish net host-memory savings
+or a useful density benefit, and does not generalize to other workloads. The six-point nested pilot remains separately
 scoped guest evidence. The CLI exposes per-process KSM accounting where the
 kernel reports it; historical result files remain unchanged and omit that
 newer field.

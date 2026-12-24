@@ -128,13 +128,16 @@ coverage, exact timer interrupt and RTC alarm behavior, and complete
 kernel-memory accounting. Native host KSM comparisons, repeated pairs, and a
 three-pair-per-point 0/5/10/25/50/100% divergence sweep have now run. The
 divergence sweep's PSS gap remained roughly 5.4–5.8 MiB while host
-`pages_sharing` stayed near 16–17 pages. A later five-pair repeat with
-per-process telemetry observed KSM merging in both clone QEMU processes in all
-KSM arms (median 774 merged pages and 2,412 KiB KSM in clone RAM mappings).
-This confirms merging in the measured processes but does not establish net
-host-memory savings; process PSS is not a causal estimate, global counters
-remain unattributed, and samples are small. See [`native KSM results`](../results/2026-12-24/native-ksm/README.md),
-the [`instrumented repeat`](../results/2026-12-24/native-ksm/post-instrumentation-5/README.md),
+`pages_sharing` stayed near 16–17 pages. Later instrumented runs observed KSM
+merging in both clone QEMU processes at all tested divergence levels. The
+six-point sweep measured median merged-page counts from 746 to 821 and
+2,268–2,600 KiB KSM in clone RAM mappings, with no monotonic trend as requested
+divergence increased. This confirms merging in the measured processes but does
+not establish net host-memory savings; process PSS is not a causal estimate,
+global counters remain unattributed, and samples are small. See [`native KSM
+results`](../results/2026-12-24/native-ksm/README.md), the [`instrumented
+repeat`](../results/2026-12-24/native-ksm/post-instrumentation-5/README.md),
+the [`instrumented sweep`](../results/2026-12-24/native-ksm/divergence-six-point-post-instrumentation/README.md),
 and the separate [`nested sweep`](../results/2026-12-24/nested-ksm/divergence-sweep/README.md).
 The `memory-map` report now includes the kernel's per-process `KSM` field when
 the host exposes it, while preserving an unknown value when unavailable.
