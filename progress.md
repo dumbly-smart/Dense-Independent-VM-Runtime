@@ -125,6 +125,10 @@ the tested QEMU, kernel, guest, devices, and workload.
   control-register fields on both CPUs in both clones. This is snapshot
   evidence, not independent control-register write proof. See the
   [`two-vCPU register run`](results/2026-12-24/vcpu-register-state-two-vcpu/README.md).
+- Current-build two-vCPU `IA32_TSC_AUX` writes also passed: CPU 0 and CPU 1
+  values were private between clones and all originals restored. This covers
+  one MSR only; remaining MSRs stay unverified. See the
+  [`TSC_AUX run`](results/2026-12-24/tsc-aux-two-vcpu/README.md).
 - The LAPIC probe now targets a selected guest CPU through `/dev/cpu/N/msr`
   and QMP `human-monitor-command`'s local `cpu-index` argument. On QEMU 11.1.2,
   the two-clone isolation sequence passed independently on vCPU 0 and vCPU 1;

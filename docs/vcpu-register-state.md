@@ -94,6 +94,12 @@ clones. The workload's user GS base was observed on CPU 0. These are paused
 snapshots, not independent writes to those registers. Raw data:
 [`current two-vCPU register run`](../results/2026-12-24/vcpu-register-state-two-vcpu/README.md).
 
+The current-build two-vCPU `IA32_TSC_AUX` isolation integration also passed.
+Each guest CPU received distinct values in clones A and B; writes to one clone
+left the sibling's value unchanged, and all original CPU 0/CPU 1 values were
+restored. This checks one MSR only. See
+[`TSC_AUX result`](../results/2026-12-24/tsc-aux-two-vcpu/README.md).
+
 An earlier `/dev/mem`-only attempt read back the value from its mapping but
 QEMU continued to report TPR `0x10`; that raw failed observation is retained
 separately. A first task-priority-class attempt also timed out on the guest

@@ -1,0 +1,60 @@
+{
+  "status": "passed",
+  "test": "guest_tsc_aux_writes_are_private_for_every_vcpu",
+  "host_kernel": "6.18.68-1-lts",
+  "finished_utc": "2026-12-24T14:56:33.168562+00:00",
+  "guest_vcpus": 2,
+  "verified": true,
+  "per_vcpu": [
+    {
+      "a": {
+        "after_a_write": 2702966784,
+        "after_b_write": 2702966784,
+        "original": 0,
+        "restored": 0,
+        "target": 2702966784
+      },
+      "b": {
+        "after_a_write": 0,
+        "after_b_write": 2964324352,
+        "original": 0,
+        "restored": 0,
+        "target": 2964324352
+      },
+      "cpu_index": 0,
+      "msr": "IA32_TSC_AUX (0xc0000103)",
+      "status": "verified",
+      "write_readbacks": {
+        "a": 2702966784,
+        "a_restore": 0,
+        "b": 2964324352,
+        "b_restore": 0
+      }
+    },
+    {
+      "a": {
+        "after_a_write": 2702966785,
+        "after_b_write": 2702966785,
+        "original": 1,
+        "restored": 1,
+        "target": 2702966785
+      },
+      "b": {
+        "after_a_write": 1,
+        "after_b_write": 2964324353,
+        "original": 1,
+        "restored": 1,
+        "target": 2964324353
+      },
+      "cpu_index": 1,
+      "msr": "IA32_TSC_AUX (0xc0000103)",
+      "status": "verified",
+      "write_readbacks": {
+        "a": 2702966785,
+        "a_restore": 1,
+        "b": 2964324353,
+        "b_restore": 1
+      }
+    }
+  ]
+}
