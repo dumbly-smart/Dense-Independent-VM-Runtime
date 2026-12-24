@@ -20,6 +20,7 @@ class RepeatSummaryTests(unittest.TestCase):
                     "ram_mapping_ksm_kib": {"before": 2, "after": 3 + delta},
                     "process_ksm_merging_pages": {"before": 1, "after": 2 + delta},
                     "process_ksm_profit_bytes": {"before": -10, "after": -5 + delta},
+                    "process_ksm_mergeable_clones": {"before": 1, "after": 2},
                 },
                 "with_ksm": {
                     "clone_pss_kib": {"before": 100, "after": 120 + delta},
@@ -28,6 +29,7 @@ class RepeatSummaryTests(unittest.TestCase):
                     "ram_mapping_ksm_kib": {"before": 3, "after": 4 + delta},
                     "process_ksm_merging_pages": {"before": 3, "after": 4 + delta},
                     "process_ksm_profit_bytes": {"before": 6, "after": 7 + delta},
+                    "process_ksm_mergeable_clones": {"before": 0, "after": 1},
                     "ksm_counter_deltas": {"pages_shared": shared, "pages_sharing": shared // 2},
                     "ksmd_cpu_ticks_delta": 3,
                 },
@@ -46,6 +48,7 @@ class RepeatSummaryTests(unittest.TestCase):
         self.assertEqual(summary["with_ksm_ram_mapping_ksm_kib_after"]["per_trial"], [4.0, 14.0, 24.0])
         self.assertEqual(summary["control_process_ksm_merging_pages_after"]["median"], 12)
         self.assertEqual(summary["with_ksm_process_ksm_profit_bytes_after"]["median"], 17)
+        self.assertEqual(summary["with_ksm_process_ksm_mergeable_clones_after"]["median"], 1)
 
     def test_empty_trial_set_keeps_statistics_unknown(self):
         summary = repeat.summarize_trials([])
@@ -53,6 +56,7 @@ class RepeatSummaryTests(unittest.TestCase):
         self.assertEqual(summary["ksm_pss_delta_kib"]["known_count"], 0)
         self.assertIsNone(summary["with_ksm_process_ksm_kib_after"]["median"])
         self.assertIsNone(summary["with_ksm_process_ksm_merging_pages_after"]["median"])
+        self.assertIsNone(summary["with_ksm_process_ksm_mergeable_clones_after"]["median"])
 
 
 if __name__ == "__main__":

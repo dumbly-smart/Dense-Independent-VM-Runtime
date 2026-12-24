@@ -58,7 +58,9 @@ fn preserves_optional_mapping_and_process_ksm_accounting() {
                 "fields":{
                     "ksm_merging_pages":pages,
                     "ksm_zero_pages":index as u64,
-                    "ksm_process_profit":(pages as i64 * 4096) - 8192
+                    "ksm_process_profit":(pages as i64 * 4096) - 8192,
+                    "ksm_mergeable":index == 0,
+                    "ksm_merge_any":index == 1
                 }
             });
         }
@@ -76,6 +78,14 @@ fn preserves_optional_mapping_and_process_ksm_accounting() {
     );
     assert_eq!(
         report["after_divergence"]["ksm"]["process_ksm_zero_pages"],
+        1
+    );
+    assert_eq!(
+        report["before_divergence"]["ksm"]["process_ksm_mergeable_clone_count"],
+        1
+    );
+    assert_eq!(
+        report["before_divergence"]["ksm"]["process_ksm_merge_any_clone_count"],
         1
     );
 }

@@ -126,9 +126,10 @@ strings from sysfs are normalized to integers. Missing measurements stay
 result files without the field remain explicitly unknown. Fresh probe
 snapshots also capture each QEMU process's `/proc/PID/ksm_stat`; paired
 summaries aggregate `ksm_merging_pages`, `ksm_zero_pages`, and
-`ksm_process_profit` separately for each phase. These process-specific fields
-improve attribution but still include all KSM-eligible mappings in that QEMU
-process, not just the template RAM file. A live two-clone QEMU/KVM probe on
+`ksm_process_profit` separately for each phase, and count QEMU processes with
+`ksm_mergeable` and `ksm_merge_any` set. These process-specific fields improve
+attribution but still include all KSM-eligible mappings in that QEMU process,
+not just the template RAM file. A live two-clone QEMU/KVM probe on
 QEMU 11.1.4 / Linux 6.18.68-1-lts confirmed that both QEMU processes exposed
 the file. With host KSM at `run=0`, both reported zero merging/zero pages and
 zero KSM KiB before and after divergence. This validates collection only, not

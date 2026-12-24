@@ -37,6 +37,8 @@ def summarize_trials(trials: list[dict[str, Any]]) -> dict[str, Any]:
         "with_ksm_process_ksm_merging_pages_after": lambda c: c["with_ksm"]["process_ksm_merging_pages"]["after"],
         "control_process_ksm_profit_bytes_after": lambda c: c["control"]["process_ksm_profit_bytes"]["after"],
         "with_ksm_process_ksm_profit_bytes_after": lambda c: c["with_ksm"]["process_ksm_profit_bytes"]["after"],
+        "control_process_ksm_mergeable_clones_after": lambda c: c["control"]["process_ksm_mergeable_clones"]["after"],
+        "with_ksm_process_ksm_mergeable_clones_after": lambda c: c["with_ksm"]["process_ksm_mergeable_clones"]["after"],
         "ksm_pages_shared_delta": lambda c: c["with_ksm"]["ksm_counter_deltas"]["pages_shared"],
         "ksm_pages_sharing_delta": lambda c: c["with_ksm"]["ksm_counter_deltas"]["pages_sharing"],
         "ksmd_cpu_ticks_delta": lambda c: c["with_ksm"]["ksmd_cpu_ticks_delta"],

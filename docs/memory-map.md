@@ -61,8 +61,9 @@ the state directory and `/proc/<pid>`.
   a DenseVM-only attribution. See the [kernel field definitions](https://docs.kernel.org/filesystems/proc.html#proc-pid-ksm-stat-information-about-the-process-s-ksm-status).
 - The `densevm stats RESULT.json` output also has a `ksm` section for before/after
   clone snapshots. It sums per-process and RAM-mapping KSM KiB, process
-  merging/zero pages, and process-profit bytes across clones. If any clone or
-  kernel lacks a field, that aggregate is `null`.
+  merging/zero pages, and process-profit bytes across clones, plus counts of
+  clones reported as mergeable and merge-any. If any clone or kernel lacks a
+  field, that aggregate is `null`.
 - A `Private_Clean` page may still refer to file-backed template contents; it
   is called private because only this process maps it at sample time. A single
   process cannot demonstrate inter-process page sharing by itself.

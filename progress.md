@@ -71,7 +71,8 @@ the tested QEMU, kernel, guest, devices, and workload.
   It also reports `/proc/<pid>/ksm_stat` fields when exposed. Fresh probe
   snapshots now preserve those per-process fields, and KSM pair summaries
   report phase-by-phase totals for merging pages, zero pages, and process
-  profit. The 2026-12-24 CLI smoke reported 0 merging pages and a zero
+  profit, plus counts of mergeable processes and `merge_any` processes. The
+  2026-12-24 CLI smoke reported 0 merging pages and a zero
   process-profit estimate for its private mapping; this confirms parsing only
   and did not observe any KSM merges. Existing host KSM experiment files
   predate these per-process fields. A current-build two-clone KVM probe then

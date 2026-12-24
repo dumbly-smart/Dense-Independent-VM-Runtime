@@ -39,6 +39,15 @@ fn sum_optional_ksm_stat(clones: &[Value], field: &str) -> Value {
     json!(total)
 }
 
+fn count_process_ksm_flag(clones: &[Value], field: &str) -> Value {
+    let Some(count) = clones.iter().try_fold(0u64, |count, clone| {
+        Some(count + u64::from(clone["ksm_stat"]["fields"][field].as_bool()?))
+    }) else {
+        return Value::Null;
+    };
+    json!(count)
+}
+
 fn snapshot_summary(snapshot: &Value, count: u64) -> Result<Value, String> {
     let clones = snapshot["clones"]
         .as_array()
@@ -66,6 +75,8 @@ fn snapshot_summary(snapshot: &Value, count: u64) -> Result<Value, String> {
         "process_ksm_merging_pages":sum_optional_ksm_stat(clones, "ksm_merging_pages"),
         "process_ksm_zero_pages":sum_optional_ksm_stat(clones, "ksm_zero_pages"),
         "process_ksm_profit_bytes":sum_optional_ksm_stat(clones, "ksm_process_profit"),
+        "process_ksm_mergeable_clone_count":count_process_ksm_flag(clones, "ksm_mergeable"),
+        "process_ksm_merge_any_clone_count":count_process_ksm_flag(clones, "ksm_merge_any"),
         "accounting":"KSM counters are separate from shared/private totals and may be unavailable on older kernels",
     });
     Ok(json!({
