@@ -181,7 +181,8 @@ coverage only; no KSM page merge was observed. [Saved JSON](results/2026-12-24/k
 The post-change two-clone KVM isolation probe also completed with KSM disabled.
 Both live QEMU processes exposed `ksm_stat` and reported zero merging pages,
 zero KSM zero pages, and zero KSM KiB before and after guest RAM divergence.
-This verifies probe collection from QEMU, not positive KSM merging. [Saved
+`densevm stats` preserved those values in its aggregate report. This verifies
+probe and report collection from QEMU, not positive KSM merging. [Saved
 summary](results/2026-12-24/ksm-qemu-probe-smoke.json).
 
 The same page estimates are now attached to main probe RAM-mapping snapshots.

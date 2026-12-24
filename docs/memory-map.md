@@ -59,7 +59,7 @@ the state directory and `/proc/<pid>`.
   `ksm_process_profit` is the kernel's saved-byte estimate after KSM metadata
   overhead. It is process-specific, but remains kernel accounting rather than
   a DenseVM-only attribution. See the [kernel field definitions](https://docs.kernel.org/filesystems/proc.html#proc-pid-ksm-stat-information-about-the-process-s-ksm-status).
-- The main `densevm report` output also has a `ksm` section for before/after
+- The `densevm stats RESULT.json` output also has a `ksm` section for before/after
   clone snapshots. It sums per-process and RAM-mapping KSM KiB, process
   merging/zero pages, and process-profit bytes across clones. If any clone or
   kernel lacks a field, that aggregate is `null`.
