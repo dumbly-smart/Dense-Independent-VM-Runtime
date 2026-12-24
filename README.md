@@ -123,8 +123,8 @@ The two-clone KVM RAM/disk isolation probe also succeeded; see
 [`results/kvm-recovery-2026-10-30/`](results/kvm-recovery-2026-10-30/).
 `--divergence-mib` controls how much of A's 32 MiB test region is dirtied;
 `--divergence-percent` supports exact page-count sweeps from 0% to 100%.
-The `memory-map` command reports `/proc/smaps` sharing/private totals and
-page-count estimates for the matching RAM mapping; see
+The `memory-map` command reports `/proc/smaps` sharing/private totals, an
+optional kernel KSM count, and page-count estimates for the matching RAM mapping; see
 [`docs/memory-map.md`](docs/memory-map.md) for their limits.
 
 ## Current research status
@@ -134,15 +134,14 @@ page-count estimates for the matching RAM mapping; see
 | Demonstrated | Separate QEMU/KVM guests resume from one frozen state, share unchanged RAM pages, COW private RAM writes, and use private qcow2 overlays. Live 2/4/8/16 synthetic-clone scale measurements and a six-point 8-clone divergence sweep are saved under `results/`. |
 | Isolation tested | Guest RAM and disk writes, unique MAC/machine-id/hostname/vmgenid, guest OOM, guest kernel panic, guest reboot, QEMU process termination, and a six-guest Alpine range. A four-clone Alpine run starts a process in one guest and verifies zero matching processes in all three siblings. |
 | Partial | The opt-in Alpine profile verifies unique OpenSSH host-key fingerprints, DHCP option 61 identity, and the tested kernel's VMGenID reaction. The 2026-10-30 KVM probe captures GPRs and CR0/CR2/CR3/CR4/EFER for CPU indexes 0 and 1 and matches guest-specific user GS bases on a userspace CPU. Control-register values are snapshots; independent writes remain untested. Several guest-write runs changed A's TPR while B stayed at its own value, then changed B's TPR while A stayed independent; both original values were restored. The latest two-vCPU run verified the sequence separately on CPU 0 and CPU 1. This demonstrates TPR subpriority isolation only. Other APIC registers, pending interrupts, and other MSRs remain unverified. Two parked-guest samples record wall clock, uptime, timerfd expirations, aggregate local-timer interrupts, and RTC epoch but cannot locate timer events within the pause. In repeated RTC-alarm probes, running controls fired, while alarms set before a seven-second QMP pause missed in the host and monotonic RTC clock modes. A controlled two-run-per-mode comparison on QEMU 11.1.2 / Linux 7.2.11 found that both `clock=vm` alarms fired after resume in both runs, while both host and `rt` alarms missed in both runs. Timeout diagnostics for host/rt show the alarm enabled (`alarm_IRQ: yes`) but no event pending (`alrm_pending: no`) after RTC time passed the alarm. Details and raw records are in [`docs/rtc-clock-experiment.md`](docs/rtc-clock-experiment.md). Cgroup-v2 samples include charged kernel/KVM memory, but they do not cover every host allocation. Other distributions' identity behavior remains unverified. QMP parking nearly stops guest clock progress. |
-| Host blocked | Positive native-host KSM measurements require write access to host-global `/sys/kernel/mm/ksm/run`; this user cannot change it. A nested two-clone KSM pilot and 0/5/10/25/50/100% divergence sweep completed inside a disposable Alpine guest, but did not measure native host savings. Host KSM stayed disabled. See the [nested sweep](results/2026-12-24/nested-ksm/divergence-sweep/README.md) and [KSM permission evidence](results/kvm-recovery-2026-10-30/ksm-current-permission-check.json). |
+| Native KSM measured | The host-off/on and host-pre-enabled paired runs plus five repeated pairs and a three-pair-per-point 0/5/10/25/50/100% divergence sweep completed on 2026-12-24. The PSS gap stayed roughly 5.4–5.8 MiB across divergence and `pages_sharing` stayed near 16–17 pages, so the experiment did not show a divergence-dependent KSM benefit. Counters are host-global, small samples are sequential, and the measurements do not establish KSM's value for other workloads. Raw data and limitations are in [`results/2026-12-24/native-ksm/`](results/2026-12-24/native-ksm/). |
 | Experimental | Repeated migration proofs materialize v2/v3/v4 child RAM/disk templates; v4 stores relative lineage and qcow2 backing references. A moved three-generation synthetic tree passed Python/Rust validation, qcow2 chain inspection, and a fresh QEMU restore/COW run. `densevm validate template-tree ROOT` hashes every discovered generation's referenced artifacts and reports duplicate IDs. `densevm template gc-plan` reports verified candidates without deleting them; explicit `template gc ... --apply` removes only manifest-listed files from one unreferenced leaf and preserves other entries. A synced journal and `template gc-recover ... --apply` roll forward process-interrupted deletion. DenseVM publication and clone-start paths coordinate through advisory locks. External QEMU references, power-loss durability, partial moves, and legacy v1-v3 relocation remain open. See [`docs/template-tree.md`](docs/template-tree.md). |
 | Deferred | Automatic policy-driven or background template collection and TCG translated-code sharing. Explicit leaf collection is implemented; KVM guests still execute their own instructions. |
 
 The paired KSM harness and its output format are documented in
-[`docs/ksm-experiment.md`](docs/ksm-experiment.md). It is ready for an
-administrator-enabled host; the current permission refusal is recorded under
-`results/2026-10-24/ksm-comparison-blocked/` and refreshed at
-`results/kvm-recovery-2026-10-30/ksm-current-permission-check.json`.
+[`docs/ksm-experiment.md`](docs/ksm-experiment.md). Native host runs, repeated
+pairs, and the divergence sweep are complete for the tested configuration;
+the results do not establish a useful KSM benefit there.
 The nested pilot and sweep are separately documented under
 [`results/2026-12-24/nested-ksm/`](results/2026-12-24/nested-ksm/); they do not
 close the native-host measurement.

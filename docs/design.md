@@ -124,14 +124,16 @@ QMP captures distinct general-purpose register snapshots for two clones and
 records CR0/CR2/CR3/CR4/EFER for each vCPU. The control-register values are
 snapshots only; independent writes, other MSRs, detailed APIC state, and
 pending-interrupt checks remain open. Remaining gates are broader distribution
-coverage, exact timer interrupt and RTC alarm behavior, positive native-host
-KSM measurements, and complete kernel-memory accounting. A nested KSM pilot
-and 0/5/10/25/50/100% divergence sweep completed inside a disposable Alpine
-guest; they did not measure native-host sharing. Native KSM remains blocked by
-the current user's permissions for host-global sysfs. See
-[`nested sweep`](../results/2026-12-24/nested-ksm/divergence-sweep/README.md)
-and the read-only
-`results/kvm-recovery-2026-10-30/ksm-current-permission-check.json`.
+coverage, exact timer interrupt and RTC alarm behavior, and complete
+kernel-memory accounting. Native host KSM comparisons, five repeated pairs,
+and a three-pair-per-point 0/5/10/25/50/100% divergence sweep have now run.
+The PSS gap remained roughly 5.4–5.8 MiB across the sweep, while
+`pages_sharing` stayed near 16–17 pages. This setup produced no evidence of a
+divergence-dependent KSM benefit; counters remain host-global and samples are
+small. See [`native KSM results`](../results/2026-12-24/native-ksm/README.md)
+and the separate [`nested sweep`](../results/2026-12-24/nested-ksm/divergence-sweep/README.md).
+The `memory-map` report now includes the kernel's per-process `KSM` field when
+the host exposes it, while preserving an unknown value when unavailable.
 Recursive template-tree COW proofs materialize generated
 levels with relative v4 lineage; DenseVM can inspect metadata, verify hashes,
 catalog parent links, and start/stop persistent clones from relocated trees.

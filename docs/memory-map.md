@@ -3,7 +3,8 @@
 `densevm memory-map PID RAM_FILE` reads the matching file-backed entries in
 `/proc/PID/smaps`. It reports the resident, proportional, shared, and private
 KiB totals already used by DenseVM's measurements, plus page-count estimates
-for resident, shared, private, and private-dirty RAM.
+for resident, shared, private, private-dirty, and KSM-merged RAM when the
+kernel exposes that counter.
 
 The estimates use the host's base page size from `getconf PAGESIZE`. Each KiB
 total is converted to bytes and rounded to the nearest page. PSS is deliberately
@@ -42,6 +43,12 @@ the state directory and `/proc/<pid>`.
   useful indicator of divergence, but not a precise count of guest writes:
   QEMU can dirty guest RAM for other reasons, and some guest changes need not
   appear as a private dirty page at the instant sampled.
+- `ksm_pages_estimate` comes from the kernel's `KSM` field in each matching
+  `smaps` entry. It counts memory currently attributed to KSM and is separate
+  from the ordinary `Shared_Clean` and `Shared_Dirty` classifications. Kernels
+  that do not expose `KSM` produce `null` for both the KiB count and page
+  estimate; DenseVM does not interpret a missing field as zero. This is
+  per-process accounting, not a count of all KSM pages on the host.
 - A `Private_Clean` page may still refer to file-backed template contents; it
   is called private because only this process maps it at sample time. A single
   process cannot demonstrate inter-process page sharing by itself.

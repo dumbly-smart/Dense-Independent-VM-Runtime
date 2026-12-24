@@ -134,9 +134,13 @@ control with host `run=0`, KSM arm with `run=1`, and verified restoration to
 `run=0`. A separate run began with KSM already enabled, held it at `run=1` for
 both arms, and compared QEMU non-mergeable versus mergeable RAM. Raw result
 JSON, preflight, restoration status, and checksums are in
-[`native KSM results`](../results/2026-12-24/native-ksm/README.md). These are
-single-run two-clone measurements; global counter changes are not attributable
-solely to DenseVM, and the small PSS deltas do not establish a density benefit.
+[`native KSM results`](../results/2026-12-24/native-ksm/README.md). Follow-up
+work added five paired repetitions and three pairs at each of six divergence
+levels. The PSS difference remained in a narrow band and host
+`pages_sharing` stayed near 16–17 pages, without a divergence-dependent trend.
+Global counter changes are not attributable solely to DenseVM, so this is no
+evidence of a useful KSM benefit for this setup. It does not establish KSM's
+value for other workloads.
 
 A bounded nested-KVM pilot did run the paired experiment inside a disposable
 Alpine guest. It observed positive guest-kernel KSM counter deltas and restored

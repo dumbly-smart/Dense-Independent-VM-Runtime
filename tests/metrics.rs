@@ -80,7 +80,7 @@ fn rejects_missing_pss_instead_of_reporting_zero() {
 
 #[test]
 fn sums_only_the_template_ram_file_mappings() {
-    let sample = "1000-2000 rw-p 00000000 00:00 0 /tmp/memory.img\nRss: 40 kB\nPss: 20 kB\nShared_Clean: 30 kB\nShared_Dirty: 0 kB\nPrivate_Clean: 0 kB\nPrivate_Dirty: 10 kB\n2000-3000 rw-p 00000000 00:00 0 [heap]\nRss: 90 kB\nPss: 90 kB\nShared_Clean: 0 kB\nShared_Dirty: 0 kB\nPrivate_Clean: 0 kB\nPrivate_Dirty: 90 kB\n3000-4000 rw-p 00000000 00:00 0 /tmp/memory.img\nRss: 20 kB\nPss: 10 kB\nShared_Clean: 20 kB\nShared_Dirty: 0 kB\nPrivate_Clean: 0 kB\nPrivate_Dirty: 0 kB\n";
+    let sample = "1000-2000 rw-p 00000000 00:00 0 /tmp/memory.img\nRss: 40 kB\nPss: 20 kB\nShared_Clean: 30 kB\nShared_Dirty: 0 kB\nPrivate_Clean: 0 kB\nPrivate_Dirty: 10 kB\nKSM: 4 kB\n2000-3000 rw-p 00000000 00:00 0 [heap]\nRss: 90 kB\nPss: 90 kB\nShared_Clean: 0 kB\nShared_Dirty: 0 kB\nPrivate_Clean: 0 kB\nPrivate_Dirty: 90 kB\nKSM: 32 kB\n3000-4000 rw-p 00000000 00:00 0 /tmp/memory.img\nRss: 20 kB\nPss: 10 kB\nShared_Clean: 20 kB\nShared_Dirty: 0 kB\nPrivate_Clean: 0 kB\nPrivate_Dirty: 0 kB\nKSM: 8 kB\n";
     assert_eq!(
         parse_smaps_for_path(sample, "/tmp/memory.img").unwrap(),
         MemoryTotals {
@@ -90,7 +90,7 @@ fn sums_only_the_template_ram_file_mappings() {
             shared_dirty_kib: 0,
             private_clean_kib: 0,
             private_dirty_kib: 10,
-            ksm_kib: None,
+            ksm_kib: Some(12),
         }
     );
     assert!(parse_smaps_for_path(sample, "/tmp/absent.img").is_err());
