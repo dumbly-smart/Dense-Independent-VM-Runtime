@@ -1,0 +1,286 @@
+{
+  "host_ksm_final": "0",
+  "host_ksm_initial": "0",
+  "host_setting_restored": true,
+  "interpretation": "KSM counters and ksmd ticks are host-global; these repeated measurements do not attribute all changes to DenseVM.",
+  "runs_completed": 3,
+  "runs_requested": 3,
+  "schema_version": 1,
+  "statistics": {
+    "control_pss_delta_kib": {
+      "known_count": 3,
+      "max": 3448.0,
+      "median": 3356.0,
+      "min": 3351.0,
+      "per_trial": [
+        3351.0,
+        3356.0,
+        3448.0
+      ]
+    },
+    "ksm_pages_shared_delta": {
+      "known_count": 3,
+      "max": 381.0,
+      "median": 355.0,
+      "min": 339.0,
+      "per_trial": [
+        355.0,
+        339.0,
+        381.0
+      ]
+    },
+    "ksm_pages_sharing_delta": {
+      "known_count": 3,
+      "max": 18.0,
+      "median": 17.0,
+      "min": 16.0,
+      "per_trial": [
+        16.0,
+        17.0,
+        18.0
+      ]
+    },
+    "ksm_pss_delta_kib": {
+      "known_count": 3,
+      "max": 3502.0,
+      "median": 3424.0,
+      "min": 3366.0,
+      "per_trial": [
+        3424.0,
+        3502.0,
+        3366.0
+      ]
+    },
+    "ksmd_cpu_ticks_delta": {
+      "known_count": 3,
+      "max": 6.0,
+      "median": 6.0,
+      "min": 5.0,
+      "per_trial": [
+        6.0,
+        6.0,
+        5.0
+      ]
+    },
+    "paired_after_pss_reduction_kib": {
+      "known_count": 3,
+      "max": 5546.0,
+      "median": 5487.0,
+      "min": 4682.0,
+      "per_trial": [
+        5546.0,
+        5487.0,
+        4682.0
+      ]
+    },
+    "paired_after_ram_mapping_pss_reduction_kib": {
+      "known_count": 3,
+      "max": 1497.0,
+      "median": 1270.0,
+      "min": 1086.0,
+      "per_trial": [
+        1497.0,
+        1270.0,
+        1086.0
+      ]
+    }
+  },
+  "status": "complete",
+  "trials": [
+    {
+      "comparison": {
+        "comparison_mode": "host-toggled",
+        "configuration": {
+          "clone_count": 2,
+          "divergence_pages": 819,
+          "divergence_scope": "clone A only",
+          "guest": {
+            "kind": "synthetic-initramfs"
+          },
+          "guest_ram_mib": 256,
+          "kernel_version": "6.18.68-1-lts",
+          "kvm_accessible": true,
+          "page_size_bytes": 4096,
+          "qemu_version": "QEMU emulator version 11.1.4"
+        },
+        "control": {
+          "clone_pss_kib": {
+            "after": 112900,
+            "before": 109549
+          },
+          "ksm_counter_deltas": {
+            "pages_shared": 0,
+            "pages_sharing": 0,
+            "pages_unshared": 0,
+            "pages_volatile": 0
+          },
+          "ksm_requested": false,
+          "ksm_run_at_result": 0,
+          "ksm_telemetry_scope": "host-global counters; other KSM workloads may affect deltas",
+          "ksmd_cpu_ticks_delta": 0,
+          "ram_mapping_pss_kib": {
+            "after": 34472,
+            "before": 31116
+          },
+          "source_result": "/tmp/densevm-ksm-01-v8_c2qc5/pair/template-cow/result.json"
+        },
+        "counter_scope_warning": "KSM counters and ksmd CPU ticks are host-global; concurrent host workloads can affect these deltas and they cannot be attributed solely to DenseVM.",
+        "experiment": "template-cow-versus-template-cow-plus-ksm",
+        "schema_version": 1,
+        "status": "paired",
+        "with_ksm": {
+          "clone_pss_kib": {
+            "after": 107354,
+            "before": 103930
+          },
+          "ksm_counter_deltas": {
+            "pages_shared": 355,
+            "pages_sharing": 16,
+            "pages_unshared": 138,
+            "pages_volatile": 188
+          },
+          "ksm_requested": true,
+          "ksm_run_at_result": 1,
+          "ksm_telemetry_scope": "host-global counters; other KSM workloads may affect deltas",
+          "ksmd_cpu_ticks_delta": 6,
+          "ram_mapping_pss_kib": {
+            "after": 32975,
+            "before": 29550
+          },
+          "source_result": "/tmp/densevm-ksm-01-v8_c2qc5/pair/template-cow-plus-ksm/result.json"
+        }
+      },
+      "trial": "trial-01"
+    },
+    {
+      "comparison": {
+        "comparison_mode": "host-toggled",
+        "configuration": {
+          "clone_count": 2,
+          "divergence_pages": 819,
+          "divergence_scope": "clone A only",
+          "guest": {
+            "kind": "synthetic-initramfs"
+          },
+          "guest_ram_mib": 256,
+          "kernel_version": "6.18.68-1-lts",
+          "kvm_accessible": true,
+          "page_size_bytes": 4096,
+          "qemu_version": "QEMU emulator version 11.1.4"
+        },
+        "control": {
+          "clone_pss_kib": {
+            "after": 112922,
+            "before": 109566
+          },
+          "ksm_counter_deltas": {
+            "pages_shared": 0,
+            "pages_sharing": 0,
+            "pages_unshared": 0,
+            "pages_volatile": 0
+          },
+          "ksm_requested": false,
+          "ksm_run_at_result": 0,
+          "ksm_telemetry_scope": "host-global counters; other KSM workloads may affect deltas",
+          "ksmd_cpu_ticks_delta": 0,
+          "ram_mapping_pss_kib": {
+            "after": 34596,
+            "before": 31240
+          },
+          "source_result": "/tmp/densevm-ksm-02-7os3mc97/pair/template-cow/result.json"
+        },
+        "counter_scope_warning": "KSM counters and ksmd CPU ticks are host-global; concurrent host workloads can affect these deltas and they cannot be attributed solely to DenseVM.",
+        "experiment": "template-cow-versus-template-cow-plus-ksm",
+        "schema_version": 1,
+        "status": "paired",
+        "with_ksm": {
+          "clone_pss_kib": {
+            "after": 107435,
+            "before": 103933
+          },
+          "ksm_counter_deltas": {
+            "pages_shared": 339,
+            "pages_sharing": 17,
+            "pages_unshared": 154,
+            "pages_volatile": 196
+          },
+          "ksm_requested": true,
+          "ksm_run_at_result": 1,
+          "ksm_telemetry_scope": "host-global counters; other KSM workloads may affect deltas",
+          "ksmd_cpu_ticks_delta": 6,
+          "ram_mapping_pss_kib": {
+            "after": 33326,
+            "before": 29824
+          },
+          "source_result": "/tmp/densevm-ksm-02-7os3mc97/pair/template-cow-plus-ksm/result.json"
+        }
+      },
+      "trial": "trial-02"
+    },
+    {
+      "comparison": {
+        "comparison_mode": "host-toggled",
+        "configuration": {
+          "clone_count": 2,
+          "divergence_pages": 819,
+          "divergence_scope": "clone A only",
+          "guest": {
+            "kind": "synthetic-initramfs"
+          },
+          "guest_ram_mib": 256,
+          "kernel_version": "6.18.68-1-lts",
+          "kvm_accessible": true,
+          "page_size_bytes": 4096,
+          "qemu_version": "QEMU emulator version 11.1.4"
+        },
+        "control": {
+          "clone_pss_kib": {
+            "after": 112007,
+            "before": 108559
+          },
+          "ksm_counter_deltas": {
+            "pages_shared": 0,
+            "pages_sharing": 0,
+            "pages_unshared": 0,
+            "pages_volatile": 0
+          },
+          "ksm_requested": false,
+          "ksm_run_at_result": 0,
+          "ksm_telemetry_scope": "host-global counters; other KSM workloads may affect deltas",
+          "ksmd_cpu_ticks_delta": 0,
+          "ram_mapping_pss_kib": {
+            "after": 33944,
+            "before": 30496
+          },
+          "source_result": "/tmp/densevm-ksm-03-uvnr27uj/pair/template-cow/result.json"
+        },
+        "counter_scope_warning": "KSM counters and ksmd CPU ticks are host-global; concurrent host workloads can affect these deltas and they cannot be attributed solely to DenseVM.",
+        "experiment": "template-cow-versus-template-cow-plus-ksm",
+        "schema_version": 1,
+        "status": "paired",
+        "with_ksm": {
+          "clone_pss_kib": {
+            "after": 107325,
+            "before": 103959
+          },
+          "ksm_counter_deltas": {
+            "pages_shared": 381,
+            "pages_sharing": 18,
+            "pages_unshared": 151,
+            "pages_volatile": 188
+          },
+          "ksm_requested": true,
+          "ksm_run_at_result": 1,
+          "ksm_telemetry_scope": "host-global counters; other KSM workloads may affect deltas",
+          "ksmd_cpu_ticks_delta": 5,
+          "ram_mapping_pss_kib": {
+            "after": 32858,
+            "before": 29486
+          },
+          "source_result": "/tmp/densevm-ksm-03-uvnr27uj/pair/template-cow-plus-ksm/result.json"
+        }
+      },
+      "trial": "trial-03"
+    }
+  ]
+}

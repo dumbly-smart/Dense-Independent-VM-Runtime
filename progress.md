@@ -66,8 +66,12 @@ the tested QEMU, kernel, guest, devices, and workload.
   KiB range. This single sequential set is descriptive; global KSM counters
   cannot be attributed only to DenseVM, and more workloads/counts are needed.
   See the [five-pair evidence](results/2026-12-24/native-ksm/repeated-5/README.md).
-  A six-point native divergence driver is implemented at
-  `experiments/ksm/divergence_sweep.py`; its 18-pair run remains to be launched.
+  The six-point native sweep completed 18 pairs and restored host KSM to `0`.
+  Paired process-PSS differences remained around 5.4–5.8 MiB from 0% through
+  100% divergence, while median `pages_sharing` remained 16–17 pages. The PSS
+  difference did not track divergence and cannot be attributed to KSM; this
+  setup shows no measurable divergence-dependent KSM benefit. See the
+  [six-point sweep](results/2026-12-24/native-ksm/divergence-six-point/README.md).
   A six-point 0/5/10/25/50/100% nested divergence sweep completed, but its
   measurements are still inside the disposable guest and do not close the
   native-host task. Evidence: [nested KSM pilot](results/2026-12-24/nested-ksm/README.md)
