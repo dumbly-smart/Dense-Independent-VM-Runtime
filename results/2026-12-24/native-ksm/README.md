@@ -22,7 +22,12 @@ The mergeable arm observed `pages_shared +390`, `pages_sharing +16`, and
 
 Both results preserve raw probe JSON, preflight, comparison, and restoration
 status with checksums. The initial too-long-socket-path attempt is recorded in
-`failed-long-path.txt`. Neither run demonstrates that every changed global KSM
-page came from DenseVM, nor provides repeated statistical evidence of density
-improvement. The next useful step is repeated paired runs followed by controlled
-divergence points and larger clone counts, within the host memory budget.
+`failed-long-path.txt`. Neither initial run demonstrates that every changed
+global KSM page came from DenseVM or provides repeated statistical evidence of
+density improvement. The follow-up [five-pair run](repeated-5/README.md) and
+[six-point divergence sweep](divergence-six-point/README.md) were completed.
+Across the sweep, paired process PSS differences stayed near 5.4–5.8 MiB and
+`pages_sharing` stayed near 16–17 pages rather than tracking divergence. This
+setup therefore showed no measurable divergence-dependent KSM benefit. Global
+counters remain unattributed, the samples are small and sequential, and other
+workloads/counts remain untested.
