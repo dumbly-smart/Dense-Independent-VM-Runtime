@@ -124,7 +124,8 @@ The two-clone KVM RAM/disk isolation probe also succeeded; see
 `--divergence-mib` controls how much of A's 32 MiB test region is dirtied;
 `--divergence-percent` supports exact page-count sweeps from 0% to 100%.
 The `memory-map` command reports `/proc/smaps` sharing/private totals, an
-optional kernel KSM count, and page-count estimates for the matching RAM mapping; see
+optional kernel KSM count, `/proc/PID/ksm_stat` process status when available,
+and page-count estimates for the matching RAM mapping; see
 [`docs/memory-map.md`](docs/memory-map.md) for their limits.
 
 ## Current research status
