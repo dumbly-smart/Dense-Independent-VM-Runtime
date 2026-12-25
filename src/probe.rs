@@ -13,7 +13,14 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 const RAM_MIB: u64 = 256;
-const RAM_BYTES: u64 = RAM_MIB * 1024 * 1024;
+
+fn validate_ram_mib(ram_mib: u64) -> Result<(), String> {
+    if (64..=8192).contains(&ram_mib) && ram_mib % 64 == 0 {
+        Ok(())
+    } else {
+        Err("RAM must be a multiple of 64 MiB from 64 through 8192 MiB".into())
+    }
+}
 const TEST_REGION_MIB: u32 = 32;
 const TEST_REGION_PAGES: u32 = TEST_REGION_MIB * 256;
 const ACTIVE_CPU_BURN_MS: u64 = 1500;
@@ -531,6 +538,16 @@ fn login_prompt(stream: &mut UnixStream) -> Result<bool, String> {
 mod login_tests {
     use super::*;
 
+    #[test]
+    fn accepts_only_supported_guest_ram_sizes() {
+        assert!(validate_ram_mib(64).is_ok());
+        assert!(validate_ram_mib(256).is_ok());
+        assert!(validate_ram_mib(8192).is_ok());
+        for invalid in [0, 63, 65, 8193] {
+            assert!(validate_ram_mib(invalid).is_err());
+        }
+    }
+
     fn fake_bzimage(version: &str, pointer: u16, setup_sects: u8) -> Vec<u8> {
         let setup_sects = if setup_sects == 0 { 4 } else { setup_sects };
         let setup_end = 0x200 + usize::from(setup_sects) * 512;
@@ -878,6 +895,7 @@ mod login_tests {
         let before_ksm = crate::inspect::ksm_status().ok();
         let options = ProbeOptions {
             count: 2,
+            ram_mib: RAM_MIB,
             vcpus: 1,
             ksm: true,
             divergence_pages: 0,
@@ -1508,6 +1526,7 @@ fn launch(
     mac_at_boot: Option<&str>,
     incoming: bool,
     vcpus: u8,
+    ram_mib: u64,
     tcg: bool,
     translation_trace: Option<(&Path, bool)>,
     rtc_clock: Option<RtcClock>,
@@ -1523,13 +1542,14 @@ fn launch(
         if guest.merge { "on" } else { "off" }
     );
     let vcpu_arg = vcpus.to_string();
+    let ram_arg = format!("{ram_mib}M");
     cmd.args([
         "-machine",
         &machine,
         "-cpu",
         if tcg { "max" } else { "host" },
         "-m",
-        "256M",
+        &ram_arg,
         "-smp",
         &vcpu_arg,
     ]);
@@ -1539,12 +1559,12 @@ fn launch(
     if let RamBackend::File { path, source } = backend {
         let opts = if source {
             format!(
-                "memory-backend-file,id=ram,mem-path={},size=256M,share=on,readonly=off",
+                "memory-backend-file,id=ram,mem-path={},size={ram_mib}M,share=on,readonly=off",
                 path.display()
             )
         } else {
             format!(
-                "memory-backend-file,id=ram,mem-path={},size=256M,share=off,readonly=on,rom=off",
+                "memory-backend-file,id=ram,mem-path={},size={ram_mib}M,share=off,readonly=on,rom=off",
                 path.display()
             )
         };
@@ -3453,6 +3473,7 @@ pub fn run_experiment(
         out,
         ProbeOptions {
             count,
+            ram_mib: RAM_MIB,
             vcpus: 1,
             ksm,
             divergence_pages,
@@ -3478,6 +3499,7 @@ pub fn run_experiment(
 #[derive(Clone, Copy)]
 pub struct ProbeOptions<'a> {
     pub count: u32,
+    pub ram_mib: u64,
     pub vcpus: u8,
     pub ksm: bool,
     pub divergence_pages: u32,
@@ -3501,6 +3523,7 @@ pub struct ProbeOptions<'a> {
 pub fn run_options(out: &Path, options: ProbeOptions<'_>) -> Result<(), String> {
     let ProbeOptions {
         count,
+        ram_mib,
         vcpus,
         ksm,
         divergence_pages,
@@ -3514,6 +3537,7 @@ pub fn run_options(out: &Path, options: ProbeOptions<'_>) -> Result<(), String> 
     if !(1..=4).contains(&vcpus) {
         return Err("the template restore probe supports 1 through 4 vCPUs".into());
     }
+    validate_ram_mib(ram_mib)?;
     if divergence_pages > TEST_REGION_PAGES {
         return Err(format!(
             "RAM divergence must be at most {TEST_REGION_PAGES} pages"
@@ -3569,6 +3593,7 @@ fn run_two_clone(
 ) -> Result<(), String> {
     let ProbeOptions {
         count,
+        ram_mib,
         vcpus,
         ksm,
         divergence_pages,
@@ -3622,7 +3647,7 @@ fn run_two_clone(
         .parse()
         .map_err(|e| format!("invalid MemAvailable: {e}"))?;
     let vcpu_overhead_mib = 2 * u64::from(count) * u64::from(vcpus.saturating_sub(1)) * 64;
-    let estimated_clone_budget_kib = (u64::from(count) * RAM_MIB + vcpu_overhead_mib + 512) * 1024;
+    let estimated_clone_budget_kib = (u64::from(count) * ram_mib + vcpu_overhead_mib + 512) * 1024;
     let required_available_kib = estimated_clone_budget_kib.max(2 * 1024 * 1024);
     if available_kib < required_available_kib {
         return Err(format!(
@@ -3672,6 +3697,7 @@ fn run_two_clone(
             Some(&mac),
             false,
             vcpus,
+            ram_mib,
             false,
             None,
             qemu_rtc_clock,
@@ -3716,7 +3742,7 @@ fn run_two_clone(
 
     let ram = out.join("memory.img");
     File::create(&ram)
-        .and_then(|file| file.set_len(RAM_BYTES))
+        .and_then(|file| file.set_len(ram_mib * 1024 * 1024))
         .map_err(|e| e.to_string())?;
     let mut template = launch(
         &out,
@@ -3730,6 +3756,7 @@ fn run_two_clone(
         None,
         false,
         vcpus,
+        ram_mib,
         false,
         None,
         qemu_rtc_clock,
@@ -3832,6 +3859,7 @@ fn run_two_clone(
         None,
         true,
         vcpus,
+        ram_mib,
         false,
         None,
         qemu_rtc_clock,
@@ -3848,6 +3876,7 @@ fn run_two_clone(
         None,
         true,
         vcpus,
+        ram_mib,
         false,
         None,
         qemu_rtc_clock,
@@ -3884,6 +3913,7 @@ fn run_two_clone(
             None,
             true,
             vcpus,
+            ram_mib,
             false,
             None,
             qemu_rtc_clock,
@@ -4829,7 +4859,7 @@ fn run_two_clone(
         "distribution_checkpoint":distribution,
         "qemu_version":output(Command::new("qemu-system-x86_64").arg("--version"))?.lines().next(),
         "kernel_version":output(Command::new("uname").arg("-r"))?.trim(),
-        "guest_ram_mib":RAM_MIB,
+        "guest_ram_mib":ram_mib,
         "guest_vcpus":vcpus,
         "divergence_region_bytes":u64::from(TEST_REGION_MIB)*1024*1024,
         "divergence_scope":if divergence_all { "all clones" } else { "clone A only" },
@@ -4843,7 +4873,7 @@ fn run_two_clone(
         "ksm_run":fs::read_to_string("/sys/kernel/mm/ksm/run").unwrap_or_default().trim(),
         "ksm_telemetry":{"scope":"host-global counters; other KSM workloads may affect deltas","counters_before":ksm_counters_before,"counters_after":ksm_counters_after,"ksmd_cpu_ticks_before":ksmd_cpu_ticks_before,"ksmd_cpu_ticks_after":ksmd_cpu_ticks_after,"ksmd_cpu_ticks_delta":ksmd_cpu_ticks_delta},
         "baseline":{"count":count,"vms":baseline_measurements,"cgroup_memory_at_measurement":baseline_cgroup_memory,"time_to_count_ready_ms":baseline_elapsed_ms,"idle_cpu_sample_interval_ms":baseline_cpu_sample_interval_ms,"active_cpu_sample_interval_ms":baseline_active_cpu_sample_interval_ms},
-        "template":{"qemu_command":template_command,"memory_file_bytes":RAM_BYTES,"memory_file_allocated_bytes":allocated_bytes(&ram)?,"memory_file_resident_bytes":memory_file_resident_bytes,"memory_sha256":ram_hash_after,"vmgenid":template_vmgenid,"machine_state_allocated_bytes":allocated_bytes(&state)?,"migration":template_migration},
+        "template":{"qemu_command":template_command,"memory_file_bytes":ram_mib * 1024 * 1024,"memory_file_allocated_bytes":allocated_bytes(&ram)?,"memory_file_resident_bytes":memory_file_resident_bytes,"memory_sha256":ram_hash_after,"vmgenid":template_vmgenid,"machine_state_allocated_bytes":allocated_bytes(&state)?,"migration":template_migration},
         "disk_storage":{"base_allocated_bytes":allocated_bytes(&base)?,"total_clone_overlay_allocated_bytes":total_overlay_allocated_bytes},
         "clones":{"count":count,"idle_cpu_sample_interval_ms":clone_cpu_sample_interval_ms,"a":{"pid":a.pid(),"qemu_command":a.command,"memory":before_a,"ram_mapping":before_ram_a,"idle_cpu_ticks":clone_idle_cpu_ticks[0],"after_ram_write_memory":after_ram_a,"after_ram_write_ram_mapping":after_ram_mapping_a,"mac_guest":a_mac_guest,"identity_guest":a_identity_guest,"vmgenid":a_vmgenid,"vcpu_indexes":a_vcpu_indexes,"overlay_initial_allocated_bytes":overlay_before[0],"overlay_final_allocated_bytes":overlay_after[0],"overlay_after_full_write_allocated_bytes":a_overlay_after_full_write,"migration":a_migration},
                   "b":{"pid":b.pid(),"qemu_command":b.command,"memory":before_b,"ram_mapping":before_ram_b,"idle_cpu_ticks":clone_idle_cpu_ticks[1],"after_a_ram_write_memory":after_ram_b,"after_a_ram_write_ram_mapping":after_ram_mapping_b,"mac_guest":b_mac_guest,"identity_guest":b_identity_guest,"vmgenid":b_vmgenid,"vcpu_indexes":b_vcpu_indexes,"overlay_initial_allocated_bytes":overlay_before[1],"overlay_final_allocated_bytes":overlay_after[1],"migration":b_migration},
@@ -5123,12 +5153,14 @@ fn vmgenid_reactions_verified(replies: &[String]) -> bool {
 pub fn run_baseline(
     out: &Path,
     count: u32,
+    ram_mib: u64,
     tcg: bool,
     trace_translations: bool,
 ) -> Result<(), String> {
     if count == 0 || count > 32 {
         return Err("baseline count must be between 1 and 32".to_string());
     }
+    validate_ram_mib(ram_mib)?;
     let socket_dir = prospective_output_dir(out)?;
     validate_output_socket_paths(&socket_dir, count, false)?;
     if trace_translations && !tcg {
@@ -5150,7 +5182,7 @@ pub fn run_baseline(
         .ok_or("MemAvailable missing from /proc/meminfo")?
         .parse()
         .map_err(|e| format!("invalid MemAvailable: {e}"))?;
-    let required_kib = u64::from(count) * 300 * 1024;
+    let required_kib = u64::from(count) * (ram_mib + 44) * 1024;
     if available_kib < required_kib {
         return Err(format!(
             "need {required_kib} KiB available for {count} baseline VMs; found {available_kib} KiB"
@@ -5195,6 +5227,7 @@ pub fn run_baseline(
             Some(&mac),
             false,
             1,
+            ram_mib,
             tcg,
             translation_log
                 .as_deref()
@@ -5300,7 +5333,7 @@ pub fn run_baseline(
         };
         guests.push(json!({"index":index,"pid":vm.pid(),"qemu_command":vm.command,"memory":measure(vm.pid())?,"idle_cpu_ticks":idle_cpu_ticks[index as usize],"active_cpu_ticks":active_cpu_ticks[index as usize],"active_cpu_percent_one_core":cpu_ticks_as_percent_of_one_core(active_cpu_ticks[index as usize], active_cpu_sample_interval_ms, ticks_per_second),"disk_allocated_bytes":allocated_bytes(&disk)?,"tcg_translation_trace":translation}));
     }
-    let mut result = json!({"experiment":"baseline","accelerator":if tcg { "tcg" } else { "kvm" },"guest_cpu_model":if tcg { "max" } else { "host" },"host":host,"count":count,"guest_ram_mib":RAM_MIB,"host_mem_available_kib_at_start":available_kib,"time_to_ready_ms":elapsed,"cgroup_memory_at_ready":cgroup_memory_at_ready,"idle_cpu_sample_interval_ms":idle_cpu_sample_interval_ms,"active_cpu_sample_interval_ms":active_cpu_sample_interval_ms,"active_cpu_workload":{"guest_command":format!("cpu-burn {ACTIVE_CPU_BURN_MS}"),"ticks_per_second":ticks_per_second},"cpu_ticks_units":"raw /proc/<pid>/stat scheduler ticks","translation_metrics":if trace_translations && trace_codegen_complete { "translate_block events, guest-PC reuse, cumulative generated TB bytes, and monotonic wall duration around setjmp_gen_code; per-phase summaries split boot/readiness, idle, and active workload; generated bytes are not current cache residency, duration is not thread CPU time" } else if trace_translations { "translate_block events and guest-PC reuse split by boot/readiness, idle, and active workload; generated code size and translation duration unavailable" } else { "not instrumented in this baseline" },"translation_trace_perturbs_timing":trace_translations,"translation_trace_phase_boundary_perturbs_timing":if trace_translations { "each traced guest is briefly paused and resumed at READY and before the active workload; phase boundaries are QMP-frozen log offsets, not exact guest instruction boundaries" } else { "not applicable: translation tracing is disabled" },"vms":guests});
+    let mut result = json!({"experiment":"baseline","accelerator":if tcg { "tcg" } else { "kvm" },"guest_cpu_model":if tcg { "max" } else { "host" },"host":host,"count":count,"guest_ram_mib":ram_mib,"host_mem_available_kib_at_start":available_kib,"time_to_ready_ms":elapsed,"cgroup_memory_at_ready":cgroup_memory_at_ready,"idle_cpu_sample_interval_ms":idle_cpu_sample_interval_ms,"active_cpu_sample_interval_ms":active_cpu_sample_interval_ms,"active_cpu_workload":{"guest_command":format!("cpu-burn {ACTIVE_CPU_BURN_MS}"),"ticks_per_second":ticks_per_second},"cpu_ticks_units":"raw /proc/<pid>/stat scheduler ticks","translation_metrics":if trace_translations && trace_codegen_complete { "translate_block events, guest-PC reuse, cumulative generated TB bytes, and monotonic wall duration around setjmp_gen_code; per-phase summaries split boot/readiness, idle, and active workload; generated bytes are not current cache residency, duration is not thread CPU time" } else if trace_translations { "translate_block events and guest-PC reuse split by boot/readiness, idle, and active workload; generated code size and translation duration unavailable" } else { "not instrumented in this baseline" },"translation_trace_perturbs_timing":trace_translations,"translation_trace_phase_boundary_perturbs_timing":if trace_translations { "each traced guest is briefly paused and resumed at READY and before the active workload; phase boundaries are QMP-frozen log offsets, not exact guest instruction boundaries" } else { "not applicable: translation tracing is disabled" },"vms":guests});
     result["kernel_provenance"] = kernel_provenance;
     fs::write(
         out.join("baseline.json"),

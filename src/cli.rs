@@ -32,6 +32,7 @@ pub enum Command {
     Probe {
         out: PathBuf,
         count: u32,
+        ram_mib: u64,
         vcpus: u8,
         ksm: bool,
         divergence_pages: u32,
@@ -54,6 +55,7 @@ pub enum Command {
     BenchmarkBaseline {
         out: PathBuf,
         count: u32,
+        ram_mib: u64,
         accelerator: BaselineAccelerator,
         trace_translations: bool,
     },
@@ -129,15 +131,26 @@ where
         .ok_or_else(|| format!("missing value for {flag}"))
 }
 
+fn parse_ram_mib(value: &str) -> Result<u64, String> {
+    let ram_mib = value
+        .parse::<u64>()
+        .map_err(|_| "--ram-mib must be a multiple of 64 from 64 through 8192".to_string())?;
+    if !(64..=8192).contains(&ram_mib) || ram_mib % 64 != 0 {
+        return Err("--ram-mib must be a multiple of 64 from 64 through 8192".into());
+    }
+    Ok(ram_mib)
+}
+
 fn parse_baseline_options<I>(
     args: &mut I,
     default_count: u32,
-) -> Result<(PathBuf, u32, BaselineAccelerator, bool), String>
+) -> Result<(PathBuf, u32, u64, BaselineAccelerator, bool), String>
 where
     I: Iterator<Item = String>,
 {
     let mut out = None;
     let mut count = default_count;
+    let mut ram_mib = 256;
     let mut accelerator = BaselineAccelerator::Kvm;
     let mut trace_translations = false;
     while let Some(arg) = args.next() {
@@ -151,6 +164,7 @@ where
                     return Err("--count must be a positive integer".to_string());
                 }
             }
+            "--ram-mib" => ram_mib = parse_ram_mib(&value(args, "--ram-mib")?)?,
             "--accel" => {
                 accelerator = match value(args, "--accel")?.as_str() {
                     "kvm" => BaselineAccelerator::Kvm,
@@ -168,6 +182,7 @@ where
     Ok((
         out.ok_or("--out is required")?,
         count,
+        ram_mib,
         accelerator,
         trace_translations,
     ))
@@ -179,6 +194,7 @@ where
 {
     let mut out = None;
     let mut count = 2;
+    let mut ram_mib = 256;
     let mut vcpus = 1;
     let mut ksm = false;
     let mut park_idle = false;
@@ -208,6 +224,7 @@ where
                     return Err("--count must be a positive integer".to_string());
                 }
             }
+            "--ram-mib" => ram_mib = parse_ram_mib(&value(args, "--ram-mib")?)?,
             "--vcpus" => {
                 vcpus = value(args, "--vcpus")?
                     .parse::<u8>()
@@ -277,6 +294,7 @@ where
     Ok(Command::Probe {
         out: out.ok_or("--out is required")?,
         count,
+        ram_mib,
         vcpus,
         ksm,
         divergence_pages,
@@ -316,11 +334,12 @@ where
             parse_probe(&mut args)
         }
         Some("benchmark") if args.next().as_deref() == Some("baseline") => {
-            let (out, count, accelerator, trace_translations) =
+            let (out, count, ram_mib, accelerator, trace_translations) =
                 parse_baseline_options(&mut args, 1)?;
             Ok(Command::BenchmarkBaseline {
                 out,
                 count,
+                ram_mib,
                 accelerator,
                 trace_translations,
             })
@@ -550,7 +569,7 @@ where
                 state_dir: state_dir.ok_or("--state-dir is required")?,
             })
         }
-        _ => Err("usage: densevm probe --out DIR [--count N] [--vcpus 1..4] | densevm benchmark baseline --out DIR --count N [--accel kvm|tcg] [--trace-translations] | densevm inspect IMAGE disk | densevm inspect template MANIFEST | densevm validate template MANIFEST | densevm template tree ROOT | densevm clone list --state-dir DIR | densevm clone reconcile --state-dir DIR | densevm clone start ID --template MANIFEST --state-dir DIR | densevm clone stop ID --state-dir DIR | densevm clone delete ID --state-dir DIR | densevm memory-map PID RAM_FILE | densevm ksm status".to_string()),
+        _ => Err("usage: densevm probe --out DIR [--count N] [--ram-mib 64..8192] [--vcpus 1..4] | densevm benchmark baseline --out DIR --count N [--ram-mib 64..8192] [--accel kvm|tcg] [--trace-translations] | densevm inspect IMAGE disk | densevm inspect template MANIFEST | densevm validate template MANIFEST | densevm template tree ROOT | densevm clone list --state-dir DIR | densevm clone reconcile --state-dir DIR | densevm clone start ID --template MANIFEST --state-dir DIR | densevm clone stop ID --state-dir DIR | densevm clone delete ID --state-dir DIR | densevm memory-map PID RAM_FILE | densevm ksm status".to_string()),
     }
 }
 

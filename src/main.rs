@@ -18,6 +18,7 @@ fn main() {
         Command::Probe {
             out,
             count,
+            ram_mib,
             vcpus,
             ksm,
             divergence_pages,
@@ -40,6 +41,7 @@ fn main() {
             &out,
             densevm::probe::ProbeOptions {
                 count,
+                ram_mib,
                 vcpus,
                 ksm,
                 divergence_pages,
@@ -63,11 +65,13 @@ fn main() {
         Command::BenchmarkBaseline {
             out,
             count,
+            ram_mib,
             accelerator,
             trace_translations,
         } => densevm::probe::run_baseline(
             &out,
             count,
+            ram_mib,
             accelerator == densevm::cli::BaselineAccelerator::Tcg,
             trace_translations,
         ),

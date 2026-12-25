@@ -12,6 +12,7 @@ fn parses_probe_with_count_and_output() {
         Command::Probe {
             out: PathBuf::from("/tmp/run"),
             count: 8,
+            ram_mib: 256,
             vcpus: 1,
             ksm: false,
             divergence_pages: 8192,
@@ -45,6 +46,7 @@ fn parses_probe_with_count_and_output() {
         Command::Probe {
             out: PathBuf::from("/tmp/run"),
             count: 2,
+            ram_mib: 256,
             vcpus: 1,
             ksm: false,
             divergence_pages: 2048,
@@ -110,6 +112,39 @@ fn accepts_only_supported_probe_vcpu_counts() {
     ));
     for count in ["0", "5"] {
         assert!(parse_args(["densevm", "probe", "--out", "/tmp/run", "--vcpus", count]).is_err());
+    }
+}
+
+#[test]
+fn parses_ram_size_for_probe_and_baseline_with_bounded_alignment() {
+    assert!(matches!(
+        parse_args(["densevm", "probe", "--out", "/tmp/run", "--ram-mib", "512"]),
+        Ok(Command::Probe { ram_mib: 512, .. })
+    ));
+    assert!(matches!(
+        parse_args([
+            "densevm",
+            "benchmark",
+            "baseline",
+            "--out",
+            "/tmp/base",
+            "--ram-mib",
+            "1024"
+        ]),
+        Ok(Command::BenchmarkBaseline { ram_mib: 1024, .. })
+    ));
+    for invalid in ["0", "63", "65", "8193", "not-a-size"] {
+        assert!(
+            parse_args([
+                "densevm",
+                "probe",
+                "--out",
+                "/tmp/run",
+                "--ram-mib",
+                invalid
+            ])
+            .is_err()
+        );
     }
 }
 
@@ -185,6 +220,7 @@ fn parses_baseline_accelerator_with_kvm_default_and_tcg_option() {
         Ok(Command::BenchmarkBaseline {
             out: PathBuf::from("/tmp/base"),
             count: 1,
+            ram_mib: 256,
             accelerator: BaselineAccelerator::Kvm,
             trace_translations: false,
         })
@@ -204,6 +240,7 @@ fn parses_baseline_accelerator_with_kvm_default_and_tcg_option() {
         Ok(Command::BenchmarkBaseline {
             out: PathBuf::from("/tmp/tcg"),
             count: 2,
+            ram_mib: 256,
             accelerator: BaselineAccelerator::Tcg,
             trace_translations: false,
         })
@@ -238,6 +275,7 @@ fn enables_translation_trace_only_for_tcg_baselines() {
         Ok(Command::BenchmarkBaseline {
             out: PathBuf::from("/tmp/tcg-trace"),
             count: 1,
+            ram_mib: 256,
             accelerator: BaselineAccelerator::Tcg,
             trace_translations: true,
         })
