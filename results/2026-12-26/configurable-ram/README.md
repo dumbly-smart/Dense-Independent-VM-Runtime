@@ -21,14 +21,18 @@ python3 -m experiments.configurable_ram.repeat \
   --out /tmp/densevm-16x128-repeats
 ```
 
-The runner rechecks the probe's memory budget before each repetition, stops
-when the host falls below that budget, and writes each raw `result.json`, a
-combined `summary.json`, and one command/output log per run. The command shown
+The runner rechecks the probe's memory budget and a per-run disk budget before
+each repetition. The disk estimate reserves 64 MiB per VM, the configured RAM
+file size, and 256 MiB for fixed artifacts. It stops when either budget is
+insufficient and writes each raw `result.json`, a combined `summary.json`, and
+one command/output log per run. Filesystem quotas can be stricter than the
+available-space value, so a passing check cannot guarantee every write will
+succeed. The command shown
 matches this report's three post-change repetitions except for the chosen
 output path. The summary includes min, median, and max for each measured
 aggregate across successful repetitions.
 
-The runner's seven unit tests passed, and an end-to-end one-repeat smoke with
+The runner's nine unit tests passed, and an end-to-end one-repeat smoke with
 two 128 MiB clones passed its memory gate (3,362,524 KiB available,
 2,097,152 KiB required), completed the QEMU probe, and wrote aggregate
 measurements and verification flags. The runner marks a missing result as a

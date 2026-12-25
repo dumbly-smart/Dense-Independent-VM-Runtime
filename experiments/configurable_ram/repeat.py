@@ -7,6 +7,7 @@ import argparse
 import json
 import os
 import shlex
+import shutil
 import statistics
 import subprocess
 import sys
@@ -16,6 +17,8 @@ from typing import Any
 QEMU_VM_OVERHEAD_MIB = 44
 PROBE_MEMORY_RESERVE_MIB = 512
 MIN_PROBE_MEM_AVAILABLE_KIB = 2 * 1024 * 1024
+PROBE_DISK_PER_VM_RESERVE_MIB = 64
+PROBE_DISK_FIXED_RESERVE_MIB = 256
 
 
 def required_mem_available_kib(count: int, vcpus: int, ram_mib: int) -> int:
@@ -27,6 +30,15 @@ def required_mem_available_kib(count: int, vcpus: int, ram_mib: int) -> int:
         + PROBE_MEMORY_RESERVE_MIB
     )
     return max(estimated_mib * 1024, MIN_PROBE_MEM_AVAILABLE_KIB)
+
+
+def required_probe_disk_free_bytes(count: int, ram_mib: int) -> int:
+    """Budget space for per-VM disks, template RAM, and fixed experiment files."""
+    return (
+        (count * PROBE_DISK_PER_VM_RESERVE_MIB + ram_mib + PROBE_DISK_FIXED_RESERVE_MIB)
+        * 1024
+        * 1024
+    )
 
 
 def parse_mem_available_kib(meminfo: str) -> int:
@@ -211,12 +223,14 @@ def main(argv: list[str] | None = None) -> int:
         parser.error(f"output directory already exists: {out}")
 
     required = required_mem_available_kib(args.count, args.vcpus, args.ram_mib)
+    required_disk = required_probe_disk_free_bytes(args.count, args.ram_mib)
     summary: dict[str, Any] = {
         "experiment": "configurable-ram-repeat",
         "count": args.count,
         "vcpus": args.vcpus,
         "ram_mib": args.ram_mib,
         "required_mem_available_kib": required,
+        "required_disk_free_bytes_per_run": required_disk,
         "guest": str(args.guest.resolve()),
         "binary": str(args.binary.resolve()),
         "runs": [],
@@ -236,6 +250,18 @@ def main(argv: list[str] | None = None) -> int:
         if available < required:
             run["status"] = "blocked-memory-preflight"
             run["reason"] = f"need {required} KiB MemAvailable, found {available} KiB"
+            write_summary(summary_path, summary)
+            print(run["reason"], file=sys.stderr)
+            return 2
+
+        disk_free = shutil.disk_usage(out).free
+        run["disk_free_bytes_before"] = disk_free
+        run["required_disk_free_bytes"] = required_disk
+        if disk_free < required_disk:
+            run["status"] = "blocked-disk-preflight"
+            run["reason"] = (
+                f"need {required_disk} bytes free disk space, found {disk_free}"
+            )
             write_summary(summary_path, summary)
             print(run["reason"], file=sys.stderr)
             return 2

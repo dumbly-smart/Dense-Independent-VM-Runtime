@@ -3,6 +3,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from experiments.configurable_ram.repeat import (
@@ -11,6 +12,7 @@ from experiments.configurable_ram.repeat import (
     main,
     parse_mem_available_kib,
     required_mem_available_kib,
+    required_probe_disk_free_bytes,
     summarize_result,
 )
 
@@ -35,6 +37,9 @@ class RepeatRunnerTests(unittest.TestCase):
         self.assertEqual(required_mem_available_kib(16, 1, 128), 3_342_336)
         self.assertEqual(required_mem_available_kib(32, 1, 128), 6_160_384)
         self.assertEqual(required_mem_available_kib(2, 2, 128), 2 * 1024 * 1024)
+
+    def test_disk_budget_scales_per_vm_and_ram(self):
+        self.assertEqual(required_probe_disk_free_bytes(16, 128), 1_476_395_008)
 
     def test_parses_available_memory_and_rejects_missing_values(self):
         self.assertEqual(
@@ -188,6 +193,45 @@ class RepeatRunnerTests(unittest.TestCase):
             run.assert_not_called()
             summary = json.loads((output / "summary.json").read_text(encoding="utf-8"))
             self.assertEqual(summary["runs"][0]["status"], "blocked-memory-preflight")
+
+    def test_runner_blocks_without_starting_densevm_below_disk_gate(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            guest = root / "guest"
+            guest.mkdir()
+            binary = root / "densevm"
+            binary.write_text("placeholder", encoding="utf-8")
+            binary.chmod(0o755)
+            output = root / "output"
+            argv = [
+                "--guest",
+                str(guest),
+                "--binary",
+                str(binary),
+                "--count",
+                "2",
+                "--ram-mib",
+                "128",
+                "--repeats",
+                "1",
+                "--out",
+                str(output),
+            ]
+            with (
+                patch(
+                    "experiments.configurable_ram.repeat.parse_mem_available_kib",
+                    return_value=9_000_000,
+                ),
+                patch(
+                    "experiments.configurable_ram.repeat.shutil.disk_usage",
+                    return_value=SimpleNamespace(free=1),
+                ),
+                patch("experiments.configurable_ram.repeat.subprocess.run") as run,
+            ):
+                self.assertEqual(main(argv), 2)
+            run.assert_not_called()
+            summary = json.loads((output / "summary.json").read_text(encoding="utf-8"))
+            self.assertEqual(summary["runs"][0]["status"], "blocked-disk-preflight")
 
 
 if __name__ == "__main__":
