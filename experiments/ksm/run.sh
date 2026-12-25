@@ -23,7 +23,6 @@ guest=
 skip_guest_oom=1
 check_only=0
 sudo_ksm=0
-ksm_first=0
 arm_order=control-first
 while (($#)); do
   case "$1" in
@@ -34,7 +33,7 @@ while (($#)); do
     --include-guest-oom) skip_guest_oom=0; shift ;;
     --check-only) check_only=1; shift ;;
     --sudo-ksm) sudo_ksm=1; shift ;;
-    --ksm-first) ksm_first=1; arm_order=ksm-first; shift ;;
+    --ksm-first) arm_order=ksm-first; shift ;;
     --help|-h) usage; exit 0 ;;
     *) printf 'unknown option: %s\n' "$1" >&2; usage >&2; exit 2 ;;
   esac
@@ -168,7 +167,8 @@ run_probe_arm() {
     return $?
   fi
 
-  local cgroup="$parent/densevm-ksm-${BASHPID}-${arm}-$(date +%s%N)"
+  local cgroup
+  cgroup="$parent/densevm-ksm-${BASHPID}-${arm}-$(date +%s%N)"
   if ! mkdir "$cgroup"; then
     echo "densevm: cannot create cgroup for KSM arm $arm under $parent" >&2
     return 3

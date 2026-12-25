@@ -48,15 +48,15 @@ elif [ "$mode" != "minimal" ] || [ "$#" -ne 3 ]; then
     printf '%s\n' 'usage: prepare.sh ROOTFS_TAR SHA256 NEW_OUTPUT_DIR [--identity-validation APK_STATIC_APK APK_SHA256]' >&2
     exit 2
 fi
-script=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-repo=$(CDPATH= cd -- "$script/../.." && pwd)
+script=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+repo=$(CDPATH='' cd -- "$script/../.." && pwd)
 kernel_release=$(uname -r)
 kernel_image=${DENSEVM_KERNEL_PATH:-}
 [ -n "$kernel_image" ] || { printf '%s\n' 'kernel image was not selected before fakeroot setup' >&2; exit 1; }
 # This first profile deliberately requires built-in ext4 support.
 [ "$(modinfo -F filename ext4)" = '(builtin)' ] || { printf '%s\n' 'host kernel must have ext4 built in' >&2; exit 1; }
 mkdir -m 700 "$out"
-out=$(CDPATH= cd -- "$out" && pwd)
+out=$(CDPATH='' cd -- "$out" && pwd)
 root="$out/root"
 boot="$out/bootroot"
 mkdir "$root"

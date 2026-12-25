@@ -18,6 +18,18 @@ jobs:
         run: cargo fmt --all -- --check
       - name: Run Rust tests
         run: cargo test
+      - name: Run Clippy
+        run: cargo clippy --all-targets -- -D warnings
+
+  shell:
+    name: Shell script lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ShellCheck
+        run: sudo apt-get update && sudo apt-get install --yes shellcheck
+      - name: Check shell scripts
+        run: find examples/alpine experiments -type f -name '*.sh' -print0 | xargs -0 shellcheck
 
   python-experiments:
     name: Python experiment tests

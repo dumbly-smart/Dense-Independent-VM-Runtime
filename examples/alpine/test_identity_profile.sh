@@ -1,8 +1,7 @@
 #!/bin/sh
 set -eu
 
-script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-repo=$(CDPATH= cd -- "$script_dir/../.." && pwd)
+script_dir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 rootfs=${1:?usage: test_identity_profile.sh ROOTFS_TAR ROOTFS_SHA APK_STATIC APK_SHA OUTPUT_DIR}
 rootfs_sha=${2:?expected rootfs SHA256 required}
 apk_static=${3:?apk-tools-static archive required}
