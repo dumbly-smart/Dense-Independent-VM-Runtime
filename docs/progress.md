@@ -145,4 +145,18 @@ Plan: `docs/superpowers/plans/2026-10-22-densevm-remaining-research.md`.
   now asserts that each clone reports an explicit available/unavailable status
   for process KSM telemetry. The measured host had KSM disabled, so both clones
   reported zero merging pages. This is collection evidence, not positive KSM
-  merging. Full Rust tests and all KSM Python tests passed.
+merging. Full Rust tests and all KSM Python tests passed.
+
+## 2026-12-25 KSM divergence completion
+
+- Completed the eight-clone cgroup-isolated KSM divergence sweep with six
+  balanced-order pairs at 0%, 5%, 10%, 25%, 50%, and 100% (36 pairs total).
+  The 100% point came from a fresh six-pair run after an earlier attempt
+  stopped at the available-memory preflight; the partial attempt remains saved
+  separately and is excluded from the consolidated statistics. Host KSM started
+  and ended at `run=0` in the completed runs. Median control-minus-KSM cgroup
+  `anon` differences were positive at all points but showed no monotonic trend;
+  the 100% median was +23,552,000 B (range +6,950,912 to +36,212,736 B). These
+  are one-host synthetic cgroup/process measurements and do not establish
+  causal or whole-host savings. See the [consolidated report](../results/2026-12-25/native-ksm/eight-clone-cgroup-divergence-6x6/README.md)
+  and [raw 100% rerun](../results/2026-12-25/native-ksm/eight-clone-cgroup-divergence-100-retry-6x6/README.md).

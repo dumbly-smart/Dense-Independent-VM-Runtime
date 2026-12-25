@@ -125,27 +125,17 @@ records CR0/CR2/CR3/CR4/EFER for each vCPU. The control-register values are
 snapshots only; independent writes, other MSRs, detailed APIC state, and
 pending-interrupt checks remain open. Remaining gates are broader distribution
 coverage, exact timer interrupt and RTC alarm behavior, and complete
-kernel-memory accounting. Native host KSM comparisons, repeated pairs, and a
-three-pair-per-point 0/5/10/25/50/100% divergence sweep have now run. The
-divergence sweep's PSS gap remained roughly 5.4–5.8 MiB while host
-`pages_sharing` stayed near 16–17 pages. Later instrumented runs observed KSM
-merging in both clone QEMU processes at all tested divergence levels. The
-six-point sweep measured median merged-page counts from 746 to 821 and
-2,268–2,600 KiB KSM in clone RAM mappings, with no monotonic trend as requested
-divergence increased. This confirms merging in the measured processes but does
-not establish net host-memory savings; process PSS is not a causal estimate,
-global counters remain unattributed, and samples are small. See [`native KSM
-results`](../results/2026-12-24/native-ksm/README.md), the [`instrumented
-repeat`](../results/2026-12-24/native-ksm/post-instrumentation-5/README.md),
-the [`instrumented sweep`](../results/2026-12-24/native-ksm/divergence-six-point-post-instrumentation/README.md),
-and the [`eight-clone repeat`](../results/2026-12-25/native-ksm/eight-clone-repeat-3/README.md).
-At eight clones, the KSM arm had a median 8,096 KiB lower clone RAM-mapping
-PSS than control; complete kernel/KVM memory accounting was not collected. A
-cgroup-scoped KSM repeat wrapper is implemented to capture `memory.current`
-and `memory.stat`. The first paired run was inconclusive because arms shared a
-cgroup. A second run used a separate cgroup per arm, but the KSM arm's clone
-file-cache charge was still 217 MB lower; cgroup memory totals remain
-inconclusive for net savings.
+kernel-memory accounting. Native-host KSM experiments now include repeated paired runs and a six-point,
+eight-clone cgroup sweep. Six balanced-order pairs completed at each 0%, 5%,
+10%, 25%, 50%, and 100% divergence (36 pairs total). At 100%, the median
+control-minus-KSM cgroup `anon` growth difference was +23,552,000 bytes (range
++6,950,912 to +36,212,736); the medians across all six points were positive
+but not monotonic with divergence. A separate 12-pair balanced-order run found
+positive `anon` growth differences in all pairs, with a 25,724,928-byte median.
+These cgroup observations and lower clone RAM-mapping PSS are scoped to one
+host/workload; they do not establish causal or whole-host KSM savings. KSM was
+restored after each run. See the [completed six-point analysis](../results/2026-12-25/native-ksm/eight-clone-cgroup-divergence-6x6/README.md)
+and [12-pair run](../results/2026-12-25/native-ksm/eight-clone-cgroup-balanced-order-12/README.md).
 The `memory-map` report now includes the kernel's per-process `KSM` field when
 the host exposes it, while preserving an unknown value when unavailable.
 Recursive template-tree COW proofs materialize generated

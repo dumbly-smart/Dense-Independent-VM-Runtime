@@ -1,8 +1,8 @@
 # DenseVM project status
 
-**Status date:** 2026-12-24
+**Status date:** 2026-12-25
 
-**Working branch:** `research/remaining-runtime`  
+**Working branch:** `main`
 **Detailed research diary:** [`docs/progress.md`](docs/progress.md)  
 **Evidence index:** [`reports.md`](reports.md)  
 **Semantic status:** [`docs/semantic-differences.md`](docs/semantic-differences.md)
@@ -103,14 +103,16 @@ the tested QEMU, kernel, guest, devices, and workload.
   evidence for lower anonymous-memory charge in this eight-clone synthetic
   workload, not complete host accounting or a result for other workloads.
   See the [12-pair result](results/2026-12-25/native-ksm/eight-clone-cgroup-balanced-order-12/README.md).
-  A six-pair-per-point cgroup divergence sweep completed 0/5/10/25% and found
-  positive median control-minus-KSM `anon` growth at each, with no monotonic
-  trend. Its first 50% KSM arm exited 1; host KSM restored to zero, but the
-  earlier runner discarded the diagnostic log and completed control artifact,
-  so the cause is unknown and 100% was not run. The repeat harness now keeps
-  streamed logs and completed-arm JSON on failure, and the sweep can target
-  selected percentages for a 50/100% retry. See the
-  [partial sweep](results/2026-12-25/native-ksm/eight-clone-cgroup-divergence-6x6/README.md).
+  A six-point cgroup divergence sweep now has six balanced-order pairs at
+  every level from 0% through 100% (36 pairs total). Median control-minus-KSM
+  baseline-to-clone `anon` growth was positive at each point but not monotonic;
+  the 100% median was +23,552,000 B (range +6,950,912 to +36,212,736 B). An
+  earlier 100% attempt stopped at the 2.5 GiB memory preflight after five valid
+  pairs; a fresh six-pair run completed and is the source used in the final
+  analysis. Host KSM was restored to `run=0`. These remain one-host synthetic
+  cgroup measurements, not proof of complete whole-host savings. See the
+  [completed sweep](results/2026-12-25/native-ksm/eight-clone-cgroup-divergence-6x6/README.md)
+  and [fresh 100% raw results](results/2026-12-25/native-ksm/eight-clone-cgroup-divergence-100-retry-6x6/README.md).
   The bounded nested-KVM pilot and sweep remain separate guest-only evidence:
   [pilot](results/2026-12-24/nested-ksm/README.md) and
   [nested sweep](results/2026-12-24/nested-ksm/divergence-sweep/README.md).

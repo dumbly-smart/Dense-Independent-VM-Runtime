@@ -154,17 +154,19 @@ repeat harness preserves a streamed `runner.log` and every completed arm's raw
 result JSON when a pair fails, so a failed point can be diagnosed and rerun
 without repeating earlier points.
 
-Plot a partial sweep without treating failed or unrun percentages as zero:
+Plot the saved consolidated six-point sweep (including medians and observed
+ranges) with:
 
 ```sh
 experiments/ksm/plot_divergence_sweep.py \
-  results/2026-12-25/native-ksm/eight-clone-cgroup-divergence-6x6/sweep.json \
+  results/2026-12-25/native-ksm/eight-clone-cgroup-divergence-6x6/consolidated-sweep.json \
   --out results/2026-12-25/native-ksm/eight-clone-cgroup-divergence-6x6/divergence.svg
 ```
 
-The plotter uses base R via `Rscript` and writes a companion CSV. Pass multiple
-disjoint `sweep.json` files to combine an initial partial sweep with later
-percentage retries; overlapping points are rejected.
+The plotter uses base R via `Rscript` and writes a companion CSV. It can also
+combine multiple disjoint `sweep.json` files when a run is split across retries;
+overlapping percentage points are rejected. The consolidated JSON records the
+raw source manifests and selects only complete points.
 
 The original six-point native sweep predates per-process `/proc/PID/ksm_stat`
 and smaps KSM collection. A repeated instrumented sweep now exists at
@@ -189,9 +191,13 @@ reused one cgroup. The corrected separate-arm run at
 [`eight-clone-cgroup-isolated-arms-3`](../results/2026-12-25/native-ksm/eight-clone-cgroup-isolated-arms-3/README.md)
 still had a 217 MB median `file`-charge difference at clone snapshots. Its
 cgroup total remains inconclusive for KSM savings; separate cgroups do not
-equalize file-cache charge ownership. Method and limits are documented in
-[`docs/cgroup-memory-accounting.md`](cgroup-memory-accounting.md); a paired
-KSM/cgroup run with better balanced cache conditions remains open.
+equalize file-cache charge ownership. A later six-point sweep balanced arm order
+and used separate cgroup scopes, completing six pairs at each divergence level.
+It found positive median control-minus-KSM `anon` growth at every level but no
+monotonic trend. This is still a one-host synthetic workload and does not
+resolve complete host accounting or cache-attribution limits. See the
+[completed sweep](../results/2026-12-25/native-ksm/eight-clone-cgroup-divergence-6x6/README.md)
+and [`docs/cgroup-memory-accounting.md`](cgroup-memory-accounting.md).
 
 The summary rejects pairs with different clone counts, guest RAM sizes,
 divergence sizes or scopes, guest image provenance, QEMU/kernel versions, or
