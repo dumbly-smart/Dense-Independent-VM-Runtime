@@ -222,3 +222,8 @@ merging. Full Rust tests and all KSM Python tests passed.
   before the A-only 32 MiB write and 245,398 KiB after. Overlay allocation
   (69,681,152 bytes) was below the four baseline disks (86,786,048 bytes) in
   this sample. PSS excludes kernel/KVM memory; no general storage claim follows.
+- An eight-clone run at 512 MiB each (4 GiB configured total) passed identity,
+  DHCP, VMGenID, RAM/disk isolation and sibling survival. Conventional PSS was
+  1,651,711 KiB; clone PSS was 366,770 KiB before and 399,748 KiB after A's
+  32 MiB write. The overlays allocated less than the baseline disks in this
+  sample. Clone startup was 6,058 ms. This remains process-level, one-run data.

@@ -110,3 +110,11 @@ clone 1 was stopped. Baseline QEMU-process PSS was 858,090 KiB; clone PSS was
 212,278 KiB before and 245,398 KiB after A's 32 MiB write. The four overlays
 allocated less disk space than the conventional baseline in this sample.
 These figures exclude kernel/KVM memory and do not generalize from one run.
+
+An eight-clone run at 512 MiB per guest verified unique machine IDs, MACs,
+SSH host keys, DHCP identities and leases across all clones, plus RAM/disk
+isolation, template integrity and survival after clone 1 was stopped. The
+configured total was 4 GiB. Conventional aggregate QEMU PSS was 1,651,711 KiB;
+clone PSS was 366,770 KiB before and 399,748 KiB after A's 32 MiB write.
+Clone startup took 6,058 ms. These are one-run process measurements and
+exclude kernel/KVM memory.

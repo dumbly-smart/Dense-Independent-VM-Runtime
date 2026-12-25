@@ -343,6 +343,12 @@ process PSS and 212,278 KiB clone PSS before divergence; clone PSS reached
 allocated less than the conventional disks. This remains process-level,
 single-run evidence with kernel memory excluded.
 
+An eight-clone run at 512 MiB per guest (4 GiB configured total) measured
+1,651,711 KiB baseline process PSS and 366,770 KiB clone process PSS before
+divergence. Clone PSS reached 399,748 KiB after A's 32 MiB write, and all eight
+clones passed identity and isolation checks. The raw record and caveats are in
+the [configurable-RAM report](results/2026-12-26/configurable-ram/README.md).
+
 ### Eight guests as they diverge
 
 In a persistent-clone sweep, each of eight guests wrote independently to

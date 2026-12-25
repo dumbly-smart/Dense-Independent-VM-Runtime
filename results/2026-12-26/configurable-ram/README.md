@@ -6,7 +6,8 @@ Both `densevm probe` and `densevm benchmark baseline` now accept `--ram-mib`.
 The accepted values are 64 through 8192 MiB in 64 MiB steps; the default stays
 256 MiB. The probe keeps its 2 GiB available-memory floor and scales its
 calculated budget with configured RAM. The records below cover 2 guests at 128
-MiB, 1,024 MiB, and 2,048 MiB per guest, plus 4 guests at 1,024 MiB each.
+MiB, 1,024 MiB, and 2,048 MiB per guest, 4 guests at 1,024 MiB, and 8 guests
+at 512 MiB each.
 
 The guest fixture was Alpine 3.24.2 with BusyBox `udhcpc`, OpenSSH
 `10.3_p1-r2`, and `apk-tools-static` `3.0.15-r0`. Its kernel matched host
@@ -31,6 +32,9 @@ cargo run -- probe --guest /path/to/alpine-identity-fixture \
 cargo run -- probe --guest /path/to/alpine-identity-fixture \
   --count 4 --ram-mib 1024 --skip-guest-oom \
   --out /tmp/densevm-identity-ram1024-count4
+cargo run -- probe --guest /path/to/alpine-identity-fixture \
+  --count 8 --ram-mib 512 --skip-guest-oom \
+  --out /tmp/densevm-identity-ram512-count8
 ```
 
 The one-VM baseline command verified that QEMU received `-m 128M` and reached
@@ -64,6 +68,7 @@ clones before deliberate divergence. Both use QEMU 11.1.4/KVM on Linux
 | 1,024 MiB | 2 | 2,048 MiB | 431,827 KiB | 130,839 KiB | 163,619 KiB | 43,393,024 B | 68,493,312 B |
 | 2,048 MiB | 2 | 4,096 MiB | 467,983 KiB | 133,035 KiB | 165,556 KiB | 43,393,024 B | 68,493,312 B |
 | 1,024 MiB | 4 | 4,096 MiB | 858,090 KiB | 212,278 KiB | 245,398 KiB | 86,786,048 B | 69,681,152 B |
+| 512 MiB | 8 | 4,096 MiB | 1,651,711 KiB | 366,770 KiB | 399,748 KiB | 173,572,096 B | 72,581,120 B |
 
 Before divergence, clone process PSS was 59%, 70%, and 72% lower than the
 conventional baseline at 128 MiB, 1,024 MiB, and 2,048 MiB per guest. After A
@@ -81,6 +86,14 @@ lower after A's write than the four-VM baseline. The template RAM file had
 173,360 KiB resident. Clone overlays allocated 19.7% less than the four
 baseline disks in this one run; this does not establish a general disk-space
 benefit.
+
+The eight-guest, 512 MiB run measured 7,463,596 KiB available against a
+4,718,592 KiB preflight requirement. Aggregate clone PSS was 78% lower before
+and 76% lower after A's write than the conventional baseline. The template
+RAM file had 169,008 KiB resident and the clones resumed in 6,058 ms. The eight
+overlays allocated 58.2% less than the baseline disks in this sample; workload
+and filesystem effects still prevent treating that single comparison as a
+general storage guarantee.
 
 ## Limits
 
@@ -102,3 +115,4 @@ Raw machine-readable outputs:
 - [`two-clone-identity-1024m.json`](two-clone-identity-1024m.json)
 - [`two-clone-identity-2048m.json`](two-clone-identity-2048m.json)
 - [`four-clone-identity-1024m.json`](four-clone-identity-1024m.json)
+- [`eight-clone-identity-512m.json`](eight-clone-identity-512m.json)
