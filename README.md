@@ -205,8 +205,14 @@ cargo run -- stats /tmp/densevm-two/result.json
 cargo run -- inspect /tmp/densevm-two/clone-000.qcow2 disk
 ```
 
-The default run uses one vCPU and 256 MiB of configured RAM per guest. It
-checks available host memory before launch. It first boots two conventional
+The default run uses one vCPU and 256 MiB of configured RAM per guest. Set
+`--ram-mib` on either `probe` or `benchmark baseline` to choose a matching
+guest size from 64 MiB through 8 GiB in 64 MiB steps. Use the same value for
+matched baseline and clone runs. The probe's 32 MiB divergence buffer remains
+fixed, so its fraction of guest RAM changes with this setting. The probe keeps
+a 2 GiB minimum available-memory preflight and raises the requirement for
+larger guests; increasing the configured guest size does not authorize
+overcommit. It first boots two conventional
 guests with independent disks and samples them at readiness. It then builds
 the template and restores two clones. The guest agent verifies RAM and disk
 isolation, and the probe checks that B still responds after A's QEMU process
@@ -225,7 +231,9 @@ Each example below uses a new output directory.
 
 ```sh
 # Run just the ordinary KVM baseline and save baseline.json.
-cargo run -- benchmark baseline --count 4 --out /tmp/densevm-baseline-4
+cargo run -- benchmark baseline --count 4 --ram-mib 512 \
+  --out /tmp/densevm-baseline-4
+cargo run -- probe --count 4 --ram-mib 512 --out /tmp/densevm-clones-4
 
 # Dirty 8 MiB of A's 32 MiB test buffer.
 cargo run -- probe --out /tmp/densevm-a-8m --divergence-mib 8

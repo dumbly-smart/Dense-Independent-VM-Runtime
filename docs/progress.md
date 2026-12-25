@@ -187,3 +187,19 @@ merging. Full Rust tests and all KSM Python tests passed.
 - Expanded the fragmentation rejection case to cover the IPv4 reserved flag,
   the more-fragments flag, and a nonzero fragment offset. The parser accepts
   DF by itself and rejects all three unsafe cases.
+
+## 2026-12-26 configurable guest RAM
+
+- Added `--ram-mib` to `probe` and `benchmark baseline`, validated from 64 to
+  8192 MiB in 64 MiB steps, and threaded the selected size through QEMU's
+  `-m`, file-backed RAM size, metadata, and memory preflight. The default
+  remains 256 MiB and the probe retains its 2 GiB minimum `MemAvailable` gate.
+- A one-VM 128 MiB conventional baseline reached `READY`. A two-clone Alpine
+  identity run at 128 MiB verified distinct MACs, machine IDs, SSH host keys,
+  DHCP option 61 values and leases, VMGenID reseeding, RAM/disk isolation, and
+  clone B survival after clone A was killed. Guest OOM was skipped. QEMU
+  process PSS was 342,937 KiB for two conventional guests and 139,733 KiB for
+  the clones before divergence; this excludes kernel/KVM memory and is one
+  sample. The two overlays allocated more storage than the conventional
+  baseline disks. A 64 MiB baseline timed out before `READY`. Raw outputs and
+  scope: [configurable RAM experiment](../results/2026-12-26/configurable-ram/README.md).

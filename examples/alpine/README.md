@@ -72,7 +72,7 @@ sh examples/alpine/prepare.sh \
   --identity-validation \
   /tmp/apk-tools-static-3.0.15-r0.apk \
   faa51811a01dac892d233192b8e11c56795f93aa97ddf1f7642e93146e358e99
-cargo run -- probe --guest /tmp/densevm-alpine-identity --count 2 \
+cargo run -- probe --guest /tmp/densevm-alpine-identity --count 2 --ram-mib 128 \
   --skip-guest-oom --out /tmp/densevm-identity-run
 ```
 

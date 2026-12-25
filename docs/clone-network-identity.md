@@ -84,3 +84,16 @@ responsive with their own RAM and disk markers. Starting all eight took
 conventional baseline, so it is not a host-wide density claim. The 2 GiB
 configured total is eight guests configured with 256 MiB each, not measured
 physical use. Raw run: [`persistent-eight-sibling-stop.json`](../results/kvm-recovery-2026-10-30/persistent-eight-sibling-stop.json).
+
+A 2026-12-26 two-clone run at 128 MiB per guest used the Alpine identity
+fixture with BusyBox `udhcpc` and OpenSSH. It verified unique MACs, machine
+IDs, SSH host-key fingerprints, and machine-id-derived DHCP option 61 values;
+both guests received leases and logged a VMGenID-triggered CRNG reseed before
+host entropy injection. RAM and disk isolation passed, the source template
+RAM remained unchanged, and clone B stayed responsive after clone A was
+killed. The separate guest OOM workload was skipped. Aggregate QEMU-process
+PSS was 342,937 KiB for the conventional baseline and 139,733 KiB for the
+clones before deliberate divergence; this excludes kernel/KVM memory and is a
+single sample, not a whole-host savings claim. Overlay allocation was larger
+than baseline disk allocation in this sample. Full measurements and limits:
+[`configurable-RAM report`](../results/2026-12-26/configurable-ram/README.md).
