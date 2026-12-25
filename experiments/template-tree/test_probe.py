@@ -54,6 +54,10 @@ class RamMappingTests(unittest.TestCase):
             }
             with (
                 patch("probe.load_template_artifacts", return_value=source),
+                patch(
+                    "probe._read_mountinfo",
+                    return_value="1 0 8:1 / / rw,relatime - ext4 /dev/root rw,relatime\n",
+                ),
                 patch("probe.shutil.disk_usage", return_value=SimpleNamespace(free=2_000_000_000)),
                 patch("probe.launch") as launch,
                 patch("probe._ensure_experiment_output") as create_output,
@@ -61,6 +65,47 @@ class RamMappingTests(unittest.TestCase):
             ):
                 _run_in_directory(root, output)
 
+            launch.assert_not_called()
+            create_output.assert_not_called()
+            self.assertFalse(output.exists())
+
+    def test_template_tree_quota_gate_refuses_before_disk_check_or_output_creation(self) -> None:
+        import tempfile
+        from unittest.mock import patch
+
+        mountinfo = (
+            "1 0 8:1 / / rw,relatime - ext4 /dev/root rw,relatime\n"
+            "2 1 0:32 / /tmp rw,nosuid,nodev,usrquota - tmpfs tmpfs rw,size=8G\n"
+        )
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            artifacts = {name: root / name for name in ("memory.img", "base.qcow2", "machine-state")}
+            for path in artifacts.values():
+                path.write_bytes(b"artifact")
+            output = root / "output"
+            source = {
+                "metadata": {},
+                "ram": artifacts["memory.img"],
+                "disk": artifacts["base.qcow2"],
+                "machine_state": artifacts["machine-state"],
+                "qemu_command": [],
+                "template_qemu_command": [],
+                "memory_size": "1G",
+                "memory_size_bytes": 1024**3,
+                "initial_ram": "RAM 0",
+                "initial_disk": "DISK 0",
+            }
+            with (
+                patch("probe.load_template_artifacts", return_value=source),
+                patch("probe._read_mountinfo", return_value=mountinfo),
+                patch("probe.shutil.disk_usage") as disk_usage,
+                patch("probe.launch") as launch,
+                patch("probe._ensure_experiment_output") as create_output,
+                self.assertRaisesRegex(ValueError, "quota enforcement enabled"),
+            ):
+                _run_in_directory(root, output)
+
+            disk_usage.assert_not_called()
             launch.assert_not_called()
             create_output.assert_not_called()
             self.assertFalse(output.exists())

@@ -39,7 +39,10 @@ to the experiment. It refuses an existing output path or less than 2 GiB of
 available host memory. Its disk preflight requires space for two guest-RAM-
 sized artifacts (the full migration stream and child RAM file), the base disk
 size, and a 1 GiB reserve. Use a disk-backed filesystem for both input and
-output. The experiment builds in a short hidden
+output. Before estimating free space, it checks the output mount for user,
+group, or project quota options. Linux does not expose the caller's remaining
+quota through `statvfs`, so the experiment refuses quota-enabled mounts rather
+than treating filesystem-wide free space as the caller's budget. The experiment builds in a short hidden
 staging directory, syncs every regular artifact and directory, and atomically
 renames it to the requested output path only after all checks pass. It also
 syncs newly created parent-directory entries, syncs the publication parent,

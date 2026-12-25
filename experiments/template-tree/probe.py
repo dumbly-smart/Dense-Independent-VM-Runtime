@@ -635,6 +635,46 @@ def required_template_tree_disk_bytes(memory_size_bytes: int, base_disk_bytes: i
     return 2 * memory_size_bytes + base_disk_bytes + _TEMPLATE_TREE_DISK_RESERVE_BYTES
 
 
+def _decode_mountinfo_path(value: str) -> Path:
+    return Path(re.sub(r"\\([0-7]{3})", lambda match: chr(int(match.group(1), 8)), value))
+
+
+def _read_mountinfo() -> str:
+    return Path("/proc/self/mountinfo").read_text()
+
+
+def _quota_enabled_for_path(path: Path, mountinfo: str) -> bool:
+    resolved = path.resolve()
+    matches: list[tuple[Path, bool]] = []
+    for line in mountinfo.splitlines():
+        if " - " not in line:
+            continue
+        mount_part, super_part = line.split(" - ", 1)
+        mount_fields = mount_part.split()
+        super_fields = super_part.split()
+        if len(mount_fields) < 6 or len(super_fields) < 3:
+            continue
+        mount_point = _decode_mountinfo_path(mount_fields[4])
+        options = mount_fields[5].split(",") + super_fields[2].split(",")
+        enabled = any(
+            not option.startswith("no")
+            and ("quota" in option or option in {"uquota", "gquota", "pquota", "uqnoenforce", "gqnoenforce"})
+            for option in options
+        )
+        if resolved == mount_point or mount_point in resolved.parents:
+            matches.append((mount_point, enabled))
+    if not matches:
+        raise RuntimeError(f"cannot find filesystem mount for {path}")
+    return max(matches, key=lambda item: len(item[0].parts))[1]
+
+
+def _require_quota_preflight_support(path: Path) -> None:
+    if _quota_enabled_for_path(path, _read_mountinfo()):
+        raise ValueError(
+            f"output filesystem for {path} has quota enforcement enabled, but the experiment cannot measure the caller's remaining quota"
+        )
+
+
 def publish_atomically(
     output: Path,
     build: Callable[[Path], dict[str, Any]],
@@ -797,6 +837,7 @@ def _run_in_directory(template_dir: Path, out: Path) -> dict[str, Any]:
     for path in (template_ram, base_disk, machine_state):
         if not path.is_file():
             raise ValueError(f"template artifact is missing: {path}")
+    _require_quota_preflight_support(out.parent)
     disk_free = shutil.disk_usage(out.parent).free
     disk_required = required_template_tree_disk_bytes(
         memory_size_bytes, base_disk.stat().st_size
