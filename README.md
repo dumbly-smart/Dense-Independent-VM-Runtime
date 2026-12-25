@@ -349,6 +349,12 @@ divergence. Clone PSS reached 399,748 KiB after A's 32 MiB write, and all eight
 clones passed identity and isolation checks. The raw record and caveats are in
 the [configurable-RAM report](results/2026-12-26/configurable-ram/README.md).
 
+The 16-clone run used 128 MiB per guest (2 GiB configured total). Baseline
+process PSS was 2,637,575 KiB, compared with 758,676 KiB for clones before the
+write and 791,408 KiB afterward. The 16 clones passed identity and isolation
+checks and resumed in 11.6 seconds. These are process measurements; the raw
+report gives the kernel-memory and disk-allocation limits.
+
 ### Eight guests as they diverge
 
 In a persistent-clone sweep, each of eight guests wrote independently to

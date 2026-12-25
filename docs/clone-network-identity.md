@@ -118,3 +118,11 @@ configured total was 4 GiB. Conventional aggregate QEMU PSS was 1,651,711 KiB;
 clone PSS was 366,770 KiB before and 399,748 KiB after A's 32 MiB write.
 Clone startup took 6,058 ms. These are one-run process measurements and
 exclude kernel/KVM memory.
+
+A sixteen-clone run at 128 MiB per guest also passed unique MAC, machine ID,
+SSH key and DHCP client identifier checks across all clones, VMGenID reseed
+checks, RAM/disk isolation, and sibling survival after clone 1 was stopped.
+The configured total was 2 GiB. Baseline QEMU-process PSS was 2,637,575 KiB;
+clone PSS was 758,676 KiB before and 791,408 KiB after A's 32 MiB write.
+All sixteen clones resumed in 11,599 ms. These are one-run process readings,
+not whole-host memory totals.

@@ -227,3 +227,9 @@ merging. Full Rust tests and all KSM Python tests passed.
   1,651,711 KiB; clone PSS was 366,770 KiB before and 399,748 KiB after A's
   32 MiB write. The overlays allocated less than the baseline disks in this
   sample. Clone startup was 6,058 ms. This remains process-level, one-run data.
+- A sixteen-clone run at 128 MiB each (2 GiB configured total) also passed
+  all identity, DHCP, VMGenID, RAM/disk and sibling-survival checks. Baseline
+  QEMU PSS was 2,637,575 KiB; clone PSS was 758,676 KiB before and 791,408 KiB
+  after A's 32 MiB write. All clones resumed in 11,599 ms. Overlay allocation
+  was lower than baseline disk allocation in this sample; no general storage
+  claim follows.
