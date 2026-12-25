@@ -1060,7 +1060,10 @@ fn memory_pressure_probe_inner() -> std::io::Result<String> {
     }
 }
 
+// This source is included by guest-protocol tests, so its focused unit tests
+// stay beside the OOM-score helpers instead of moving below the guest command loop.
 #[cfg(test)]
+#[allow(clippy::items_after_test_module)]
 mod oom_score_adj_tests {
     use super::{set_oom_score_adj, with_oom_score_adj};
     use std::io;
@@ -1187,7 +1190,7 @@ pub(crate) fn machine_id_client_identifier(value: &str) -> Result<Vec<u8>, &'sta
     }
     let mut identifier = Vec::with_capacity(17);
     identifier.push(0);
-    for pair in value.as_bytes().chunks_exact(2) {
+    for pair in value.as_bytes().as_chunks::<2>().0 {
         let hex = std::str::from_utf8(pair).map_err(|_| "invalid machine-id hex")?;
         identifier.push(u8::from_str_radix(hex, 16).map_err(|_| "invalid machine-id hex")?);
     }
