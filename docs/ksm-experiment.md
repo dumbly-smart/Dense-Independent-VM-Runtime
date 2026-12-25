@@ -136,6 +136,20 @@ sudo can authenticate. It preserves compact JSON, not large temporary RAM or
 disk images. The sweep stops on the first failed pair and records partial
 progress and the final KSM state.
 
+To run the same sweep with separate cgroup scopes for both arms and balanced
+first-arm order, use the cgroup wrapper. Six pairs per point gives three pairs
+in each order and 36 pairs total:
+
+```sh
+experiments/cgroup/run-ksm-divergence-sweep.sh \
+  --out results/2026-12-25/native-ksm/eight-clone-cgroup-divergence-6x6 \
+  --runs-per-point 6 --count 8 --sudo-ksm --alternate-order
+```
+
+Each point saves per-trial cgroup snapshots and summaries for baseline-to-clone
+and divergence-phase deltas. The wrapper requires an existing delegated memory
+controller and does not change host controller settings or memory limits.
+
 The original six-point native sweep predates per-process `/proc/PID/ksm_stat`
 and smaps KSM collection. A repeated instrumented sweep now exists at
 [`divergence-six-point-post-instrumentation`](../results/2026-12-24/native-ksm/divergence-six-point-post-instrumentation/README.md).

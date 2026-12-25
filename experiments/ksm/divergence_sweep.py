@@ -17,6 +17,26 @@ REPEATER = ROOT / "experiments" / "ksm" / "repeat.py"
 PERCENTAGES = (0, 5, 10, 25, 50, 100)
 
 
+def build_repeat_command(
+    point: Path,
+    runs_per_point: int,
+    count: int,
+    percentage: int,
+    sudo_ksm: bool,
+    alternate_order: bool,
+) -> list[str]:
+    command = [
+        sys.executable, str(REPEATER), "--out", str(point),
+        "--runs", str(runs_per_point), "--count", str(count),
+        "--divergence-percent", str(percentage),
+    ]
+    if sudo_ksm:
+        command.append("--sudo-ksm")
+    if alternate_order:
+        command.append("--alternate-order")
+    return command
+
+
 def write_json(path: Path, value: Any) -> None:
     path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n")
 
@@ -27,6 +47,7 @@ def main() -> int:
     parser.add_argument("--runs-per-point", type=int, default=3)
     parser.add_argument("--count", type=int, default=2)
     parser.add_argument("--sudo-ksm", action="store_true")
+    parser.add_argument("--alternate-order", action="store_true")
     args = parser.parse_args()
     out = args.out.resolve()
     if out.exists():
@@ -48,19 +69,17 @@ def main() -> int:
         "host_ksm_initial": initial,
         "clone_count": args.count,
         "runs_per_point": args.runs_per_point,
+        "arm_order_mode": "alternating-control-first-then-ksm-first" if args.alternate_order else "control-first",
         "divergence_percentages": list(PERCENTAGES),
         "points": [],
     }
     write_json(out / "sweep.json", manifest)
     for percentage in PERCENTAGES:
         point = out / f"{percentage:03d}-percent"
-        command = [
-            sys.executable, str(REPEATER), "--out", str(point),
-            "--runs", str(args.runs_per_point), "--count", str(args.count),
-            "--divergence-percent", str(percentage),
-        ]
-        if args.sudo_ksm:
-            command.append("--sudo-ksm")
+        command = build_repeat_command(
+            point, args.runs_per_point, args.count, percentage,
+            args.sudo_ksm, args.alternate_order,
+        )
         print(f"\n===== divergence {percentage}% ({args.runs_per_point} pairs) =====", flush=True)
         result = subprocess.run(command, cwd=ROOT, check=False)
         summary_path = point / "summary.json"
@@ -74,6 +93,7 @@ def main() -> int:
             summary = json.loads(summary_path.read_text())
             point_record["runs_completed"] = summary.get("runs_completed")
             point_record["statistics"] = summary.get("statistics")
+            point_record["statistics_by_arm_order"] = summary.get("statistics_by_arm_order")
         manifest["points"].append(point_record)
         manifest["host_ksm_after_point"] = Path("/sys/kernel/mm/ksm/run").read_text().strip()
         write_json(out / "sweep.json", manifest)
@@ -93,7 +113,7 @@ def main() -> int:
         f"Status: **{manifest['status']}**. Points: {', '.join(str(x) + '%' for x in PERCENTAGES)}. "
         f"Pairs per point: {args.runs_per_point}. Clones: {args.count}.\n\n"
         f"Host KSM started at `{initial}` and ended at `{final}`; restoration verified: `{manifest['host_setting_restored']}`. "
-        "Each point contains per-pair result JSON, medians, and ranges. KSM counters are host-global and PSS comparisons are descriptive; they do not alone establish DenseVM attribution or fleet density.\n"
+        f"Arm-order mode: `{manifest['arm_order_mode']}`. Each point contains per-pair result JSON, medians, ranges, and cgroup memory statistics when available. KSM counters are host-global and process PSS is not a complete memory count.\n"
     )
     files = sorted(p for p in out.rglob("*") if p.is_file() and p.name != "SHA256SUMS")
     (out / "SHA256SUMS").write_text("".join(
