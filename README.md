@@ -209,9 +209,10 @@ The default run uses one vCPU and 256 MiB of configured RAM per guest. Set
 `--ram-mib` on either `probe` or `benchmark baseline` to choose a matching
 guest size from 64 MiB through 8 GiB in 64 MiB steps. Use the same value for
 matched baseline and clone runs. The probe's 32 MiB divergence buffer remains
-fixed, so its fraction of guest RAM changes with this setting. The probe keeps
-a 2 GiB minimum available-memory preflight and raises the requirement for
-larger guests; increasing the configured guest size does not authorize
+fixed, so its fraction of guest RAM changes with this setting. Its available-
+memory preflight uses a 2 GiB floor, a 512 MiB reserve, 44 MiB per QEMU VM, and
+an additional allowance for extra vCPUs. The requirement grows with clone
+count and configured guest RAM; increasing either does not authorize
 overcommit. It first boots two conventional
 guests with independent disks and samples them at readiness. It then builds
 the template and restores two clones. The guest agent verifies RAM and disk

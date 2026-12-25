@@ -233,3 +233,10 @@ merging. Full Rust tests and all KSM Python tests passed.
   after A's 32 MiB write. All clones resumed in 11,599 ms. Overlay allocation
   was lower than baseline disk allocation in this sample; no general storage
   claim follows.
+- Tightened the probe's memory preflight after that 16-VM baseline measured
+  2,637,575 KiB aggregate QEMU-process PSS for 2,097,152 KiB configured guest
+  RAM. The preflight now includes the same 44 MiB per-VM allowance used by the
+  conventional baseline gate, plus its existing 512 MiB reserve, extra-vCPU
+  allowance, and 2 GiB floor. Earlier results retain the preflight values
+  actually used at the time; this change only makes future runs more
+  conservative.

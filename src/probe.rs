@@ -13,6 +13,17 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 const RAM_MIB: u64 = 256;
+const QEMU_VM_OVERHEAD_MIB: u64 = 44;
+const PROBE_MEMORY_RESERVE_MIB: u64 = 512;
+const MIN_PROBE_MEM_AVAILABLE_KIB: u64 = 2 * 1024 * 1024;
+
+fn required_probe_mem_available_kib(count: u32, vcpus: u8, ram_mib: u64) -> u64 {
+    let vcpu_overhead_mib = 2 * u64::from(count) * u64::from(vcpus.saturating_sub(1)) * 64;
+    let estimated_clone_budget_mib = u64::from(count) * (ram_mib + QEMU_VM_OVERHEAD_MIB)
+        + vcpu_overhead_mib
+        + PROBE_MEMORY_RESERVE_MIB;
+    (estimated_clone_budget_mib * 1024).max(MIN_PROBE_MEM_AVAILABLE_KIB)
+}
 
 fn validate_ram_mib(ram_mib: u64) -> Result<(), String> {
     if (64..=8192).contains(&ram_mib) && ram_mib % 64 == 0 {
@@ -546,6 +557,14 @@ mod login_tests {
         for invalid in [0, 63, 65, 8193] {
             assert!(validate_ram_mib(invalid).is_err());
         }
+    }
+
+    #[test]
+    fn probe_memory_preflight_includes_per_vm_overhead_and_reserve() {
+        assert_eq!(required_probe_mem_available_kib(2, 1, 128), 2 * 1024 * 1024);
+        assert_eq!(required_probe_mem_available_kib(16, 1, 128), 3_342_336);
+        assert_eq!(required_probe_mem_available_kib(32, 1, 128), 6_160_384);
+        assert_eq!(required_probe_mem_available_kib(2, 2, 128), 2 * 1024 * 1024);
     }
 
     fn fake_bzimage(version: &str, pointer: u16, setup_sects: u8) -> Vec<u8> {
@@ -3646,9 +3665,7 @@ fn run_two_clone(
         .ok_or("MemAvailable missing from /proc/meminfo")?
         .parse()
         .map_err(|e| format!("invalid MemAvailable: {e}"))?;
-    let vcpu_overhead_mib = 2 * u64::from(count) * u64::from(vcpus.saturating_sub(1)) * 64;
-    let estimated_clone_budget_kib = (u64::from(count) * ram_mib + vcpu_overhead_mib + 512) * 1024;
-    let required_available_kib = estimated_clone_budget_kib.max(2 * 1024 * 1024);
+    let required_available_kib = required_probe_mem_available_kib(count, vcpus, ram_mib);
     if available_kib < required_available_kib {
         return Err(format!(
             "need at least {required_available_kib} KiB MemAvailable for {count} clones, found {available_kib} KiB"
@@ -5182,7 +5199,7 @@ pub fn run_baseline(
         .ok_or("MemAvailable missing from /proc/meminfo")?
         .parse()
         .map_err(|e| format!("invalid MemAvailable: {e}"))?;
-    let required_kib = u64::from(count) * (ram_mib + 44) * 1024;
+    let required_kib = u64::from(count) * (ram_mib + QEMU_VM_OVERHEAD_MIB) * 1024;
     if available_kib < required_kib {
         return Err(format!(
             "need {required_kib} KiB available for {count} baseline VMs; found {available_kib} KiB"
