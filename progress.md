@@ -91,6 +91,11 @@ the tested QEMU, kernel, guest, devices, and workload.
   differences reversed direction with first-arm order, so those totals remain
   inconclusive for net savings. All saved checksums verify. See the
   [balanced-order result](results/2026-12-25/native-ksm/eight-clone-cgroup-balanced-order-6/README.md).
+  The paired summaries now include cgroup samples from baseline QEMUs, clones
+  before divergence, and clones after divergence. Median baseline-to-clone
+  control-minus-KSM deltas were +10.7 MB `memory.current` and +15.4 MB `anon`,
+  but the baseline charge itself also varied by arm order; these measurements
+  remain descriptive rather than a net-savings estimate.
   The bounded nested-KVM pilot and sweep remain separate guest-only evidence:
   [pilot](results/2026-12-24/nested-ksm/README.md) and
   [nested sweep](results/2026-12-24/nested-ksm/divergence-sweep/README.md).
