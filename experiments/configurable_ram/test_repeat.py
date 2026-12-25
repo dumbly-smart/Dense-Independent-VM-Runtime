@@ -1,8 +1,13 @@
+import json
+import subprocess
+import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from experiments.configurable_ram.repeat import (
     build_command,
+    main,
     parse_mem_available_kib,
     required_mem_available_kib,
     summarize_result,
@@ -17,7 +22,9 @@ class RepeatRunnerTests(unittest.TestCase):
         self.assertEqual(required_mem_available_kib(2, 2, 128), 2 * 1024 * 1024)
 
     def test_parses_available_memory_and_rejects_missing_values(self):
-        self.assertEqual(parse_mem_available_kib("MemTotal: 8000 kB\nMemAvailable: 4321 kB\n"), 4321)
+        self.assertEqual(
+            parse_mem_available_kib("MemTotal: 8000 kB\nMemAvailable: 4321 kB\n"), 4321
+        )
         with self.assertRaises(ValueError):
             parse_mem_available_kib("MemTotal: 8000 kB\n")
 
@@ -51,14 +58,26 @@ class RepeatRunnerTests(unittest.TestCase):
             "snapshots": {
                 "before_divergence": {
                     "clones": [
-                        {"memory": {"pss_kib": 50}, "ram_mapping": {"private_dirty_kib": 10}},
-                        {"memory": {"pss_kib": 55}, "ram_mapping": {"private_dirty_kib": 12}},
+                        {
+                            "memory": {"pss_kib": 50},
+                            "ram_mapping": {"private_dirty_kib": 10},
+                        },
+                        {
+                            "memory": {"pss_kib": 55},
+                            "ram_mapping": {"private_dirty_kib": 12},
+                        },
                     ]
                 },
                 "after_divergence": {
                     "clones": [
-                        {"memory": {"pss_kib": 82}, "ram_mapping": {"private_dirty_kib": 42}},
-                        {"memory": {"pss_kib": 55}, "ram_mapping": {"private_dirty_kib": 12}},
+                        {
+                            "memory": {"pss_kib": 82},
+                            "ram_mapping": {"private_dirty_kib": 42},
+                        },
+                        {
+                            "memory": {"pss_kib": 55},
+                            "ram_mapping": {"private_dirty_kib": 12},
+                        },
                     ]
                 },
             },
@@ -81,6 +100,44 @@ class RepeatRunnerTests(unittest.TestCase):
         self.assertEqual(summary["clone_ram_private_dirty_after_kib"], 54)
         self.assertNotIn("identity_responses", summary)
         self.assertTrue(summary["checks"]["sibling_survival"])
+
+    def test_runner_does_not_pass_when_densevm_omits_result_json(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            guest = root / "guest"
+            guest.mkdir()
+            binary = root / "densevm"
+            binary.write_text("placeholder", encoding="utf-8")
+            binary.chmod(0o755)
+            output = root / "output"
+            argv = [
+                "--guest",
+                str(guest),
+                "--binary",
+                str(binary),
+                "--count",
+                "2",
+                "--ram-mib",
+                "128",
+                "--repeats",
+                "1",
+                "--out",
+                str(output),
+            ]
+            completed = subprocess.CompletedProcess([str(binary)], 0)
+            with (
+                patch(
+                    "experiments.configurable_ram.repeat.parse_mem_available_kib",
+                    return_value=9_000_000,
+                ),
+                patch(
+                    "experiments.configurable_ram.repeat.subprocess.run",
+                    return_value=completed,
+                ),
+            ):
+                self.assertEqual(main(argv), 1)
+            summary = json.loads((output / "summary.json").read_text(encoding="utf-8"))
+            self.assertEqual(summary["runs"][0]["status"], "missing-result")
 
 
 if __name__ == "__main__":

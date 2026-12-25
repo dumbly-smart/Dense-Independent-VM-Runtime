@@ -12,7 +12,6 @@ import sys
 from pathlib import Path
 from typing import Any
 
-
 QEMU_VM_OVERHEAD_MIB = 44
 PROBE_MEMORY_RESERVE_MIB = 512
 MIN_PROBE_MEM_AVAILABLE_KIB = 2 * 1024 * 1024
@@ -98,8 +97,12 @@ def summarize_result(result: dict[str, Any]) -> dict[str, Any]:
         "clone_resume_ms": result.get("clones", {}).get("time_to_count_resumed_ms"),
         "clone_pss_before_kib": total(before, "memory", "pss_kib"),
         "clone_pss_after_kib": total(after, "memory", "pss_kib"),
-        "clone_ram_private_dirty_before_kib": total(before, "ram_mapping", "private_dirty_kib"),
-        "clone_ram_private_dirty_after_kib": total(after, "ram_mapping", "private_dirty_kib"),
+        "clone_ram_private_dirty_before_kib": total(
+            before, "ram_mapping", "private_dirty_kib"
+        ),
+        "clone_ram_private_dirty_after_kib": total(
+            after, "ram_mapping", "private_dirty_kib"
+        ),
         "template_ram_resident_kib": (
             template.get("memory_file_resident_bytes", 0) // 1024
             if isinstance(template.get("memory_file_resident_bytes"), int)
@@ -139,8 +142,12 @@ def positive_int(value: str) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--guest", type=Path, required=True, help="prepared guest fixture")
-    parser.add_argument("--out", type=Path, required=True, help="new directory for all run records")
+    parser.add_argument(
+        "--guest", type=Path, required=True, help="prepared guest fixture"
+    )
+    parser.add_argument(
+        "--out", type=Path, required=True, help="new directory for all run records"
+    )
     parser.add_argument("--binary", type=Path, default=Path("target/debug/densevm"))
     parser.add_argument("--count", type=positive_int, default=2)
     parser.add_argument("--vcpus", type=positive_int, default=1)
@@ -182,7 +189,9 @@ def main(argv: list[str] | None = None) -> int:
     summary_path = out / "summary.json"
 
     for index in range(1, args.repeats + 1):
-        available = parse_mem_available_kib(Path("/proc/meminfo").read_text(encoding="utf-8"))
+        available = parse_mem_available_kib(
+            Path("/proc/meminfo").read_text(encoding="utf-8")
+        )
         run: dict[str, Any] = {
             "index": index,
             "mem_available_kib_before": available,
@@ -209,10 +218,24 @@ def main(argv: list[str] | None = None) -> int:
         log_path = out / f"repeat-{index:02d}.log"
         run["command"] = command
         run["log"] = log_path.name
+        run["status"] = "running"
+        write_summary(summary_path, summary)
         with log_path.open("w", encoding="utf-8") as log:
             log.write(f"$ {shlex.join(command)}\n")
             log.flush()
-            completed = subprocess.run(command, stdout=log, stderr=subprocess.STDOUT, check=False)
+            try:
+                completed = subprocess.run(
+                    command, stdout=log, stderr=subprocess.STDOUT, check=False
+                )
+            except OSError as error:
+                run["status"] = "launch-error"
+                run["reason"] = str(error)
+                write_summary(summary_path, summary)
+                print(
+                    f"repeat {index}/{args.repeats}: launch-error: {error}",
+                    file=sys.stderr,
+                )
+                return 1
         run["return_code"] = completed.returncode
         run["status"] = "passed" if completed.returncode == 0 else "failed"
         result_path = run_dir / "result.json"
@@ -224,6 +247,9 @@ def main(argv: list[str] | None = None) -> int:
             except (OSError, json.JSONDecodeError) as error:
                 run["result_error"] = str(error)
                 run["status"] = "invalid-result"
+        elif completed.returncode == 0:
+            run["status"] = "missing-result"
+            run["reason"] = "DenseVM exited successfully without writing result.json"
         write_summary(summary_path, summary)
         print(f"repeat {index}/{args.repeats}: {run['status']} ({log_path})")
         if completed.returncode != 0 or run["status"] != "passed":

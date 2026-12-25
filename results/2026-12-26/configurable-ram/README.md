@@ -27,10 +27,12 @@ combined `summary.json`, and one command/output log per run. The command shown
 matches this report's three post-change repetitions except for the chosen
 output path.
 
-The runner's four unit tests passed, and an end-to-end one-repeat smoke with
+The runner's five unit tests passed, and an end-to-end one-repeat smoke with
 two 128 MiB clones passed its memory gate (3,362,524 KiB available,
 2,097,152 KiB required), completed the QEMU probe, and wrote aggregate
-measurements and verification flags. Its saved summary is
+measurements and verification flags. The runner marks a missing result as a
+failure and writes an in-progress summary before starting each subprocess.
+Its saved summary is
 [here](repeat-runner-smoke-summary.json). This smoke validates the runner path;
 it is not included as another density sample above.
 
