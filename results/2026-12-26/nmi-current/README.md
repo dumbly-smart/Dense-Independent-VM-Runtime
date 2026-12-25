@@ -18,5 +18,6 @@ TMPDIR=/home/xtrmn8 cargo test --test probe \
   qmp_nmi_delivery_is_observed_only_by_the_target_clone -- --ignored --exact --nocapture
 ```
 
-The temporary output directory on the measurement host was
-`/home/xtrmn8/densevm-nmi-931674-1798238271986093030/`.
+The temporary test directory was removed after its JSON was copied into this
+repository, to release the host user's storage quota. The reproduction
+command creates a fresh output directory.

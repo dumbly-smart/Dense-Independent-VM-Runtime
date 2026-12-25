@@ -19,5 +19,6 @@ TMPDIR=/home/xtrmn8 cargo test --test probe \
   guest_tsc_aux_writes_are_private_for_every_vcpu -- --ignored --exact --nocapture
 ```
 
-The temporary output directory on the measurement host was
-`/home/xtrmn8/densevm-tsc-aux-937228-1798238383010450847/`.
+The temporary test directory was removed after its JSON was copied into this
+repository, to release the host user's storage quota. The reproduction
+command creates a fresh output directory.

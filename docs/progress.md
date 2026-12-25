@@ -352,3 +352,10 @@ merging. Full Rust tests and all KSM Python tests passed.
   tested host/guest; other MSRs remain unverified. Raw evidence and
   reproduction details are in
   [`results/2026-12-26/tsc-aux-current/`](../results/2026-12-26/tsc-aux-current/).
+- Re-ran the six-trial running-sibling timerfd test. In three trials per
+  direction, the unpaused clone remained QMP-running, returned `PONG`, and
+  accumulated 120–121 expirations on its 10 ms timerfd during each
+  approximately 1.2-second interval; each paused clone resumed. This is
+  synthetic-guest evidence for timerfd progress, not exact interrupt timing
+  or every timer type. Raw result and reproduction are in
+  [`results/2026-12-26/sibling-timer-current/`](../results/2026-12-26/sibling-timer-current/).

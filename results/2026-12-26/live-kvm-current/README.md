@@ -35,6 +35,6 @@ An initial attempt to put `TMPDIR` under the deeply nested `target/` directory
 was rejected by DenseVM's Unix socket path preflight before QEMU launch. The
 successful reproduction uses `/home/xtrmn8`, on the host's ext4 `/home`
 filesystem, to avoid `/tmp`'s user quota and keep socket paths within the Linux
-limit. The test output directory and generated artifacts remain at
-`/home/xtrmn8/densevm-probe-917712-1798237990670725563/` on the measurement
-host; the checked-in JSON is the retained machine-readable result.
+limit. The temporary test directory was removed after its JSON was copied into
+this repository, to release the host user's storage quota. The reproduction
+command creates a fresh output directory.

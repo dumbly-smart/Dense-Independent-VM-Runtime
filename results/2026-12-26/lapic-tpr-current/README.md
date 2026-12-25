@@ -24,5 +24,6 @@ TMPDIR=/home/xtrmn8 cargo test --test probe \
   clones_keep_guest_lapic_tpr_writes_private -- --ignored --exact --nocapture
 ```
 
-The temporary output directory on the measurement host was
-`/home/xtrmn8/densevm-lapic-tpr-927396-1798238191393440086/`.
+The temporary test directory was removed after its JSON was copied into this
+repository, to release the host user's storage quota. The reproduction
+command creates a fresh output directory.
