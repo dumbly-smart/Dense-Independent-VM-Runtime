@@ -6,7 +6,6 @@ import sys
 from pathlib import Path
 from typing import Any
 
-
 COUNTERS = (
     "pages_shared",
     "pages_sharing",
@@ -280,8 +279,6 @@ def _run_summary(data: dict[str, Any], source: Path, ksm_requested: bool) -> dic
         "baseline_process_ksm_merging_pages": _sum_baseline_ksm_stat(data, "ksm_merging_pages"),
         "baseline_process_ksm_zero_pages": _sum_baseline_ksm_stat(data, "ksm_zero_pages"),
         "baseline_process_ksm_profit_bytes": _sum_baseline_ksm_stat(data, "ksm_process_profit"),
-        "baseline_process_ksm_mergeable_vms": _count_baseline_ksm_flag(data, "ksm_mergeable"),
-        "baseline_process_ksm_merge_any_vms": _count_baseline_ksm_flag(data, "ksm_merge_any"),
         "baseline_process_ksm_mergeable_vms": _count_baseline_ksm_flag(data, "ksm_mergeable"),
         "baseline_process_ksm_merge_any_vms": _count_baseline_ksm_flag(data, "ksm_merge_any"),
     }
