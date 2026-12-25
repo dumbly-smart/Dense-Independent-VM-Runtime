@@ -59,12 +59,18 @@ fn rejects_dhcp_frames_with_inconsistent_ip_and_udp_lengths() {
 }
 
 #[test]
-fn rejects_fragmented_dhcp_frames_even_when_the_first_fragment_has_the_identifier() {
+fn rejects_reserved_and_fragmented_ipv4_dhcp_frames() {
     let identifier = [0x00, 0x91, 0x82, 0x73, 0x64];
-    let mut frame = dhcp_frame(68, 67, Some(&identifier));
-    frame[20..22].copy_from_slice(&0x2000u16.to_be_bytes());
+    for fragment_flags in [0x8000u16, 0x2000, 0x0001] {
+        let mut frame = dhcp_frame(68, 67, Some(&identifier));
+        frame[20..22].copy_from_slice(&fragment_flags.to_be_bytes());
 
-    assert_eq!(guest_init::dhcpv4_client_identifier(&frame), None);
+        assert_eq!(
+            guest_init::dhcpv4_client_identifier(&frame),
+            None,
+            "must reject IPv4 flags/offset {fragment_flags:#06x}"
+        );
+    }
 }
 
 #[test]

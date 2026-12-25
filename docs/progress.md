@@ -184,3 +184,6 @@ merging. Full Rust tests and all KSM Python tests passed.
   All 20 `guest_protocol` tests passed. These are parser-only checks; the live
   two-clone identity experiment remains blocked by the host memory gate noted
   above.
+- Expanded the fragmentation rejection case to cover the IPv4 reserved flag,
+  the more-fragments flag, and a nonzero fragment offset. The parser accepts
+  DF by itself and rejects all three unsafe cases.
