@@ -357,6 +357,31 @@ class AtomicPublicationTests(unittest.TestCase):
 
             self.assertEqual((output / "artifact").read_bytes(), b"complete")
 
+    def test_parent_sync_failure_reports_visible_published_output(self) -> None:
+        import tempfile
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as temporary:
+            output = Path(temporary) / "template"
+
+            def build(staging: Path) -> dict[str, str]:
+                staging.mkdir(exist_ok=True)
+                (staging / "artifact").write_bytes(b"complete")
+                return {}
+
+            def fail_parent_sync(path: Path) -> None:
+                if path == output.parent:
+                    raise OSError("parent sync failed")
+
+            with (
+                patch("probe._fsync_directory", side_effect=fail_parent_sync),
+                self.assertRaisesRegex(RuntimeError, "output was renamed to"),
+            ):
+                publish_atomically(output, build)
+
+            self.assertEqual((output / "artifact").read_bytes(), b"complete")
+            self.assertTrue((output / ".densevm-stage.json").exists())
+
     def test_recovery_lists_abandoned_staging_without_removing_it(self) -> None:
         import json
         import tempfile

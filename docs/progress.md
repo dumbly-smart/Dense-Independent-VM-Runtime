@@ -277,6 +277,8 @@ merging. Full Rust tests and all KSM Python tests passed.
   nested directories are synced before rename; newly created parent entries,
   the publication parent, and the published directory are synced at the
   relevant boundaries. A simulated file-sync failure now proves publication
-  fails closed before rename. All 17 template-tree Python tests pass. Actual
-  power-loss behavior remains unverified. See
+  fails closed before rename, and a post-rename parent-sync failure reports
+  that the output is visible but durability is unconfirmed. All 18
+  template-tree Python tests pass. Actual power-loss behavior remains
+  unverified. See
   [`docs/template-tree.md`](template-tree.md).

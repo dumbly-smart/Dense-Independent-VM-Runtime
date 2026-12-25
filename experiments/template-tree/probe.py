@@ -655,7 +655,12 @@ def publish_atomically(
         _fsync_tree(staging_path)
         os.rename(staging_path, output)
         staging = None
-        _fsync_directory(output.parent)
+        try:
+            _fsync_directory(output.parent)
+        except OSError as error:
+            raise RuntimeError(
+                f"output was renamed to {output}, but its parent directory could not be synced: {error}"
+            ) from error
         (output / _STAGING_MARKER).unlink()
         _fsync_directory(output)
         return _rewrite_staging_paths(result, str(staging_path), str(output))

@@ -45,7 +45,9 @@ removes the staging marker, and syncs the published directory.
 A caught error before rename removes the staging directory. A hard process or
 host crash before rename can leave a marked `.dvm-*` staging directory; a
 crash after rename can leave the complete output with its hidden marker still
-present. Recovery defaults to listing candidates;
+present. If the parent-directory sync fails after rename, the command reports
+that the output is already visible and leaves the marker for inspection.
+Recovery defaults to listing candidates;
 it removes only marked directories after acquiring the publication lock and
 checking same-user process command lines and memory maps for references. Active
 stages and unrecognized `.dvm-*` paths are preserved. The stable hidden lock
@@ -308,7 +310,8 @@ The experiment now recovers marked orphan staging directories after a process
 crash. Publication syncs regular artifacts and directories before rename,
 syncs newly created parent entries, then syncs the parent directory after
 rename and the published directory after marker removal. Tests verify that a
-sync error before rename blocks publication.
+sync error before rename blocks publication and that a post-rename parent-sync
+failure reports the visible output without deleting it.
 Actual power-loss durability and filesystem-specific ordering remain untested.
 Process
 reference detection covers same-user `/proc` command lines and memory maps; it
