@@ -321,3 +321,10 @@ merging. Full Rust tests and all KSM Python tests passed.
   without cgroup accounting or broader identity evidence. The checked-in raw
   JSON and reproduction limits are in
   [`results/2026-12-26/live-kvm-current/`](../results/2026-12-26/live-kvm-current/).
+- Re-ran the ignored two-vCPU register-snapshot integration test on the same
+  current QEMU/kernel host. QMP captured 32 GPR values and CR0/CR2/CR3/CR4/EFER
+  on CPU 0 and CPU 1 in both clones; workload GS-base markers were distinct.
+  The test passed with both clones resumed in 10,446 ms. These are live
+  snapshots, not exhaustive register mutation or pending-interrupt tests. Raw
+  JSON, reproduction, and limits are saved in
+  [`results/2026-12-26/vcpu-registers-current/`](../results/2026-12-26/vcpu-registers-current/).
