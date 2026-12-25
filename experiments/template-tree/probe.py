@@ -587,12 +587,52 @@ def recover_staging(parent: Path, *, remove: bool = False) -> dict[str, Any]:
         os.close(descriptor)
 
 
+def _fsync_file(path: Path) -> None:
+    with path.open("rb") as file:
+        os.fsync(file.fileno())
+
+
+def _fsync_directory(path: Path) -> None:
+    flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0)
+    descriptor = os.open(path, flags)
+    try:
+        os.fsync(descriptor)
+    finally:
+        os.close(descriptor)
+
+
+def _mkdir_durable(path: Path) -> None:
+    missing: list[Path] = []
+    current = path
+    while not current.exists():
+        missing.append(current)
+        current = current.parent
+    path.mkdir(parents=True, exist_ok=True)
+    if missing:
+        _fsync_directory(current)
+        for directory in reversed(missing):
+            _fsync_directory(directory)
+
+
+def _fsync_tree(root: Path) -> None:
+    directories = [root]
+    for path in root.rglob("*"):
+        if path.is_symlink():
+            continue
+        if path.is_dir():
+            directories.append(path)
+        elif path.is_file():
+            _fsync_file(path)
+    for directory in sorted(directories, key=lambda path: len(path.parts), reverse=True):
+        _fsync_directory(directory)
+
+
 def publish_atomically(
     output: Path,
     build: Callable[[Path], dict[str, Any]],
 ) -> dict[str, Any]:
     output = output.resolve()
-    output.parent.mkdir(parents=True, exist_ok=True)
+    _mkdir_durable(output.parent)
     descriptor = _operation_lock(output.parent)
     staging: Path | None = None
     try:
@@ -611,9 +651,14 @@ def publish_atomically(
             json_path.write_text(json.dumps(contents, indent=2) + "\n")
         if output.exists():
             raise ValueError(f"output path appeared during experiment: {output}")
-        os.rename(staging, output)
+        staging_path = staging
+        _fsync_tree(staging_path)
+        os.rename(staging_path, output)
+        staging = None
+        _fsync_directory(output.parent)
         (output / _STAGING_MARKER).unlink()
-        return _rewrite_staging_paths(result, str(staging), str(output))
+        _fsync_directory(output)
+        return _rewrite_staging_paths(result, str(staging_path), str(output))
     except BaseException:
         if staging is not None:
             shutil.rmtree(staging, ignore_errors=True)

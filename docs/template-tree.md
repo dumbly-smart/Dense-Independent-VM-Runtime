@@ -38,10 +38,14 @@ Build a regular template with `densevm probe`, then pass that output directory
 to the experiment. It refuses an existing output path, less than 2 GiB of
 available host memory, or less than 1 GiB of free disk space. Use a disk-backed
 filesystem for both input and output. The experiment builds in a short hidden
-staging directory and atomically renames it to the requested output path only
-after all checks pass. A caught error removes the staging directory. A hard
-process or host crash can leave a marked `.dvm-*` staging directory, but does
-not publish it at the requested path. Recovery defaults to listing candidates;
+staging directory, syncs every regular artifact and directory, and atomically
+renames it to the requested output path only after all checks pass. It also
+syncs newly created parent-directory entries, syncs the publication parent,
+removes the staging marker, and syncs the published directory.
+A caught error before rename removes the staging directory. A hard process or
+host crash before rename can leave a marked `.dvm-*` staging directory; a
+crash after rename can leave the complete output with its hidden marker still
+present. Recovery defaults to listing candidates;
 it removes only marked directories after acquiring the publication lock and
 checking same-user process command lines and memory maps for references. Active
 stages and unrecognized `.dvm-*` paths are preserved. The stable hidden lock
@@ -301,8 +305,12 @@ parent state, isolated A-only RAM/disk writes, and stopped cleanly. See the
 [`eight-clone persistent template-tree results`](../results/runtime-clone/2026-10-26/persistent-template-tree-run5/README.md).
 
 The experiment now recovers marked orphan staging directories after a process
-crash. This is not durable publication across power loss: artifact and parent
-directory `fsync` ordering has not been implemented or tested. Process
+crash. Publication syncs regular artifacts and directories before rename,
+syncs newly created parent entries, then syncs the parent directory after
+rename and the published directory after marker removal. Tests verify that a
+sync error before rename blocks publication.
+Actual power-loss durability and filesystem-specific ordering remain untested.
+Process
 reference detection covers same-user `/proc` command lines and memory maps; it
 is not a general process supervisor or a persistent template manager. The
 runtime now has explicit leaf-only garbage collection with journaled

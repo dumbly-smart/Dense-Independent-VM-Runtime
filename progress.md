@@ -250,7 +250,9 @@ the tested QEMU, kernel, guest, devices, and workload.
   rechecking reachability under publisher/clone-start locks. It preserves
   unknown files and writes a hash-checked roll-forward journal; `template
   gc-recover --apply` resumes process-interrupted deletions. Power-loss
-  durability and a managed catalog with general recovery remain deferred. A regression test now exercises the planner against
+  durability and a managed catalog with general recovery remain
+  deferred; the experiment publisher now fsyncs artifacts and directories
+  around its atomic rename. A regression test now exercises the planner against
   a hash-verified schema-v3 generation and
   persisted clone records in all four lifecycle states. Starting/running
   generations are protected; stopped/failed records do not pin unknown

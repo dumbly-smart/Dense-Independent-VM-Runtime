@@ -273,3 +273,10 @@ merging. Full Rust tests and all KSM Python tests passed.
   each subprocess and fails closed when a successful QEMU command has no
   `result.json`. The smoke summary is saved with the
   [configurable-RAM results](../results/2026-12-26/configurable-ram/README.md).
+- Hardened hierarchical template experiment publication: regular files and
+  nested directories are synced before rename; newly created parent entries,
+  the publication parent, and the published directory are synced at the
+  relevant boundaries. A simulated file-sync failure now proves publication
+  fails closed before rename. All 17 template-tree Python tests pass. Actual
+  power-loss behavior remains unverified. See
+  [`docs/template-tree.md`](template-tree.md).

@@ -321,6 +321,42 @@ class AtomicPublicationTests(unittest.TestCase):
             self.assertFalse(output.exists())
             self.assertEqual(list(Path(temporary).glob(".dvm-*")), [])
 
+    def test_fsync_failure_does_not_publish_staging_directory(self) -> None:
+        import tempfile
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as temporary:
+            output = Path(temporary) / "template"
+
+            def build(staging: Path) -> dict[str, str]:
+                staging.mkdir(exist_ok=True)
+                (staging / "artifact").write_bytes(b"complete")
+                return {}
+
+            with (
+                patch("probe.os.fsync", side_effect=OSError("sync failed")),
+                self.assertRaisesRegex(OSError, "sync failed"),
+            ):
+                publish_atomically(output, build)
+
+            self.assertFalse(output.exists())
+            self.assertEqual(list(Path(temporary).glob(".dvm-*")), [])
+
+    def test_publish_creates_and_syncs_missing_parent_chain(self) -> None:
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as temporary:
+            output = Path(temporary) / "new" / "nested" / "template"
+
+            def build(staging: Path) -> dict[str, str]:
+                staging.mkdir(exist_ok=True)
+                (staging / "artifact").write_bytes(b"complete")
+                return {}
+
+            publish_atomically(output, build)
+
+            self.assertEqual((output / "artifact").read_bytes(), b"complete")
+
     def test_recovery_lists_abandoned_staging_without_removing_it(self) -> None:
         import json
         import tempfile
