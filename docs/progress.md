@@ -359,3 +359,10 @@ merging. Full Rust tests and all KSM Python tests passed.
   synthetic-guest evidence for timerfd progress, not exact interrupt timing
   or every timer type. Raw result and reproduction are in
   [`results/2026-12-26/sibling-timer-current/`](../results/2026-12-26/sibling-timer-current/).
+- Re-ran the paused-clone timer sample. Around the pause/resume reads, each
+  guest's timerfd rose from 5 to 7, uptime advanced 10 ms, realtime advanced
+  7–8 ms, and the RTC epoch crossed one second; local timer-interrupt counters
+  advanced by 7 and 8. This one synthetic-guest sample is not exact delivery
+  timing evidence, but confirms pause changes guest-time behavior. Raw JSON
+  and reproduction details are in
+  [`results/2026-12-26/parked-timer-current/`](../results/2026-12-26/parked-timer-current/).
