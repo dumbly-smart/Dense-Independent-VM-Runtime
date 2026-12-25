@@ -340,3 +340,9 @@ merging. Full Rust tests and all KSM Python tests passed.
   queued maskable interrupts or exact delivery timing. Raw JSON and the
   reproduction command are in
   [`results/2026-12-26/nmi-current/`](../results/2026-12-26/nmi-current/).
+- Re-ran the ignored QMP keyboard/i8042 interrupt isolation test. A's guest
+  counter advanced 9→10 after a running keyboard event; B stayed at 9. A
+  keyboard event sent while A was paused did not increment either guest's
+  count. This one synthetic-guest run does not prove queued maskable IRQ
+  behavior or other device IRQ paths. Raw output and reproduction details are
+  in [`results/2026-12-26/keyboard-irq-current/`](../results/2026-12-26/keyboard-irq-current/).
