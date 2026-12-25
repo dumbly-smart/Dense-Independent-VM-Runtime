@@ -11,7 +11,6 @@ import subprocess
 import sys
 from typing import Any
 
-
 DEFAULT_PERCENTAGES = (0, 5, 10, 25, 50, 100)
 
 

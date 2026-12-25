@@ -11,7 +11,7 @@ import statistics
 import subprocess
 import sys
 import tempfile
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -170,7 +170,7 @@ def main() -> int:
     meta = {
         "schema_version": 1,
         "experiment": "repeated-paired-native-ksm",
-        "started_utc": datetime.now(timezone.utc).isoformat(),
+        "started_utc": datetime.now(UTC).isoformat(),
         "runs_requested": args.runs,
         "clone_count": args.count,
         "divergence_percent": args.divergence_percent,

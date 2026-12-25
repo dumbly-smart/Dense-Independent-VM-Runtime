@@ -1,6 +1,6 @@
 import contextlib
-import io
 import importlib.util
+import io
 import json
 import sys
 import tempfile

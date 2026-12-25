@@ -1,9 +1,15 @@
 #!/usr/bin/env python3
 """Repeat matched two-clone RTC pause diagnostics for host, rt, and vm clocks."""
 from __future__ import annotations
-import argparse, hashlib, json, subprocess, sys, time
+
+import argparse
+import hashlib
+import json
+import subprocess
+import time
 from pathlib import Path
 from typing import Any
+
 ROOT=Path(__file__).resolve().parents[2]
 BINARY=ROOT/'target/debug/densevm'
 MODES=('host','rt','vm')

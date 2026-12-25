@@ -15,7 +15,6 @@ import time
 from pathlib import Path
 from typing import Any
 
-
 PAGE_SIZE = os.sysconf("SC_PAGE_SIZE")
 PROBE_REGION_MIB = 32
 

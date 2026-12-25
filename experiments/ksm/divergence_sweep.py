@@ -8,7 +8,7 @@ import hashlib
 import json
 import subprocess
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -85,7 +85,7 @@ def main() -> int:
         "schema_version": 1,
         "experiment": "native-ksm-divergence-sweep",
         "status": "running",
-        "started_utc": datetime.now(timezone.utc).isoformat(),
+        "started_utc": datetime.now(UTC).isoformat(),
         "host_ksm_initial": initial,
         "clone_count": args.count,
         "runs_per_point": args.runs_per_point,

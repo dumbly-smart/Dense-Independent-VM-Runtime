@@ -2,21 +2,20 @@ import sys
 import unittest
 from pathlib import Path
 
-
 sys.path.insert(0, str(Path(__file__).parent))
 from probe import (
-    build_child_generation_manifest,
-    backing_chain,
-    extend_backing_chain,
     _ensure_experiment_output,
     _run_in_directory,
+    backing_chain,
+    build_child_generation_manifest,
+    extend_backing_chain,
     load_template_artifacts,
-    make_overlay,
     main,
+    make_overlay,
     parse_ram_mapping,
     publish_atomically,
-    required_template_tree_disk_bytes,
     recover_staging,
+    required_template_tree_disk_bytes,
     validate_generation_manifest,
 )
 

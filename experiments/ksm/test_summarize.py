@@ -5,7 +5,6 @@ import tempfile
 import unittest
 from pathlib import Path
 
-
 SCRIPT = Path(__file__).with_name("summarize.py")
 sys.path.insert(0, str(SCRIPT.parent))
 from summarize import summarize
