@@ -270,7 +270,8 @@ sample values, fixture hashes, commands, and limits are in the
 The same report records a current 32-clone request refused before QEMU launch
 by the memory preflight; it is not a capacity result. A post-refactor
 two-clone validation first hit `/tmp`'s per-user quota after `df` reported
-enough free bytes; a rerun on the workspace ext4 filesystem passed identity,
-RAM/disk isolation, and sibling-survival checks. See the
+enough free bytes; three sequential reruns on the workspace ext4 filesystem
+passed identity, RAM/disk isolation, and sibling-survival checks. Median clone
+PSS was 137,058 KiB before and 169,813 KiB after a 32 MiB A-only write. See the
 [quota-limited failure record](results/2026-12-26/configurable-ram/post-launch-config-quota-failure.json)
-and the [successful rerun](results/2026-12-26/configurable-ram/post-launch-config-2x128.json).
+and the [repeated post-refactor results](results/2026-12-26/configurable-ram/README.md#post-refactor-validation).

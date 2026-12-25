@@ -367,11 +367,12 @@ For a complete beginner-to-technical explanation, read
   restored the original 0/1 values. Other MSR writes remain unknown. Evidence:
   `results/2026-11-01/tsc-aux-state-isolation-two-clones.md`.
 
-- A post-refactor two-clone, 128 MiB run passed on ext4 after a `/tmp` run hit
-  the tmpfs per-user quota despite passing `df` preflight. The successful
-  run passed identity, RAM/disk isolation, template-integrity, and sibling
-  survival checks; its PSS and disk-allocation evidence are in
-  `results/2026-12-26/configurable-ram/post-launch-config-2x128.json`. The
-  failed `/tmp` run confirms `df` alone cannot prevent quota failures; its
+- After a `/tmp` attempt hit the tmpfs per-user quota despite passing `df`
+  preflight, the post-refactor two-clone 128 MiB probe passed three sequential
+  runs on ext4. All three passed identity, DHCP, RAM/disk isolation,
+  template-integrity, and sibling-survival checks. Median clone PSS was
+  137,058 KiB before and 169,813 KiB after an A-only write. Full repeated
+  measurements are in `results/2026-12-26/configurable-ram/README.md`; the
+  failed `/tmp` run confirms `df` alone cannot prevent quota failures. Its
   evidence and retained scratch artifact list are in
   `results/2026-12-26/configurable-ram/post-launch-config-quota-failure.json`.

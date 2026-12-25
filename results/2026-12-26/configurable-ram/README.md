@@ -187,6 +187,8 @@ required and refused before launching DenseVM. This is a safe resource refusal,
 not a 32-clone capacity measurement. The raw gate summary is
 [here](32x128-preflight-blocked.json).
 
+### Post-refactor validation
+
 The QEMU launch-configuration refactor was followed by a live 2-clone, 128 MiB
 probe. Its disk preflight passed with 1,705,132,032 bytes reported available
 against 805,306,368 required, but `qemu-img convert` later failed while writing
@@ -209,6 +211,26 @@ overlays allocated 69,025,792 bytes versus 43,401,216 bytes for baseline disks,
 so this run showed no disk saving. It verifies the launch-config refactor on
 the tested host; PSS still omits KVM and other kernel memory. Raw output:
 [post-refactor 2-clone result](post-launch-config-2x128.json).
+
+Two more sequential ext4 runs passed the repeat runner's memory and disk
+gates. All three post-refactor runs passed identity, DHCP, SSH key, VMGenID,
+RAM/disk isolation, template integrity, and sibling-survival checks.
+
+| Repeat | MemAvailable at start | Baseline PSS | Clone PSS before / after A write | Clone resume time |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 3,233,656 KiB | 344,266 KiB | 138,527 / 171,300 KiB | 1,165 ms |
+| 2 | 3,378,864 KiB | 344,314 KiB | 137,058 / 169,813 KiB | 933 ms |
+| 3 | 3,667,392 KiB | 343,877 KiB | 134,846 / 167,542 KiB | 724 ms |
+
+Across the three runs, median conventional PSS was 344,266 KiB; median clone
+PSS was 137,058 KiB before and 169,813 KiB after A's 32 MiB write; median
+clone resume time was 933 ms. The 128 MiB RAM file was fully resident in each
+run. The clones' disk overlays allocated 69,025,792 bytes in every run versus
+43,401,216 bytes for the two baseline disks. These are three sequential
+same-host process-PSS measurements, not whole-host memory accounting or a
+general disk-savings claim. See the [repeat summary](post-launch-config-repeats-summary.json),
+[run 1](post-launch-config-repeat-1.json), and
+[run 2](post-launch-config-repeat-2.json).
 
 ## Limits
 
@@ -241,4 +263,9 @@ Raw machine-readable outputs:
 - [`32x128-preflight-blocked.json`](32x128-preflight-blocked.json)
 - [`post-launch-config-quota-failure.json`](post-launch-config-quota-failure.json)
 - [`post-launch-config-2x128.json`](post-launch-config-2x128.json)
+- [`post-launch-config-repeats-summary.json`](post-launch-config-repeats-summary.json)
+- [`post-launch-config-repeat-1.json`](post-launch-config-repeat-1.json)
+- [`post-launch-config-repeat-2.json`](post-launch-config-repeat-2.json)
+- [`post-launch-config-repeat-1.log`](post-launch-config-repeat-1.log)
+- [`post-launch-config-repeat-2.log`](post-launch-config-repeat-2.log)
 - [`repeat-runner-smoke-summary.json`](repeat-runner-smoke-summary.json)
