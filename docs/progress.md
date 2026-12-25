@@ -210,3 +210,9 @@ merging. Full Rust tests and all KSM Python tests passed.
   because KVM/kernel memory is excluded. The overlays again allocated more
   than the baseline disks. This is one sample at each size, with the guest
   OOM workload skipped.
+- Repeated the experiment with 2 GiB per guest, or 4 GiB configured total.
+  The 2 GiB preflight required 4,718,592 KiB and observed 9,464,368 KiB
+  available. Conventional aggregate QEMU PSS was 467,983 KiB, clone PSS was
+  133,035 KiB before the 32 MiB A-only write and 165,556 KiB after. The shared
+  RAM file had 191,868 KiB resident. RAM/disk/identity checks passed; OOM was
+  skipped. This is one process-PSS sample and excludes KVM/kernel memory.

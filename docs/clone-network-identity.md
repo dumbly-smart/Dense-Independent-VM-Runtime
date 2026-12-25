@@ -85,17 +85,20 @@ conventional baseline, so it is not a host-wide density claim. The 2 GiB
 configured total is eight guests configured with 256 MiB each, not measured
 physical use. Raw run: [`persistent-eight-sibling-stop.json`](../results/kvm-recovery-2026-10-30/persistent-eight-sibling-stop.json).
 
-On 2026-12-26, two-clone runs at 128 MiB and 1 GiB per guest used the Alpine
-identity fixture with BusyBox `udhcpc` and OpenSSH. Both runs verified unique
-MACs, machine IDs, SSH host-key fingerprints, and machine-id-derived DHCP
-option 61 values; both guests received leases and logged a VMGenID-triggered
-CRNG reseed before host entropy injection. RAM and disk isolation passed, the
-source template RAM remained unchanged, and clone B stayed responsive after
-clone A was killed. The separate guest OOM workload was skipped. Aggregate
+On 2026-12-26, two-clone runs at 128 MiB, 1 GiB, and 2 GiB per guest used the
+Alpine identity fixture with BusyBox `udhcpc` and OpenSSH. All three runs
+verified unique MACs, machine IDs, SSH host-key fingerprints, and
+machine-id-derived DHCP option 61 values. Each guest received a lease and
+logged a VMGenID-triggered CRNG reseed before host entropy injection. RAM and
+disk isolation passed, the source template RAM remained unchanged, and clone B
+stayed responsive after clone A was killed. The separate guest OOM workload
+was skipped. Aggregate
 QEMU-process PSS was 342,937 KiB for the conventional baseline and 139,733 KiB
 for the 128 MiB clones; at 1 GiB per guest it was 431,827 KiB for the baseline
-and 130,839 KiB for the clones before deliberate divergence. These exclude
-kernel/KVM memory and are single samples, not whole-host savings claims.
-Overlay allocation exceeded baseline disk allocation in both samples. Full
-measurements and limits:
+and 130,839 KiB for the clones before divergence; at 2 GiB per guest it was
+467,983 KiB for the baseline and 133,035 KiB for the clones before divergence.
+After A wrote its 32 MiB test buffer, the 2 GiB clone PSS was 165,556 KiB.
+These exclude kernel/KVM memory and are single samples, not whole-host savings
+claims. Overlay allocation exceeded baseline disk allocation in all three
+samples. Full measurements and limits:
 [`configurable-RAM report`](../results/2026-12-26/configurable-ram/README.md).
