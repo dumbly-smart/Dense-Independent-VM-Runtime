@@ -278,3 +278,10 @@ before and 169,813 KiB after a 32 MiB A-only write. See the
 [quota-limited failure record](results/2026-12-26/configurable-ram/post-launch-config-quota-failure.json)
 and [quota preflight refusal](results/2026-12-26/configurable-ram/quota-preflight-refusal.json),
 then [repeated post-refactor results](results/2026-12-26/configurable-ram/README.md#post-refactor-validation).
+The Python template-tree experiment now performs the same mount-option check
+before its free-space estimate, output creation, or QEMU launch. It refuses
+known user, group, or project quota mounts because it cannot measure the
+caller-specific remaining quota; nested mounts and escaped mount paths are
+covered by its unit tests. This is a preflight guard, not a guarantee against
+later concurrent quota consumption. See
+[`docs/template-tree.md`](docs/template-tree.md).

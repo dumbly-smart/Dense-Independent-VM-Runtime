@@ -300,3 +300,13 @@ merging. Full Rust tests and all KSM Python tests passed.
   and fixed reserve before creating the output directory. Rust tests cover the
   budget arithmetic and parsing `df` output; they do not prove filesystem
   quota enforcement.
+- Closed the known-quota gap in both disk preflights. The Rust runtime and
+  Python template-tree experiment inspect the deepest containing mount in
+  `/proc/self/mountinfo` and refuse recognized user, group, or project quota
+  options before output creation or QEMU launch, since neither can query the
+  caller's remaining quota. The template-tree tests cover nested mount
+  precedence and mountinfo-escaped spaces. This does not protect against
+  concurrent quota changes or quota mechanisms not represented in mount
+  options. Template-tree Python tests (22), all Python experiment suites,
+  Rust tests, formatting, and Clippy passed; GitHub Actions passed for the
+  quota-guard commit.
