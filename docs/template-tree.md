@@ -35,9 +35,11 @@ framework documentation](https://qemu.readthedocs.io/en/v11.1.2/devel/migration/
 ## Reproduce
 
 Build a regular template with `densevm probe`, then pass that output directory
-to the experiment. It refuses an existing output path, less than 2 GiB of
-available host memory, or less than 1 GiB of free disk space. Use a disk-backed
-filesystem for both input and output. The experiment builds in a short hidden
+to the experiment. It refuses an existing output path or less than 2 GiB of
+available host memory. Its disk preflight requires space for two guest-RAM-
+sized artifacts (the full migration stream and child RAM file), the base disk
+size, and a 1 GiB reserve. Use a disk-backed filesystem for both input and
+output. The experiment builds in a short hidden
 staging directory, syncs every regular artifact and directory, and atomically
 renames it to the requested output path only after all checks pass. It also
 syncs newly created parent-directory entries, syncs the publication parent,

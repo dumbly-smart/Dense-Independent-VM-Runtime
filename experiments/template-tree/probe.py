@@ -491,6 +491,7 @@ def _rewrite_staging_paths(value: Any, staging: str, final: str) -> Any:
 
 
 _STAGING_MARKER = ".densevm-stage.json"
+_TEMPLATE_TREE_DISK_RESERVE_BYTES = 1024 * 1024 * 1024
 _PUBLICATION_LOCK = ".densevm-template-tree.lock"
 
 
@@ -625,6 +626,12 @@ def _fsync_tree(root: Path) -> None:
             _fsync_file(path)
     for directory in sorted(directories, key=lambda path: len(path.parts), reverse=True):
         _fsync_directory(directory)
+
+
+def required_template_tree_disk_bytes(memory_size_bytes: int, base_disk_bytes: int) -> int:
+    if memory_size_bytes <= 0 or base_disk_bytes < 0:
+        raise ValueError("template RAM must be positive and base disk size cannot be negative")
+    return 2 * memory_size_bytes + base_disk_bytes + _TEMPLATE_TREE_DISK_RESERVE_BYTES
 
 
 def publish_atomically(
@@ -790,8 +797,14 @@ def _run_in_directory(template_dir: Path, out: Path) -> dict[str, Any]:
         if not path.is_file():
             raise ValueError(f"template artifact is missing: {path}")
     disk_free = shutil.disk_usage(out.parent).free
-    if disk_free < 1024 * 1024 * 1024:
-        raise ValueError("template-tree experiment requires 1 GiB free disk space")
+    disk_required = required_template_tree_disk_bytes(
+        memory_size_bytes, base_disk.stat().st_size
+    )
+    if disk_free < disk_required:
+        raise ValueError(
+            f"template-tree experiment requires {disk_required} bytes free disk space "
+            f"for two RAM-sized migration artifacts and reserve; found {disk_free}"
+        )
     mem_available = next(
         int(line.split()[1]) for line in Path("/proc/meminfo").read_text().splitlines() if line.startswith("MemAvailable:")
     )

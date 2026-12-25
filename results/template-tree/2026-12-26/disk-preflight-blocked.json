@@ -1,0 +1,21 @@
+{
+  "experiment": "template-tree-disk-preflight",
+  "status": "blocked_before_qemu_launch",
+  "date": "2026-12-26",
+  "command": [
+    "python3",
+    "experiments/template-tree/probe.py",
+    "--template-dir",
+    "/tmp/densevm-2x1024-preflight-repeat",
+    "--out",
+    "/tmp/densevm-template-publish-smoke"
+  ],
+  "template_ram_bytes": 1073741824,
+  "base_disk_bytes": 21692416,
+  "required_free_bytes": 3242917888,
+  "available_free_bytes": 1707237376,
+  "refusal": "template-tree experiment requires 3242917888 bytes free disk space for two RAM-sized migration artifacts and reserve; found 1707237376",
+  "qemu_launched": false,
+  "staging_created": false,
+  "reason": "The experiment writes a full migration stream and a child RAM file; the earlier fixed 1 GiB free-space check was insufficient for this 1 GiB guest."
+}

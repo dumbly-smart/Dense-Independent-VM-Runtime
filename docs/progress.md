@@ -286,3 +286,10 @@ merging. Full Rust tests and all KSM Python tests passed.
   starting DenseVM: 2,753,816 KiB available versus 6,160,384 KiB required.
   This records the safety gate only; 32-clone capacity remains unmeasured. See
   the [saved preflight summary](../results/2026-12-26/configurable-ram/32x128-preflight-blocked.json).
+- A live 1 GiB template-tree experiment exposed that its former fixed 1 GiB
+  disk check could pass before QEMU later exhausted `/tmp` writing migration
+  state. Replaced it with a budget for two guest-RAM-sized artifacts, the base
+  disk, and a 1 GiB reserve. The rerun now refuses before QEMU: 3,242,917,888
+  bytes required versus 1,707,237,376 available. All 19 template-tree Python
+  tests pass. The blocked attempt is saved at
+  [`disk-preflight-blocked.json`](../results/template-tree/2026-12-26/disk-preflight-blocked.json).

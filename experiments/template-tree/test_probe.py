@@ -14,12 +14,21 @@ from probe import (
     main,
     parse_ram_mapping,
     publish_atomically,
+    required_template_tree_disk_bytes,
     recover_staging,
     validate_generation_manifest,
 )
 
 
 class RamMappingTests(unittest.TestCase):
+    def test_template_tree_disk_budget_covers_full_migration_and_child_ram(self) -> None:
+        self.assertEqual(
+            required_template_tree_disk_bytes(1024**3, 64 * 1024**2),
+            3 * 1024**3 + 64 * 1024**2,
+        )
+        with self.assertRaisesRegex(ValueError, "RAM must be positive"):
+            required_template_tree_disk_bytes(0, 1)
+
     def test_sums_matching_ram_vmas_and_ignores_unrelated_mappings(self) -> None:
         sample = """\
 00400000-00401000 r--p 00000000 08:01 1 /tmp/template-memory.img
