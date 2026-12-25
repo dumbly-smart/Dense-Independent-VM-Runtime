@@ -203,3 +203,10 @@ merging. Full Rust tests and all KSM Python tests passed.
   sample. The two overlays allocated more storage than the conventional
   baseline disks. A 64 MiB baseline timed out before `READY`. Raw outputs and
   scope: [configurable RAM experiment](../results/2026-12-26/configurable-ram/README.md).
+- Repeated the same Alpine identity comparison with 1 GiB per guest, or 2 GiB
+  configured total. At the measured point, conventional aggregate QEMU PSS
+  was 431,827 KiB and clone aggregate PSS was 130,839 KiB. The clone RAM file
+  had 177,410,048 bytes resident; this is not a whole-host memory result
+  because KVM/kernel memory is excluded. The overlays again allocated more
+  than the baseline disks. This is one sample at each size, with the guest
+  OOM workload skipped.
