@@ -64,7 +64,93 @@ fn available_disk_bytes(path: &Path) -> Result<u64, String> {
     parse_df_available_bytes(&String::from_utf8_lossy(&output.stdout))
 }
 
+fn decode_mountinfo_path(value: &str) -> PathBuf {
+    let bytes = value.as_bytes();
+    let mut decoded = Vec::with_capacity(bytes.len());
+    let mut index = 0;
+    while index < bytes.len() {
+        if bytes[index] == b'\\'
+            && index + 3 < bytes.len()
+            && bytes[index + 1..index + 4]
+                .iter()
+                .all(|byte| (b'0'..=b'7').contains(byte))
+        {
+            let value = u16::from(bytes[index + 1] - b'0') * 64
+                + u16::from(bytes[index + 2] - b'0') * 8
+                + u16::from(bytes[index + 3] - b'0');
+            decoded.push(value as u8);
+            index += 4;
+        } else {
+            decoded.push(bytes[index]);
+            index += 1;
+        }
+    }
+    PathBuf::from(String::from_utf8_lossy(&decoded).into_owned())
+}
+
+fn quota_option_enabled(option: &str) -> bool {
+    !option.starts_with("no")
+        && (option.contains("quota")
+            || matches!(
+                option,
+                "uquota" | "gquota" | "pquota" | "uqnoenforce" | "gqnoenforce"
+            ))
+}
+
+fn mountinfo_quota_entry(line: &str) -> Option<(PathBuf, bool)> {
+    let (mount_fields, super_fields) = line.split_once(" - ")?;
+    let mount_fields: Vec<_> = mount_fields.split_whitespace().collect();
+    let super_fields: Vec<_> = super_fields.split_whitespace().collect();
+    let mount_point = decode_mountinfo_path(mount_fields.get(4)?);
+    let mount_options = mount_fields.get(5)?.split(',');
+    let super_options = super_fields.get(2)?.split(',');
+    let quota_enabled = mount_options.chain(super_options).any(quota_option_enabled);
+    Some((mount_point, quota_enabled))
+}
+
+fn quota_enabled_for_path(path: &Path, mountinfo: &str) -> Result<bool, String> {
+    mountinfo
+        .lines()
+        .filter_map(mountinfo_quota_entry)
+        .filter(|(mount_point, _)| path.starts_with(mount_point))
+        .max_by_key(|(mount_point, _)| mount_point.components().count())
+        .map(|(_, enabled)| enabled)
+        .ok_or_else(|| format!("cannot find the filesystem mount for {}", path.display()))
+}
+
+fn require_quota_preflight_support(path: &Path) -> Result<(), String> {
+    let mut existing_path = path;
+    while !existing_path.exists() {
+        existing_path = existing_path.parent().ok_or_else(|| {
+            format!(
+                "cannot find an existing parent for quota check: {}",
+                path.display()
+            )
+        })?;
+    }
+    let existing_path = fs::canonicalize(existing_path)
+        .map_err(|error| format!("resolve output filesystem for quota check: {error}"))?;
+    let mountinfo = fs::read_to_string("/proc/self/mountinfo")
+        .map_err(|error| format!("read filesystem mount options for quota check: {error}"))?;
+    check_quota_preflight_support(path, &existing_path, &mountinfo)
+}
+
+fn check_quota_preflight_support(
+    requested_path: &Path,
+    existing_path: &Path,
+    mountinfo: &str,
+) -> Result<(), String> {
+    if quota_enabled_for_path(existing_path, mountinfo)? {
+        return Err(format!(
+            "output filesystem for {} has quota enforcement enabled, but DenseVM cannot measure the caller's remaining quota; use a filesystem without user, group, or project quotas",
+            requested_path.display()
+        ));
+    }
+    Ok(())
+}
+
 fn require_probe_disk_space(path: &Path, count: u32, ram_mib: u64) -> Result<(), String> {
+    require_quota_preflight_support(path)?;
     let available = available_disk_bytes(path)?;
     let required = required_probe_disk_free_bytes(count, ram_mib);
     check_probe_disk_space(available, required, count, ram_mib)
@@ -660,6 +746,44 @@ mod login_tests {
                 "need {required} bytes free disk space for 2 VMs and 128 MiB guest RAM; found {}",
                 required - 1
             ))
+        );
+    }
+
+    #[test]
+    fn disk_preflight_detects_the_deepest_quota_mount_and_decodes_escaped_paths() {
+        let mountinfo = concat!(
+            "1 0 8:1 / / rw,relatime - ext4 /dev/root rw,relatime\n",
+            "2 1 0:32 / /tmp rw,nosuid,nodev,usrquota - tmpfs tmpfs rw,size=8G\n",
+            "3 1 8:2 / /home rw,relatime - ext4 /dev/home rw,relatime\n",
+            "4 1 8:3 / /mnt/test\\040home rw,relatime - ext4 /dev/data rw,prjquota\n",
+        );
+        assert_eq!(
+            quota_enabled_for_path(Path::new("/tmp/densevm/output"), mountinfo),
+            Ok(true)
+        );
+        assert_eq!(
+            quota_enabled_for_path(Path::new("/home/densevm/output"), mountinfo),
+            Ok(false)
+        );
+        assert_eq!(
+            quota_enabled_for_path(Path::new("/mnt/test home/output"), mountinfo),
+            Ok(true)
+        );
+        assert!(
+            check_quota_preflight_support(
+                Path::new("/tmp/densevm/output"),
+                Path::new("/tmp"),
+                mountinfo
+            )
+            .is_err()
+        );
+        assert!(
+            check_quota_preflight_support(
+                Path::new("/home/densevm/output"),
+                Path::new("/home"),
+                mountinfo
+            )
+            .is_ok()
         );
     }
 
