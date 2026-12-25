@@ -333,9 +333,11 @@ The configurable-RAM experiment repeated the comparison with two Alpine
 identity clones at 128 MiB, 1 GiB and 2 GiB each. At 2 GiB per guest (4 GiB
 configured total), baseline process PSS was 467,983 KiB and clone process PSS
 was 133,035 KiB before a 32 MiB write. After the write, clone PSS was 165,556
-KiB. These are one-run QEMU-process samples, exclude kernel/KVM memory, and
-do not show a disk saving: the two overlays allocated 68,493,312 bytes versus
-43,393,024 bytes for the baseline disks. See the
+KiB. The original samples exclude kernel/KVM memory and do not show a disk
+saving: the two overlays allocated 68,493,312 bytes versus 43,393,024 bytes
+for the baseline disks. A same-host repeat at 1 GiB measured 423,180 KiB
+baseline PSS and 126,763 KiB clone PSS before divergence (159,625 KiB after).
+See the
 [raw results and full limits](results/2026-12-26/configurable-ram/README.md).
 
 A separate four-clone run at 1 GiB per guest measured 858,090 KiB baseline

@@ -100,6 +100,15 @@ overlays allocated 58.2% less than the baseline disks in this sample; workload
 and filesystem effects still prevent treating that single comparison as a
 general storage guarantee.
 
+The two-clone, 1,024 MiB case was repeated under the revised preflight. It
+measured 3,736,492 KiB available against 2,711,552 KiB required. Conventional
+QEMU-process PSS was 423,180 KiB; clone PSS was 126,763 KiB before and 159,625
+KiB after A's write. Both clones passed identity, DHCP, SSH host-key, VMGenID,
+RAM/disk, template-integrity, and sibling-survival checks. Clone startup took
+1,702 ms and the template file had 175,324 KiB resident. The overlays again
+allocated more than the conventional disks. This is one same-host sequential
+repeat; raw JSON is [here](two-clone-identity-1024m-repeat-1.json).
+
 An additional eight-guest run at 128 MiB each measured 4,532,364 KiB available
 against a 2,097,152 KiB requirement. Baseline QEMU-process PSS was 1,324,986
 KiB; clone PSS was 405,244 KiB before and 437,617 KiB after A's write, 69% and

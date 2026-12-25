@@ -257,3 +257,11 @@ merging. Full Rust tests and all KSM Python tests passed.
   accounting. See the
   [configurable-RAM report](../results/2026-12-26/configurable-ram/README.md)
   and [raw JSON](../results/2026-12-26/configurable-ram/eight-clone-identity-128m.json).
+- Repeated the two-clone, 1,024 MiB case under the revised gate: 3,736,492 KiB
+  available versus 2,711,552 KiB required. Baseline QEMU-process PSS was
+  423,180 KiB; clone PSS was 126,763 KiB before and 159,625 KiB after the
+  A-only write. Both clones passed identity, DHCP, VMGenID, RAM/disk,
+  template-integrity, and sibling-survival checks. This is one same-host
+  sequential repeat; the overlays still exceeded conventional disk allocation.
+  See the [report](../results/2026-12-26/configurable-ram/README.md) and
+  [raw JSON](../results/2026-12-26/configurable-ram/two-clone-identity-1024m-repeat-1.json).
