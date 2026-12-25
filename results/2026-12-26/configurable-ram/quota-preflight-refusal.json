@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "experiment": "quota-aware-output-preflight",
+  "status": "refused_before_output_creation",
+  "command": [
+    "target/debug/densevm",
+    "probe",
+    "--guest",
+    "/tmp/densevm-alpine-identity-20261225-match",
+    "--count",
+    "2",
+    "--ram-mib",
+    "128",
+    "--skip-guest-oom",
+    "--out",
+    "/tmp/densevm-quota-preflight-check"
+  ],
+  "mount": {
+    "target": "/tmp",
+    "filesystem": "tmpfs",
+    "quota_option": "usrquota"
+  },
+  "refusal": {
+    "message": "output filesystem for /tmp/densevm-quota-preflight-check has quota enforcement enabled, but DenseVM cannot measure the caller's remaining quota; use a filesystem without user, group, or project quotas",
+    "output_directory_created": false,
+    "qemu_started": false
+  },
+  "limitations": [
+    "DenseVM detects quota-enabled mounts and refuses them because it cannot query remaining quota bytes.",
+    "Quota-free mount detection does not guarantee against later filesystem exhaustion or concurrent writers."
+  ]
+}

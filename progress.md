@@ -376,3 +376,11 @@ For a complete beginner-to-technical explanation, read
   failed `/tmp` run confirms `df` alone cannot prevent quota failures. Its
   evidence and retained scratch artifact list are in
   `results/2026-12-26/configurable-ram/post-launch-config-quota-failure.json`.
+
+- The Rust disk preflight now parses the caller's mount table and refuses
+  output on known quota-enabled filesystems because remaining per-user quota
+  cannot be measured. Mount selection, escaped mount paths, and the refusal
+  decision have unit coverage. A live probe on `/tmp` returned the quota error
+  before creating output or launching QEMU; see
+  `results/2026-12-26/configurable-ram/quota-preflight-refusal.json`. Quota-free
+  filesystems can still fill later or be affected by concurrent writers.

@@ -25,9 +25,11 @@ The runner rechecks the probe's memory budget and a per-run disk budget before
 each repetition. The disk estimate reserves 64 MiB per VM, the configured RAM
 file size, and 256 MiB for fixed artifacts. It stops when either budget is
 insufficient and writes each raw `result.json`, a combined `summary.json`, and
-one command/output log per run. Filesystem quotas can be stricter than the
-available-space value, so a passing check cannot guarantee every write will
-succeed. The command shown
+one command/output log per run. DenseVM now detects quota-enabled output mounts
+and refuses them because it cannot measure the caller's remaining quota; this
+prevents a known per-user quota from passing only the `df` check. The guard
+cannot predict later filesystem exhaustion or quota changes from other
+writers. The command shown
 matches this report's three post-change repetitions except for the chosen
 output path. The summary includes min, median, and max for each measured
 aggregate across successful repetitions.
@@ -197,8 +199,11 @@ with `usrquota`; the installed tools did not expose the remaining per-user
 quota. The probe stopped without leaving a QEMU process and produced no guest,
 sharing, or isolation measurements. Partial files remain under
 `/tmp/densevm-launch-config-2x128`. This demonstrates that the current `df`
-preflight cannot prevent quota-limited mid-run failures. Exact evidence is
-[here](post-launch-config-quota-failure.json).
+preflight at that time could not prevent quota-limited mid-run failures. The
+Rust preflight now detects the `/tmp` `usrquota` mount and refuses before
+creating its output directory. Exact evidence for the failure and corrected
+refusal is [here](post-launch-config-quota-failure.json) and
+[here](quota-preflight-refusal.json).
 
 The same probe then ran on the workspace's ext4 filesystem, which has no
 `usrquota` mount option and had 89.5 GB available. Both clones resumed and
@@ -262,6 +267,7 @@ Raw machine-readable outputs:
 - [`two-clone-identity-1024m-repeat-1.json`](two-clone-identity-1024m-repeat-1.json)
 - [`32x128-preflight-blocked.json`](32x128-preflight-blocked.json)
 - [`post-launch-config-quota-failure.json`](post-launch-config-quota-failure.json)
+- [`quota-preflight-refusal.json`](quota-preflight-refusal.json)
 - [`post-launch-config-2x128.json`](post-launch-config-2x128.json)
 - [`post-launch-config-repeats-summary.json`](post-launch-config-repeats-summary.json)
 - [`post-launch-config-repeat-1.json`](post-launch-config-repeat-1.json)
