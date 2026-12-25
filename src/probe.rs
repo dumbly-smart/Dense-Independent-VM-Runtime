@@ -619,7 +619,10 @@ fn login_prompt(stream: &mut UnixStream) -> Result<bool, String> {
     ))
 }
 
+// Keep probe parsing and preflight tests next to their helpers; this module
+// intentionally precedes the long-running QEMU experiment implementation.
 #[cfg(test)]
+#[allow(clippy::items_after_test_module)]
 mod login_tests {
     use super::*;
 

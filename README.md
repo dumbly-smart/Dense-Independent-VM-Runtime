@@ -266,9 +266,21 @@ For an ordinary Linux userspace, follow the [Alpine preparation guide](examples/
 and pass the prepared directory with `--guest DIR`. The `--range` option
 requires this profile and at least three guests. For the Rust test suite
 use `cargo test --all-targets`. The live KVM integration checks are opt-in.
+The host-kernel module-release probe is also environment-dependent and is
+ignored by default; run it on a host with matching `modinfo` data using the
+specific filtered command below. GitHub Actions runs formatting, Rust tests,
+Clippy, ShellCheck, and all four Python experiment test suites.
 
 ```sh
 cargo test --test probe -- --ignored --nocapture
+cargo test all_mismatched_kernel_candidates_fail_before_output_creation -- --ignored
+cargo fmt --all -- --check
+cargo clippy --all-targets -- -D warnings
+shellcheck $(find examples/alpine experiments -type f -name '*.sh' -print)
+python3 -m unittest discover -s experiments/configurable_ram -p 'test_*.py'
+python3 -m unittest discover -s experiments/ksm -p 'test_*.py'
+python3 -m unittest discover -s experiments/runtime-clone -p 'test_*.py'
+python3 -m unittest discover -s experiments/template-tree -p 'test_*.py'
 ```
 
 ## How to read the measurements
