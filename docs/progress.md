@@ -176,3 +176,11 @@ merging. Full Rust tests and all KSM Python tests passed.
   blocked before QEMU launch by the existing 2 GiB `MemAvailable` safety gate
   (1,091,252 KiB available); no live DHCP or sharing claim follows. See the
   [resource-gate record](../results/2026-12-25/dhcp-identity-validation/resource-gate.json).
+
+## 2026-12-26 DHCP parser boundary cases
+
+- Added guest-protocol regression coverage for valid IPv4 header options with
+  DF set, and for a DHCP option 61 whose declared value runs past the packet.
+  All 20 `guest_protocol` tests passed. These are parser-only checks; the live
+  two-clone identity experiment remains blocked by the host memory gate noted
+  above.

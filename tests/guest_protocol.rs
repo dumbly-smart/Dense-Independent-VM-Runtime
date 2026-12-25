@@ -68,6 +68,32 @@ fn rejects_fragmented_dhcp_frames_even_when_the_first_fragment_has_the_identifie
 }
 
 #[test]
+fn accepts_ipv4_header_options_and_df_dhcp_packets() {
+    let identifier = [0x00, 0x91, 0x82, 0x73, 0x64];
+    let mut frame = dhcp_frame(68, 67, Some(&identifier));
+    frame.splice(34..34, [1, 1, 0, 0]);
+    frame[14] = 0x46;
+    let ip_length = (frame.len() - 14) as u16;
+    frame[16..18].copy_from_slice(&ip_length.to_be_bytes());
+    frame[20..22].copy_from_slice(&0x4000u16.to_be_bytes());
+
+    assert_eq!(
+        guest_init::dhcpv4_client_identifier(&frame),
+        Some(identifier.to_vec())
+    );
+}
+
+#[test]
+fn rejects_a_truncated_dhcp_client_identifier_option() {
+    let identifier = [0x00, 0x91, 0x82, 0x73, 0x64];
+    let mut frame = dhcp_frame(68, 67, Some(&identifier));
+    let client_id_length_offset = 14 + 20 + 8 + 240 + 3 + 1;
+    frame[client_id_length_offset] = 255;
+
+    assert_eq!(guest_init::dhcpv4_client_identifier(&frame), None);
+}
+
+#[test]
 fn derives_a_stable_dhcp_client_identifier_from_each_machine_id() {
     let identifier = "00000000000000000000000000000001";
     let client_id = guest_init::machine_id_client_identifier(identifier).unwrap();
