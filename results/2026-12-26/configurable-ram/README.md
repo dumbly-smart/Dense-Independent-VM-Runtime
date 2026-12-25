@@ -82,8 +82,8 @@ and 65%. These are one-run process-PSS comparisons; PSS excludes KVM and other
 kernel memory. At 2,048 MiB per guest (4 GiB configured total), the template
 RAM file had 191,868 KiB resident before the write. The guest configuration
 does not translate to a claim that all 4 GiB fit in 133 MiB. Overlay allocation
-exceeded ordinary baseline disks in all samples, so this workload showed no
-disk space saving.
+exceeded ordinary baseline disks in each of the three two-clone samples, so
+those runs showed no disk-space saving.
 
 The separate four-guest, 1 GiB run measured 8,670,700 KiB available against a
 4,718,592 KiB preflight requirement. Process PSS was 75% lower before and 71%
