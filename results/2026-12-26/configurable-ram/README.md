@@ -187,6 +187,29 @@ required and refused before launching DenseVM. This is a safe resource refusal,
 not a 32-clone capacity measurement. The raw gate summary is
 [here](32x128-preflight-blocked.json).
 
+The QEMU launch-configuration refactor was followed by a live 2-clone, 128 MiB
+probe. Its disk preflight passed with 1,705,132,032 bytes reported available
+against 805,306,368 required, but `qemu-img convert` later failed while writing
+`baseline-001.qcow2` with `Disk quota exceeded`. `/tmp` is a `tmpfs` mounted
+with `usrquota`; the installed tools did not expose the remaining per-user
+quota. The probe stopped without leaving a QEMU process and produced no guest,
+sharing, or isolation measurements. Partial files remain under
+`/tmp/densevm-launch-config-2x128`. This demonstrates that the current `df`
+preflight cannot prevent quota-limited mid-run failures. Exact evidence is
+[here](post-launch-config-quota-failure.json).
+
+The same probe then ran on the workspace's ext4 filesystem, which has no
+`usrquota` mount option and had 89.5 GB available. Both clones resumed and
+passed RAM/disk isolation, unique MAC, machine ID, VMGenID, DHCP identity,
+backing verification, unchanged template RAM, and clone-B survival after
+clone-A kill and guest reboot. Baseline two-VM PSS was 344,266 KiB; clone PSS
+was 138,527 KiB before and 171,300 KiB after A's 32 MiB write. Clone startup
+took 1,165 ms and the 128 MiB template RAM file was fully resident. Disk
+overlays allocated 69,025,792 bytes versus 43,401,216 bytes for baseline disks,
+so this run showed no disk saving. It verifies the launch-config refactor on
+the tested host; PSS still omits KVM and other kernel memory. Raw output:
+[post-refactor 2-clone result](post-launch-config-2x128.json).
+
 ## Limits
 
 PSS excludes KVM and other kernel memory. `smaps` totals do not identify
@@ -216,4 +239,6 @@ Raw machine-readable outputs:
 - [`sixteen-clone-identity-128m-repeat-3.json`](sixteen-clone-identity-128m-repeat-3.json)
 - [`two-clone-identity-1024m-repeat-1.json`](two-clone-identity-1024m-repeat-1.json)
 - [`32x128-preflight-blocked.json`](32x128-preflight-blocked.json)
+- [`post-launch-config-quota-failure.json`](post-launch-config-quota-failure.json)
+- [`post-launch-config-2x128.json`](post-launch-config-2x128.json)
 - [`repeat-runner-smoke-summary.json`](repeat-runner-smoke-summary.json)

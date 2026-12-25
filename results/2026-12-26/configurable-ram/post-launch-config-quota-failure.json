@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "experiment": "post-launch-config-two-clone-validation",
+  "status": "blocked_mid_run",
+  "command": [
+    "target/debug/densevm",
+    "probe",
+    "--guest",
+    "/tmp/densevm-alpine-identity-20261225-match",
+    "--count",
+    "2",
+    "--ram-mib",
+    "128",
+    "--skip-guest-oom",
+    "--out",
+    "/tmp/densevm-launch-config-2x128"
+  ],
+  "host": {
+    "qemu_version": "QEMU emulator version 11.1.4",
+    "mem_available_before_kib": 3384176,
+    "df_available_before_bytes": 1705132032,
+    "tmpfs_size_bytes": 8225431552,
+    "tmpfs_mount_options_include_usrquota": true
+  },
+  "preflight": {
+    "required_disk_free_bytes": 805306368,
+    "df_gate": "passed"
+  },
+  "failure": {
+    "operation": "qemu-img convert creating baseline-001.qcow2",
+    "stderr": "qemu-img: error while writing at byte 23855104: Disk quota exceeded",
+    "exit_code": 1,
+    "reason": "df availability did not account for the active tmpfs per-user quota"
+  },
+  "completed_measurements": false,
+  "densevm_qemu_processes_remaining": false,
+  "retained_temporary_artifacts": [
+    "base.qcow2",
+    "baseline-000.qcow2",
+    "baseline-000.qemu.log",
+    "partial baseline-001.qcow2"
+  ],
+  "limitations": [
+    "The host quota limit and remaining quota bytes were not available through the installed userspace tools.",
+    "No RAM sharing, clone resume, disk isolation, or density result can be inferred from this failed run."
+  ]
+}

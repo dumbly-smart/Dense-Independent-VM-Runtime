@@ -268,4 +268,9 @@ each raw JSON; post-change runs include a measured per-VM overhead allowance. Fu
 sample values, fixture hashes, commands, and limits are in the
 [configurable-RAM report](results/2026-12-26/configurable-ram/README.md).
 The same report records a current 32-clone request refused before QEMU launch
-by the memory preflight; it is not a capacity result.
+by the memory preflight; it is not a capacity result. A post-refactor
+two-clone validation first hit `/tmp`'s per-user quota after `df` reported
+enough free bytes; a rerun on the workspace ext4 filesystem passed identity,
+RAM/disk isolation, and sibling-survival checks. See the
+[quota-limited failure record](results/2026-12-26/configurable-ram/post-launch-config-quota-failure.json)
+and the [successful rerun](results/2026-12-26/configurable-ram/post-launch-config-2x128.json).
