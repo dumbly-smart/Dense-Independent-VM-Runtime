@@ -1,7 +1,7 @@
 use densevm::cli::{BaselineAccelerator, Command, RtcClock, parse_args};
 use serde_json::Value;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command as ProcessCommand;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -100,7 +100,7 @@ fn parses_synthetic_guest_kernel_override() {
         Ok(Command::Probe {
             kernel: Some(path),
             ..
-        }) if path == PathBuf::from("/boot/vmlinuz-linux-lts")
+        }) if path.as_path() == Path::new("/boot/vmlinuz-linux-lts")
     ));
 }
 
@@ -563,7 +563,7 @@ fn accepts_an_explicit_prepared_distribution_guest() {
     ])
     .unwrap();
     assert!(
-        matches!(result, Command::Probe { guest_dir:Some(path), .. } if path == PathBuf::from("/tmp/alpine"))
+        matches!(result, Command::Probe { guest_dir:Some(path), .. } if path.as_path() == Path::new("/tmp/alpine"))
     );
 }
 
@@ -793,7 +793,7 @@ fn blocked_template_gc_plan_prints_report_and_exits_nonzero() {
     assert_eq!(report["status"], "blocked");
     assert_eq!(report["dry_run"], true);
     assert_eq!(report["candidate_generation_ids"], serde_json::json!([]));
-    assert!(report["blockers"].as_array().unwrap().len() > 0);
+    assert!(!report["blockers"].as_array().unwrap().is_empty());
     assert_eq!(fs::read_dir(&state_dir).unwrap().count(), 0);
     fs::remove_dir_all(root).unwrap();
 }
