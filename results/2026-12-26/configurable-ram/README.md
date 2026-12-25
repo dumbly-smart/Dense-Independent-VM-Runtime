@@ -105,6 +105,20 @@ and 70% lower after A's write than the conventional baseline. All sixteen
 DHCP identifiers were unique. The clones resumed in 11,599 ms and their
 overlays allocated 77.7% less than baseline disks in this sample.
 
+The 16-guest case was repeated after tightening the preflight. It measured
+5,923,960 KiB available against a 3,342,336 KiB requirement. Baseline QEMU
+process PSS was 2,637,504 KiB; clone process PSS was 740,861 KiB before and
+773,512 KiB after A's write. All sixteen clones resumed in 12,172 ms, and
+identity, DHCP, SSH host-key, VMGenID, RAM/disk, template-integrity, and
+sibling-survival checks passed again. The template file had 130,944 KiB
+resident. This is a second sequential sample on the same host, not an
+independent-host replication. Raw result: [repeat 1 JSON](sixteen-clone-identity-128m-repeat-1.json).
+
+The earlier sixteen-guest measurement used the then-current 2,621,440 KiB
+gate. The repeat used the revised formula: 16 × (128 MiB guest RAM + 44 MiB
+per-VM allowance) + 512 MiB reserve = 3,264 MiB, or 3,342,336 KiB. This keeps
+the saved records explicit about which preflight policy each run exercised.
+
 ## Limits
 
 PSS excludes KVM and other kernel memory. `smaps` totals do not identify
