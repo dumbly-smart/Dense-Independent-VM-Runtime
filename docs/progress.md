@@ -169,3 +169,10 @@ merging. Full Rust tests and all KSM Python tests passed.
   fragments. The focused guest-protocol tests (18) and full Rust suite passed.
   This verifies parser behavior; live DHCP identity remains scoped to the
   tested BusyBox `udhcpc` profile.
+- Refreshed the Alpine identity fixture pins after the old `apk-tools-static`
+  URL disappeared, and made fixture preparation reject a kernel image whose
+  embedded release differs from the host module release. A new fixture was
+  built with matching kernel `6.18.68-1-lts`. The two-clone live probe was
+  blocked before QEMU launch by the existing 2 GiB `MemAvailable` safety gate
+  (1,091,252 KiB available); no live DHCP or sharing claim follows. See the
+  [resource-gate record](../results/2026-12-25/dhcp-identity-validation/resource-gate.json).

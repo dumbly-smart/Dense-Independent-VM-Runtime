@@ -1,0 +1,25 @@
+{
+  "date": "2026-12-25",
+  "experiment": "alpine-two-clone-dhcp-identity",
+  "status": "blocked-before-qemu-launch",
+  "command": "cargo run -- probe --guest /tmp/densevm-alpine-identity-20261225-match --count 2 --skip-guest-oom --out /tmp/densevm-identity-run-20261225-match",
+  "host": {
+    "qemu_version": "QEMU emulator version 11.1.4",
+    "kernel_release": "6.18.68-1-lts",
+    "mem_total_kib": 16065292,
+    "mem_available_kib": 772716
+  },
+  "safety_gate": {
+    "required_mem_available_kib": 2097152,
+    "observed_mem_available_kib": 772716,
+    "reason": "probe enforces a 2 GiB minimum MemAvailable floor for two clones"
+  },
+  "fixture": {
+    "kernel_release": "6.18.68-1-lts",
+    "kernel_sha256": "e1d8a4077ebd6920733e9e92110addf5cd2f37f383fc38295bff94f311b426e2",
+    "disk_sha256": "6e515102ee8b990a7f5d9d19709f4b2924a893873e9a08609497191d048d930e",
+    "initramfs_sha256": "3f76d2b2b66385a58bf2c72bdcc508c37903e8c070367328d552ec903e003d68"
+  },
+  "live_guest_result": "NOT RUN; QEMU was not started",
+  "interpretation": "This attempt produces no evidence about clone boot, DHCP identity uniqueness, RAM sharing, or isolation. Retry on a host state with at least 2 GiB MemAvailable."
+}

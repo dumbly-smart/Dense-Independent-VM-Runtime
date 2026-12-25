@@ -32,35 +32,46 @@ integration tests.
 
 ## Opt-in identity-validation profile
 
-The optional `--identity-validation` profile adds OpenSSH from Alpine v3.24's
-signed package repository. It uses the root filesystem's BusyBox `udhcpc` for a
-bounded DHCP test. At boot, the template generates initial SSH host keys. Each
-clone must reseed the guest kernel RNG before the identity protocol removes and
-regenerates those keys. After clone identity preparation and NIC attachment,
-`udhcpc` sends DHCP option 61 derived from the clone's machine-id; the guest
-captures the emitted Ethernet packet with an `AF_PACKET` socket and checks the
-option bytes before reporting success. The QEMU user-mode DHCP server must
-offer a lease for the run to pass.
+The optional `--identity-validation` profile adds OpenSSH `10.3_p1-r2` from
+Alpine v3.24's signed package repository. It uses the root filesystem's BusyBox
+`udhcpc` for a bounded DHCP test. At boot, the template generates initial SSH
+host keys. Each clone must reseed the guest kernel RNG before the identity
+protocol removes and regenerates those keys. The profile uses the
+`apk-tools-static` `3.0.15-r0` archive. After clone identity preparation and
+NIC attachment, `udhcpc` sends DHCP option 61 derived from the clone's
+machine-id; the guest captures the emitted Ethernet packet with an `AF_PACKET`
+socket and checks the option bytes before reporting success. The parser bounds
+the packet by its
+IPv4 and UDP lengths and rejects fragments; the check covers untagged Ethernet
+IPv4 DHCP requests from this tested profile. The QEMU user-mode DHCP server
+must offer a lease for the run to pass.
 
 The mode accepts a locally downloaded, SHA-256-pinned `apk-tools-static`
-archive. Package scripts are disabled during alternate-root installation, so
-the guest does not run untrusted package hooks on the host. OpenSSH is pinned
-to `10.3_p1-r1`; the fixture metadata records the `apk-tools-static` archive
-hash and installed package database hash. The downloaded `apk.static` helper
-is retained in the prepared output directory as tool provenance.
+archive and verifies that the extracted tool reports the pinned version.
+Package scripts are disabled during alternate-root installation, so the guest
+does not run package hooks on the host. Fixture metadata records the tool
+version and archive hash plus the installed package database hash. The
+downloaded `apk.static` helper is retained in the prepared output directory as
+tool provenance.
+
+The preparation script selects a kernel image whose embedded release matches
+the running host kernel release, so the copied failover modules and guest
+kernel agree. On hosts with a different kernel layout, set
+`DENSEVM_KERNEL_PATH` to a readable matching kernel image. A mismatched image
+is rejected before the fixture is built.
 
 ```sh
 curl -fL -o /tmp/alpine-minirootfs-3.24.2-x86_64.tar.gz \
   https://dl-cdn.alpinelinux.org/alpine/v3.24/releases/x86_64/alpine-minirootfs-3.24.2-x86_64.tar.gz
-curl -fL -o /tmp/apk-tools-static-3.0.8-r0.apk \
-  https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/apk-tools-static-3.0.8-r0.apk
+curl -fL -o /tmp/apk-tools-static-3.0.15-r0.apk \
+  https://dl-cdn.alpinelinux.org/alpine/v3.24/main/x86_64/apk-tools-static-3.0.15-r0.apk
 sh examples/alpine/prepare.sh \
   /tmp/alpine-minirootfs-3.24.2-x86_64.tar.gz \
   c5ca053cfe1d85c5b96dff8b9bc57045f7f184a30ffb6b65776409ca90388677 \
   /tmp/densevm-alpine-identity \
   --identity-validation \
-  /tmp/apk-tools-static-3.0.8-r0.apk \
-  c8e2c88c13ba12a12269b79a3543e1190ff8c0ab0beb32b58cadfd5881c619e3
+  /tmp/apk-tools-static-3.0.15-r0.apk \
+  faa51811a01dac892d233192b8e11c56795f93aa97ddf1f7642e93146e358e99
 cargo run -- probe --guest /tmp/densevm-alpine-identity --count 2 \
   --skip-guest-oom --out /tmp/densevm-identity-run
 ```
