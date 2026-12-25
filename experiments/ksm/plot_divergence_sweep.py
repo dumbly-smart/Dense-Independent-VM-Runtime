@@ -76,7 +76,7 @@ def main() -> int:
     csv_path = (args.csv_out or output.with_suffix(".csv")).resolve()
     csv_path.parent.mkdir(parents=True, exist_ok=True)
     with csv_path.open("w", newline="") as stream:
-        writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
+        writer = csv.DictWriter(stream, fieldnames=list(rows[0]), lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
     result = subprocess.run(["Rscript", str(R_PLOT), str(csv_path), str(output)], check=False)
