@@ -256,11 +256,12 @@ The 2026-12-26 Alpine runs exercised two clones at 128 MiB, 1,024 MiB, and
 DHCP client identifiers, VMGenID-triggered guest RNG reseeding, RAM/disk
 isolation, and sibling survival after stopping clone A. At the 16-clone point,
 aggregate QEMU-process PSS was 758,676 KiB before and 791,408 KiB after A's
-32 MiB write, against 2,637,575 KiB for the conventional baseline. PSS excludes
-KVM and other kernel memory; these are single samples, not a whole-host density
-claim. These are one sample at each configuration, with one same-host sequential
-repeat of the 16-clone point under the revised preflight. The original runs
-used the earlier preflight formula, recorded in each raw JSON; future runs
-include a measured per-VM overhead allowance. Full methods, all sample values,
-fixture hashes, commands, and limits are in the
+32 MiB write, against 2,637,575 KiB for the conventional baseline. Three
+additional same-host sequential repeats at 16 clones passed under the revised
+preflight; median clone PSS was 740,861 KiB before and 773,512 KiB after the
+write. PSS excludes KVM and other kernel memory; these samples do not establish
+a whole-host density claim. Other configurations have one sample each. The
+original runs used the earlier preflight formula, recorded in each raw JSON;
+the repeats include a measured per-VM overhead allowance. Full methods, all
+sample values, fixture hashes, commands, and limits are in the
 [configurable-RAM report](results/2026-12-26/configurable-ram/README.md).

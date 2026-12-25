@@ -240,11 +240,11 @@ merging. Full Rust tests and all KSM Python tests passed.
   allowance, and 2 GiB floor. Earlier results retain the preflight values
   actually used at the time; this change only makes future runs more
   conservative.
-- Repeated the 16-guest, 128 MiB Alpine identity experiment under the revised
-  gate: 5,923,960 KiB available versus 3,342,336 KiB required. Baseline
-  aggregate QEMU-process PSS was 2,637,504 KiB; clone PSS was 740,861 KiB
-  before and 773,512 KiB after the A-only write. All identity, DHCP, VMGenID,
-  RAM/disk, template-integrity, and sibling-survival checks passed. This is a
-  second sequential run on the same host, not an independent-host repeat. See
-  the [experiment report](../results/2026-12-26/configurable-ram/README.md)
-  and [raw JSON](../results/2026-12-26/configurable-ram/sixteen-clone-identity-128m-repeat-1.json).
+- Repeated the 16-guest, 128 MiB Alpine identity experiment three times under
+  the revised gate. All runs passed the full identity, DHCP, VMGenID, RAM/disk,
+  template-integrity, and sibling-survival checks. Baseline PSS ranged from
+  2,637,465 to 2,638,107 KiB; clone PSS ranged from 733,356 to 781,910 KiB
+  before the A-only write and 766,071 to 814,173 KiB after. Median clone
+  resume time was 12,888 ms. These are sequential samples on one host and
+  fixture. See the [experiment report](../results/2026-12-26/configurable-ram/README.md)
+  and its linked raw JSON.

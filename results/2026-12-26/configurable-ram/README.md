@@ -105,14 +105,23 @@ and 70% lower after A's write than the conventional baseline. All sixteen
 DHCP identifiers were unique. The clones resumed in 11,599 ms and their
 overlays allocated 77.7% less than baseline disks in this sample.
 
-The 16-guest case was repeated after tightening the preflight. It measured
-5,923,960 KiB available against a 3,342,336 KiB requirement. Baseline QEMU
-process PSS was 2,637,504 KiB; clone process PSS was 740,861 KiB before and
-773,512 KiB after A's write. All sixteen clones resumed in 12,172 ms, and
-identity, DHCP, SSH host-key, VMGenID, RAM/disk, template-integrity, and
-sibling-survival checks passed again. The template file had 130,944 KiB
-resident. This is a second sequential sample on the same host, not an
-independent-host replication. Raw result: [repeat 1 JSON](sixteen-clone-identity-128m-repeat-1.json).
+The 16-guest case was repeated three times after tightening the preflight.
+All three runs passed identity, DHCP, SSH host-key, VMGenID, RAM/disk,
+template-integrity, and sibling-survival checks. Each had a 3,342,336 KiB
+preflight requirement and enough `MemAvailable` to pass it.
+
+| Repeat | Available at start | Baseline QEMU PSS | Clone QEMU PSS before / after write | Clone resume time | Raw JSON |
+| ---: | ---: | ---: | ---: | ---: | --- |
+| 1 | 5,923,960 KiB | 2,637,504 KiB | 740,861 / 773,512 KiB | 12,172 ms | [result](sixteen-clone-identity-128m-repeat-1.json) |
+| 2 | 6,186,300 KiB | 2,638,107 KiB | 733,356 / 766,071 KiB | 12,888 ms | [result](sixteen-clone-identity-128m-repeat-2.json) |
+| 3 | 4,837,300 KiB | 2,637,465 KiB | 781,910 / 814,173 KiB | 13,290 ms | [result](sixteen-clone-identity-128m-repeat-3.json) |
+
+Across these three same-host sequential runs, median baseline PSS was
+2,637,504 KiB, median clone PSS was 740,861 KiB before and 773,512 KiB after
+the 32 MiB A-only write, and median clone resume time was 12,888 ms. Template
+file residency was 130,944 KiB in every run. These repeated samples show
+short-term repeatability on this host and fixture, not independent-host
+replication or a whole-host density claim.
 
 The earlier sixteen-guest measurement used the then-current 2,621,440 KiB
 gate. The repeat used the revised formula: 16 × (128 MiB guest RAM + 44 MiB
