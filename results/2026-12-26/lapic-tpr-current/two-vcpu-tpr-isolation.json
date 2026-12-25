@@ -1,0 +1,1262 @@
+{
+  "a_guest_reboot_observed": true,
+  "a_reboot_process_exited": true,
+  "a_reboot_qmp_status": null,
+  "active_cpu_workload": {
+    "cpu_ticks_units": "raw /proc/<pid>/stat scheduler ticks",
+    "guest_command": "cpu-burn 1500",
+    "sample_interval_ms": 1000,
+    "ticks_per_second": 100
+  },
+  "b_survives_a_kill": true,
+  "b_survives_guest_reboot": true,
+  "backing_verified": true,
+  "baseline": {
+    "active_cpu_sample_interval_ms": 1000,
+    "cgroup_memory_at_measurement": {
+      "status": "not-requested"
+    },
+    "count": 2,
+    "idle_cpu_sample_interval_ms": 1000,
+    "time_to_count_ready_ms": 1789,
+    "vms": [
+      {
+        "active_cpu_percent_one_core": 101.0,
+        "active_cpu_ticks": 101,
+        "disk_allocated_bytes": 200704,
+        "disk_benchmark": null,
+        "identity_guest": "IDENTITY 1bf3719f3ca5030f9682cd3975262893 densevm-1bf3719f3ca5 RNG-RESEEDED | SSH-IDENTITY ABSENT | DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest | VMGENID-REACTION UNKNOWN template baseline unavailable",
+        "idle_cpu_ticks": 2,
+        "index": 0,
+        "ksm_stat": {
+          "fields": {
+            "ksm_merge_any": false,
+            "ksm_mergeable": false,
+            "ksm_merging_pages": 0,
+            "ksm_process_profit": 0,
+            "ksm_rmap_items": 0,
+            "ksm_zero_pages": 0
+          },
+          "status": "available"
+        },
+        "memory": {
+          "ksm_kib": 0,
+          "private_clean_kib": 180,
+          "private_dirty_kib": 195856,
+          "pss_kib": 204257,
+          "rss_kib": 219316,
+          "shared_clean_kib": 21216,
+          "shared_dirty_kib": 2064
+        },
+        "pid": 927581,
+        "qemu_command": [
+          "qemu-system-x86_64",
+          "-machine",
+          "pc-q35-11.1,accel=kvm,mem-merge=off",
+          "-cpu",
+          "host",
+          "-m",
+          "256M",
+          "-smp",
+          "2",
+          "-kernel",
+          "/usr/lib/modules/6.18.68-1-lts/vmlinuz",
+          "-initrd",
+          "/home/xtrmn8/densevm-lapic-tpr-927396-1798238191393440086/initramfs.cpio",
+          "-append",
+          "console=ttyS0 rdinit=/init panic=-1 loglevel=3",
+          "-display",
+          "none",
+          "-monitor",
+          "none",
+          "-nodefaults",
+          "-no-reboot",
+          "-drive",
+          "if=none,id=disk,file=/home/xtrmn8/densevm-lapic-tpr-927396-1798238191393440086/baseline-000.qcow2,format=qcow2",
+          "-device",
+          "virtio-blk-pci,drive=disk,id=blk0",
+          "-netdev",
+          "user,id=net0,restrict=on",
+          "-device",
+          "pcie-root-port,id=rp1,slot=2,chassis=1",
+          "-device",
+          "virtio-net-pci,bus=rp1,netdev=net0,mac=c2:50:e1:4d:18:45,id=nic0",
+          "-device",
+          "vmgenid,guid=auto",
+          "-chardev",
+          "socket,id=serial,path=/home/xtrmn8/densevm-lapic-tpr-927396-1798238191393440086/baseline-000.serial.sock,server=on,wait=off",
+          "-serial",
+          "chardev:serial",
+          "-qmp",
+          "unix:/home/xtrmn8/densevm-lapic-tpr-927396-1798238191393440086/baseline-000.qmp.sock,server=on,wait=off"
+        ]
+      },
+      {
+        "active_cpu_percent_one_core": 101.0,
+        "active_cpu_ticks": 101,
+        "disk_allocated_bytes": 200704,
+        "disk_benchmark": null,
+        "identity_guest": "IDENTITY 2c94be90117384b8ffc658b0361f91ff densevm-2c94be901173 RNG-RESEEDED | SSH-IDENTITY ABSENT | DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest | VMGENID-REACTION UNKNOWN template baseline unavailable",
+        "idle_cpu_ticks": 2,
+        "index": 1,
+        "ksm_stat": {
+          "fields": {
+            "ksm_merge_any": false,
+            "ksm_mergeable": false,
+            "ksm_merging_pages": 0,
+            "ksm_process_profit": 0,
+            "ksm_rmap_items": 0,
+            "ksm_zero_pages": 0
+          },
+          "status": "available"
+        },
+        "memory": {
+          "ksm_kib": 0,
+          "private_clean_kib": 332,
+          "private_dirty_kib": 191584,
+          "pss_kib": 200098,
+          "rss_kib": 215108,
+          "shared_clean_kib": 21128,
+          "shared_dirty_kib": 2064
+        },
+        "pid": 927690,
+        "qemu_command": [
+          "qemu-system-x86_64",
+          "-machine",
+          "pc-q35-11.1,accel=kvm,mem-merge=off",
+          "-cpu",
+          "host",
+          "-m",
+          "256M",
+          "-smp",
+          "2",
+          "-kernel",
+          "/usr/lib/modules/6.18.68-1-lts/vmlinuz",
+          "-initrd",
+          "/home/xtrmn8/densevm-lapic-tpr-927396-1798238191393440086/initramfs.cpio",
+          "-append",
+          "console=ttyS0 rdinit=/init panic=-1 loglevel=3",
+          "-display",
+          "none",
+          "-monitor",
+          "none",
+          "-nodefaults",
+          "-no-reboot",
+          "-drive",
+          "if=none,id=disk,file=/home/xtrmn8/densevm-lapic-tpr-927396-1798238191393440086/baseline-001.qcow2,format=qcow2",
+          "-device",
+          "virtio-blk-pci,drive=disk,id=blk0",
+          "-netdev",
+          "user,id=net0,restrict=on",
+          "-device",
+          "pcie-root-port,id=rp1,slot=2,chassis=1",
+          "-device",
+          "virtio-net-pci,bus=rp1,netdev=net0,mac=ba:cc:2a:8d:83:83,id=nic0",
+          "-device",
+          "vmgenid,guid=auto",
+          "-chardev",
+          "socket,id=serial,path=/home/xtrmn8/densevm-lapic-tpr-927396-1798238191393440086/baseline-001.serial.sock,server=on,wait=off",
+          "-serial",
+          "chardev:serial",
+          "-qmp",
+          "unix:/home/xtrmn8/densevm-lapic-tpr-927396-1798238191393440086/baseline-001.qmp.sock,server=on,wait=off"
+        ]
+      }
+    ]
+  },
+  "clones": {
+    "a": {
+      "active_cpu_percent_one_core": 102.0,
+      "active_cpu_ticks": 102,
+      "after_ram_write_memory": {
+        "ksm_kib": 0,
+        "private_clean_kib": 392,
+        "private_dirty_kib": 33268,
+        "pss_kib": 54408,
+        "rss_kib": 82220,
+        "shared_clean_kib": 48560,
+        "shared_dirty_kib": 0
+      },
+      "after_ram_write_ram_mapping": {
+        "ksm_kib": 0,
+        "page_estimates": {
+          "accounting": "rounded estimates derived from matching /proc/PID/smaps KiB totals; shared/private reflect smaps classifications, not guest-physical page positions; PSS is excluded because it apportions shared pages",
+          "ksm_pages_estimate": 0,
+          "page_size_bytes": 4096,
+          "private_dirty_pages_estimate": 747,
+          "private_pages_estimate": 779,
+          "resident_pages_estimate": 7572,
+          "shared_pages_estimate": 6793
+        },
+        "private_clean_kib": 128,
+        "private_dirty_kib": 2988,
+        "pss_kib": 16702,
+        "rss_kib": 30288,
+        "shared_clean_kib": 27172,
+        "shared_dirty_kib": 0
+      },
+      "disk_benchmark": null,
+      "identity_guest": "IDENTITY 0cb7d222700f3d6316f582b5b7230c35 densevm-0cb7d222700f RNG-RESEEDED | SSH-IDENTITY ABSENT | DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest | VMGENID-REACTION UNKNOWN template baseline unavailable",
+      "idle_cpu_ticks": 1,
+      "mac_guest": "MAC 0a:8a:ba:cf:bc:13",
+      "memory": {
+        "ksm_kib": 0,
+        "private_clean_kib": 392,
+        "private_dirty_kib": 33264,
+        "pss_kib": 54406,
+        "rss_kib": 82220,
+        "shared_clean_kib": 48564,
+        "shared_dirty_kib": 0
+      },
+      "migration": {
+        "status": "completed"
+      },
+      "overlay_after_full_write_allocated_bytes": 67379200,
+      "overlay_final_allocated_bytes": 67379200,
+      "overlay_initial_allocated_bytes": 200704,
+      "pid": 928005,
+      "qemu_command": [
+        "qemu-system-x86_64",
+        "-machine",
+        "pc-q35-11.1,accel=kvm,mem-merge=off",
+        "-cpu",
+        "host",
+        "-m",
+        "256M",
+        "-smp",
+        "2",
+        "-object",
+        "memory-backend-file,id=ram,mem-path=/home/xtrmn8/densevm-lapic-tpr-927396-1798238191393440086/memory.img,size=256M,share=off,readonly=on,rom=off,merge=off",
+        "-machine",
+        "memory-backend=ram",
+        "-kernel",
+        "/usr/lib/modules/6.18.68-1-lts/vmlinuz",
+        "-initrd",
+        "/home/xtrmn8/densevm-lapic-tpr-927396-1798238191393440086/initramfs.cpio",
+        "-append",
+        "console=ttyS0 rdinit=/init panic=-1 loglevel=3",
+        "-display",
+        "none",
+        "-monitor",
+        "none",
+        "-nodefaults",
+        "-no-reboot",
+        "-drive",
+        "if=none,id=disk,file=/home/xtrmn8/densevm-lapic-tpr-927396-1798238191393440086/clone-000.qcow2,format=qcow2",
+        "-device",
+        "virtio-blk-pci,drive=disk,id=blk0",
+        "-netdev",
+        "user,id=net0,restrict=on",
+        "-device",
+        "pcie-root-port,id=rp1,slot=2,chassis=1",
+        "-device",
+        "vmgenid,guid=auto",
+        "-chardev",
+        "socket,id=serial,path=/home/xtrmn8/densevm-lapic-tpr-927396-1798238191393440086/clone-000.serial.sock,server=on,wait=off",
+        "-serial",
+        "chardev:serial",
+        "-qmp",
+        "unix:/home/xtrmn8/densevm-lapic-tpr-927396-1798238191393440086/clone-000.qmp.sock,server=on,wait=off",
+        "-incoming",
+        "defer"
+      ],
+      "ram_mapping": {
+        "ksm_kib": 0,
+        "page_estimates": {
+          "accounting": "rounded estimates derived from matching /proc/PID/smaps KiB totals; shared/private reflect smaps classifications, not guest-physical page positions; PSS is excluded because it apportions shared pages",
+          "ksm_pages_estimate": 0,
+          "page_size_bytes": 4096,
+          "private_dirty_pages_estimate": 745,
+          "private_pages_estimate": 777,
+          "resident_pages_estimate": 7572,
+          "shared_pages_estimate": 6795
+        },
+        "private_clean_kib": 128,
+        "private_dirty_kib": 2980,
+        "pss_kib": 16698,
+        "rss_kib": 30288,
+        "shared_clean_kib": 27180,
+        "shared_dirty_kib": 0
+      },
+      "vcpu_indexes": [
+        0,
+        1
+      ],
+      "vmgenid": "259e45bf-a08b-4e04-9e2e-1d7f08ab7284"
+    },
+    "active_cpu_sample_interval_ms": 1000,
+    "b": {
+      "active_cpu_percent_one_core": 101.0,
+      "active_cpu_ticks": 101,
+      "after_a_ram_write_memory": {
+        "ksm_kib": 0,
+        "private_clean_kib": 312,
+        "private_dirty_kib": 33220,
+        "pss_kib": 54262,
+        "rss_kib": 82056,
+        "shared_clean_kib": 48524,
+        "shared_dirty_kib": 0
+      },
+      "after_a_ram_write_ram_mapping": {
+        "ksm_kib": 0,
+        "page_estimates": {
+          "accounting": "rounded estimates derived from matching /proc/PID/smaps KiB totals; shared/private reflect smaps classifications, not guest-physical page positions; PSS is excluded because it apportions shared pages",
+          "ksm_pages_estimate": 0,
+          "page_size_bytes": 4096,
+          "private_dirty_pages_estimate": 755,
+          "private_pages_estimate": 770,
+          "resident_pages_estimate": 7563,
+          "shared_pages_estimate": 6793
+        },
+        "private_clean_kib": 60,
+        "private_dirty_kib": 3020,
+        "pss_kib": 16666,
+        "rss_kib": 30252,
+        "shared_clean_kib": 27172,
+        "shared_dirty_kib": 0
+      },
+      "disk_benchmark": null,
+      "identity_guest": "IDENTITY 6f070c0ef94d65caa18f0b2f1ab22283 densevm-6f070c0ef94d RNG-RESEEDED | SSH-IDENTITY ABSENT | DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest | VMGENID-REACTION UNKNOWN template baseline unavailable",
+      "idle_cpu_ticks": 2,
+      "mac_guest": "MAC ae:aa:02:86:f1:63",
+      "memory": {
+        "ksm_kib": 0,
+        "private_clean_kib": 304,
+        "private_dirty_kib": 33220,
+        "pss_kib": 54258,
+        "rss_kib": 82056,
+        "shared_clean_kib": 48532,
+        "shared_dirty_kib": 0
+      },
+      "migration": {
+        "status": "completed"
+      },
+      "overlay_final_allocated_bytes": 331776,
+      "overlay_initial_allocated_bytes": 200704,
+      "pid": 928006,
+      "qemu_command": [
+        "qemu-system-x86_64",
+        "-machine",
+        "pc-q35-11.1,accel=kvm,mem-merge=off",
+        "-cpu",
+        "host",
+        "-m",
+        "256M",
+        "-smp",
+        "2",
+        "-object",
+        "memory-backend-file,id=ram,mem-path=/home/xtrmn8/densevm-lapic-tpr-927396-1798238191393440086/memory.img,size=256M,share=off,readonly=on,rom=off,merge=off",
+        "-machine",
+        "memory-backend=ram",
+        "-kernel",
+        "/usr/lib/modules/6.18.68-1-lts/vmlinuz",
+        "-initrd",
+        "/home/xtrmn8/densevm-lapic-tpr-927396-1798238191393440086/initramfs.cpio",
+        "-append",
+        "console=ttyS0 rdinit=/init panic=-1 loglevel=3",
+        "-display",
+        "none",
+        "-monitor",
+        "none",
+        "-nodefaults",
+        "-no-reboot",
+        "-drive",
+        "if=none,id=disk,file=/home/xtrmn8/densevm-lapic-tpr-927396-1798238191393440086/clone-001.qcow2,format=qcow2",
+        "-device",
+        "virtio-blk-pci,drive=disk,id=blk0",
+        "-netdev",
+        "user,id=net0,restrict=on",
+        "-device",
+        "pcie-root-port,id=rp1,slot=2,chassis=1",
+        "-device",
+        "vmgenid,guid=auto",
+        "-chardev",
+        "socket,id=serial,path=/home/xtrmn8/densevm-lapic-tpr-927396-1798238191393440086/clone-001.serial.sock,server=on,wait=off",
+        "-serial",
+        "chardev:serial",
+        "-qmp",
+        "unix:/home/xtrmn8/densevm-lapic-tpr-927396-1798238191393440086/clone-001.qmp.sock,server=on,wait=off",
+        "-incoming",
+        "defer"
+      ],
+      "ram_mapping": {
+        "ksm_kib": 0,
+        "page_estimates": {
+          "accounting": "rounded estimates derived from matching /proc/PID/smaps KiB totals; shared/private reflect smaps classifications, not guest-physical page positions; PSS is excluded because it apportions shared pages",
+          "ksm_pages_estimate": 0,
+          "page_size_bytes": 4096,
+          "private_dirty_pages_estimate": 755,
+          "private_pages_estimate": 768,
+          "resident_pages_estimate": 7563,
+          "shared_pages_estimate": 6795
+        },
+        "private_clean_kib": 52,
+        "private_dirty_kib": 3020,
+        "pss_kib": 16662,
+        "rss_kib": 30252,
+        "shared_clean_kib": 27180,
+        "shared_dirty_kib": 0
+      },
+      "vcpu_indexes": [
+        0,
+        1
+      ],
+      "vmgenid": "b2af1cff-3f67-4b0c-aeb4-2b28bdd3722b"
+    },
+    "count": 2,
+    "extra": [],
+    "idle_cpu_sample_interval_ms": 1000,
+    "time_to_count_resumed_ms": 10301
+  },
+  "dhcp_identity": {
+    "guest_responses": [
+      "DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest",
+      "DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest",
+      "DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest",
+      "DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest"
+    ],
+    "method": "not measured",
+    "reason": "the tested guest does not run a DHCP client; unique MAC and static IP values do not prove DHCP client identity",
+    "status": "UNKNOWN",
+    "unique": null
+  },
+  "disk_io_benchmark": null,
+  "disk_isolation": true,
+  "disk_storage": {
+    "base_allocated_bytes": 200704,
+    "total_clone_overlay_allocated_bytes": 67710976
+  },
+  "distribution_checkpoint": {
+    "disk_probe_scope": "entire 64 MiB raw test disk",
+    "kind": "synthetic"
+  },
+  "divergence_all_verified": true,
+  "divergence_region_bytes": 33554432,
+  "divergence_scope": "clone A only",
+  "effective_ram_divergence_percent": 0,
+  "experiment": "two-clone-cow-probe",
+  "extra_clone_isolation": true,
+  "full_disk_isolation": true,
+  "guest": {
+    "kind": "synthetic-initramfs"
+  },
+  "guest_crash": {
+    "crash_observed": false,
+    "crashed_clone_qemu_alive": false,
+    "isolation_verified": false,
+    "other_clones_survived": false,
+    "requested": false,
+    "status": "not run; requires at least three clones"
+  },
+  "guest_oom": {
+    "all_guests_survived": null,
+    "isolation_verified": null,
+    "oom_kill_delta": 0,
+    "requested": false,
+    "response": "PRESSURE-SKIPPED",
+    "status": "skipped",
+    "total_worker_allocation_bytes": 536870912,
+    "worker_oom_killed": null
+  },
+  "guest_ram_mib": 256,
+  "guest_vcpus": 2,
+  "host": {
+    "clock_ticks_per_second": 100,
+    "kernel_memory_accounting": "UNKNOWN: process PSS excludes KVM metadata and host page tables",
+    "kernel_version": "6.18.68-1-lts",
+    "ksm": {
+      "available": true,
+      "counters": {
+        "full_scans": 1381,
+        "pages_shared": 0,
+        "pages_sharing": 0,
+        "pages_unshared": 0,
+        "pages_volatile": 0,
+        "run": 0
+      }
+    },
+    "kvm": {
+      "accessible": true,
+      "qualification": "device opened; live guest probe must confirm KVM enabled"
+    },
+    "page_size_bytes": 4096,
+    "qemu": {
+      "available": true,
+      "output": "QEMU emulator version 11.1.4\nCopyright (c) 2003-2026 Fabrice Bellard and the QEMU Project developers"
+    },
+    "qemu_img": {
+      "available": true,
+      "output": "qemu-img version 11.1.4\nCopyright (c) 2003-2026 Fabrice Bellard and the QEMU Project developers"
+    },
+    "qmp": {
+      "available": true,
+      "diagnostic_accelerator": "tcg (stopped, no guest)",
+      "machine_supported": true,
+      "memory_backend_properties": [
+        {
+          "name": "type",
+          "type": "string"
+        },
+        {
+          "description": "Mark the memory as private to QEMU or shared",
+          "name": "share",
+          "type": "bool"
+        },
+        {
+          "description": "Size of the memory region (ex: 500M)",
+          "name": "size",
+          "type": "int"
+        },
+        {
+          "description": "Set to 'off' to exclude from core dump",
+          "name": "dump",
+          "type": "bool"
+        },
+        {
+          "description": "Number of CPU threads to use for prealloc",
+          "name": "prealloc-threads",
+          "type": "int"
+        },
+        {
+          "name": "x-use-canonical-path-for-ramblock-id",
+          "type": "bool"
+        },
+        {
+          "description": "Set the NUMA policy",
+          "name": "policy",
+          "type": "HostMemPolicy"
+        },
+        {
+          "description": "Context to use for creating CPU threads for preallocation",
+          "name": "prealloc-context",
+          "type": "link<thread-context>"
+        },
+        {
+          "description": "Preallocate memory",
+          "name": "prealloc",
+          "type": "bool"
+        },
+        {
+          "description": "Reserve swap space (or huge pages) if applicable",
+          "name": "reserve",
+          "type": "bool"
+        },
+        {
+          "description": "Binds memory to the list of NUMA host nodes",
+          "name": "host-nodes",
+          "type": "int"
+        },
+        {
+          "description": "Mark memory as mergeable",
+          "name": "merge",
+          "type": "bool"
+        },
+        {
+          "name": "readonly",
+          "type": "bool"
+        },
+        {
+          "name": "align",
+          "type": "int"
+        },
+        {
+          "description": "Offset into the target file (ex: 1G)",
+          "name": "offset",
+          "type": "int"
+        },
+        {
+          "name": "mem-path",
+          "type": "string"
+        },
+        {
+          "description": "Whether to create Read Only Memory (ROM)",
+          "name": "rom",
+          "type": "OnOffAuto"
+        },
+        {
+          "name": "discard-data",
+          "type": "bool"
+        }
+      ],
+      "migration_capabilities": [
+        {
+          "capability": "xbzrle",
+          "state": false
+        },
+        {
+          "capability": "rdma-pin-all",
+          "state": false
+        },
+        {
+          "capability": "auto-converge",
+          "state": false
+        },
+        {
+          "capability": "events",
+          "state": false
+        },
+        {
+          "capability": "postcopy-ram",
+          "state": false
+        },
+        {
+          "capability": "x-colo",
+          "state": false
+        },
+        {
+          "capability": "release-ram",
+          "state": false
+        },
+        {
+          "capability": "return-path",
+          "state": false
+        },
+        {
+          "capability": "pause-before-switchover",
+          "state": false
+        },
+        {
+          "capability": "multifd",
+          "state": false
+        },
+        {
+          "capability": "dirty-bitmaps",
+          "state": false
+        },
+        {
+          "capability": "postcopy-blocktime",
+          "state": false
+        },
+        {
+          "capability": "late-block-activate",
+          "state": false
+        },
+        {
+          "capability": "x-ignore-shared",
+          "state": false
+        },
+        {
+          "capability": "validate-uuid",
+          "state": false
+        },
+        {
+          "capability": "background-snapshot",
+          "state": false
+        },
+        {
+          "capability": "zero-copy-send",
+          "state": false
+        },
+        {
+          "capability": "postcopy-preempt",
+          "state": false
+        },
+        {
+          "capability": "switchover-ack",
+          "state": false
+        },
+        {
+          "capability": "dirty-limit",
+          "state": false
+        },
+        {
+          "capability": "mapped-ram",
+          "state": false
+        }
+      ],
+      "required_machine": "pc-q35-11.1",
+      "template_error": null,
+      "template_supported": true,
+      "version": {
+        "package": "",
+        "qemu": {
+          "major": 11,
+          "micro": 4,
+          "minor": 1
+        }
+      }
+    }
+  },
+  "host_mem_available_kib_at_start": 2371020,
+  "host_mem_required_kib": 2097152,
+  "identity_unique": true,
+  "identity_validation_verified": true,
+  "kernel_provenance": {
+    "image_description": "Linux kernel x86 boot executable, bzImage, version 6.18.68-1-lts (linux-lts@archlinux) #1 SMP PREEMPT_DYNAMIC Mon, 14 Dec 2026 15:11:14 +0000, RO-rootFS, Normal VGA, setup size 512*39, syssize 0xfc320, jump 0x26c 0x8cd88ec0fc8cd239 instruction, protocol 2.15, from protected-mode code at offset 0x2cc 0xf88bb8 bytes ZST compressed, relocatable, handover offset 0xfb70b0, legacy 64-bit entry point, can be above 4G, 32-bit EFI handoff entry point, 64-bit EFI handoff entry point, EFI kexec boot support, xloadflags bit 5, max cmdline size 2047, init_size 0x4468000",
+    "override_requested": false,
+    "path": "/usr/lib/modules/6.18.68-1-lts/vmlinuz",
+    "protocol_version": 527,
+    "release": "6.18.68-1-lts",
+    "sha256": "e1d8a4077ebd6920733e9e92110addf5cd2f37f383fc38295bff94f311b426e2",
+    "version_string": "6.18.68-1-lts (linux-lts@archlinux) #1 SMP PREEMPT_DYNAMIC Mon, 14 Dec 2026 15:11:14 +0000"
+  },
+  "kernel_version": "6.18.68-1-lts",
+  "ksm_run": "0",
+  "ksm_telemetry": {
+    "counters_after": {
+      "full_scans": 1381,
+      "pages_shared": 0,
+      "pages_sharing": 0,
+      "pages_unshared": 0,
+      "pages_volatile": 0,
+      "run": 0
+    },
+    "counters_before": {
+      "full_scans": 1381,
+      "pages_shared": 0,
+      "pages_sharing": 0,
+      "pages_unshared": 0,
+      "pages_volatile": 0,
+      "run": 0
+    },
+    "ksmd_cpu_ticks_after": 409,
+    "ksmd_cpu_ticks_before": 409,
+    "ksmd_cpu_ticks_delta": 0,
+    "scope": "host-global counters; other KSM workloads may affect deltas"
+  },
+  "mac_unique": true,
+  "maskable_interrupt_isolation": {
+    "how_to_enable": "densevm probe --maskable-interrupt-isolation",
+    "status": "not-requested"
+  },
+  "maskable_interrupt_isolation_verified": null,
+  "nmi_isolation": {
+    "how_to_enable": "densevm probe --nmi-isolation",
+    "status": "not-requested"
+  },
+  "nmi_isolation_verified": null,
+  "parking": {
+    "requested": false
+  },
+  "parking_verified": true,
+  "process_isolation": null,
+  "process_isolation_pair_verified": null,
+  "process_isolation_scope": "not sampled for the synthetic initramfs guest profile",
+  "process_isolation_status": "not-requested",
+  "qemu_version": "QEMU emulator version 11.1.4",
+  "ram_divergence_bytes": 0,
+  "ram_divergence_pages": 0,
+  "ram_isolation": true,
+  "range": {
+    "attacker_index": null,
+    "backend": null,
+    "connectivity_after_target_kill": true,
+    "connectivity_before": true,
+    "enabled": false,
+    "network_benchmark": null,
+    "target_count": null
+  },
+  "rtc_alarm": {
+    "how_to_enable": "densevm probe --rtc-alarm",
+    "status": "not-requested"
+  },
+  "rtc_alarm_verified": null,
+  "rtc_pause_diagnostic": {
+    "how_to_enable": "densevm probe --rtc-pause-diagnostic --rtc-clock host|rt|vm",
+    "status": "not-requested"
+  },
+  "sibling_timer_isolation": {
+    "requested": false
+  },
+  "sibling_timer_isolation_verified": true,
+  "snapshots": {
+    "after_divergence": {
+      "cgroup_memory": {
+        "status": "not-requested"
+      },
+      "clones": [
+        {
+          "ksm_stat": {
+            "fields": {
+              "ksm_merge_any": false,
+              "ksm_mergeable": false,
+              "ksm_merging_pages": 0,
+              "ksm_process_profit": 0,
+              "ksm_rmap_items": 0,
+              "ksm_zero_pages": 0
+            },
+            "status": "available"
+          },
+          "memory": {
+            "ksm_kib": 0,
+            "private_clean_kib": 392,
+            "private_dirty_kib": 33272,
+            "pss_kib": 54410,
+            "rss_kib": 82220,
+            "shared_clean_kib": 48556,
+            "shared_dirty_kib": 0
+          },
+          "pid": 928005,
+          "ram_mapping": {
+            "ksm_kib": 0,
+            "page_estimates": {
+              "accounting": "rounded estimates derived from matching /proc/PID/smaps KiB totals; shared/private reflect smaps classifications, not guest-physical page positions; PSS is excluded because it apportions shared pages",
+              "ksm_pages_estimate": 0,
+              "page_size_bytes": 4096,
+              "private_dirty_pages_estimate": 747,
+              "private_pages_estimate": 779,
+              "resident_pages_estimate": 7572,
+              "shared_pages_estimate": 6793
+            },
+            "private_clean_kib": 128,
+            "private_dirty_kib": 2988,
+            "pss_kib": 16702,
+            "rss_kib": 30288,
+            "shared_clean_kib": 27172,
+            "shared_dirty_kib": 0
+          }
+        },
+        {
+          "ksm_stat": {
+            "fields": {
+              "ksm_merge_any": false,
+              "ksm_mergeable": false,
+              "ksm_merging_pages": 0,
+              "ksm_process_profit": 0,
+              "ksm_rmap_items": 0,
+              "ksm_zero_pages": 0
+            },
+            "status": "available"
+          },
+          "memory": {
+            "ksm_kib": 0,
+            "private_clean_kib": 312,
+            "private_dirty_kib": 33220,
+            "pss_kib": 54262,
+            "rss_kib": 82056,
+            "shared_clean_kib": 48524,
+            "shared_dirty_kib": 0
+          },
+          "pid": 928006,
+          "ram_mapping": {
+            "ksm_kib": 0,
+            "page_estimates": {
+              "accounting": "rounded estimates derived from matching /proc/PID/smaps KiB totals; shared/private reflect smaps classifications, not guest-physical page positions; PSS is excluded because it apportions shared pages",
+              "ksm_pages_estimate": 0,
+              "page_size_bytes": 4096,
+              "private_dirty_pages_estimate": 755,
+              "private_pages_estimate": 770,
+              "resident_pages_estimate": 7563,
+              "shared_pages_estimate": 6793
+            },
+            "private_clean_kib": 60,
+            "private_dirty_kib": 3020,
+            "pss_kib": 16666,
+            "rss_kib": 30252,
+            "shared_clean_kib": 27172,
+            "shared_dirty_kib": 0
+          }
+        }
+      ],
+      "sampling": "sequential procfs reads while all clones are alive",
+      "template_file_resident_bytes": 268353536
+    },
+    "before_divergence": {
+      "cgroup_memory": {
+        "status": "not-requested"
+      },
+      "clones": [
+        {
+          "ksm_stat": {
+            "fields": {
+              "ksm_merge_any": false,
+              "ksm_mergeable": false,
+              "ksm_merging_pages": 0,
+              "ksm_process_profit": 0,
+              "ksm_rmap_items": 0,
+              "ksm_zero_pages": 0
+            },
+            "status": "available"
+          },
+          "memory": {
+            "ksm_kib": 0,
+            "private_clean_kib": 392,
+            "private_dirty_kib": 33264,
+            "pss_kib": 54406,
+            "rss_kib": 82220,
+            "shared_clean_kib": 48564,
+            "shared_dirty_kib": 0
+          },
+          "pid": 928005,
+          "ram_mapping": {
+            "ksm_kib": 0,
+            "page_estimates": {
+              "accounting": "rounded estimates derived from matching /proc/PID/smaps KiB totals; shared/private reflect smaps classifications, not guest-physical page positions; PSS is excluded because it apportions shared pages",
+              "ksm_pages_estimate": 0,
+              "page_size_bytes": 4096,
+              "private_dirty_pages_estimate": 745,
+              "private_pages_estimate": 777,
+              "resident_pages_estimate": 7572,
+              "shared_pages_estimate": 6795
+            },
+            "private_clean_kib": 128,
+            "private_dirty_kib": 2980,
+            "pss_kib": 16698,
+            "rss_kib": 30288,
+            "shared_clean_kib": 27180,
+            "shared_dirty_kib": 0
+          }
+        },
+        {
+          "ksm_stat": {
+            "fields": {
+              "ksm_merge_any": false,
+              "ksm_mergeable": false,
+              "ksm_merging_pages": 0,
+              "ksm_process_profit": 0,
+              "ksm_rmap_items": 0,
+              "ksm_zero_pages": 0
+            },
+            "status": "available"
+          },
+          "memory": {
+            "ksm_kib": 0,
+            "private_clean_kib": 304,
+            "private_dirty_kib": 33220,
+            "pss_kib": 54258,
+            "rss_kib": 82056,
+            "shared_clean_kib": 48532,
+            "shared_dirty_kib": 0
+          },
+          "pid": 928006,
+          "ram_mapping": {
+            "ksm_kib": 0,
+            "page_estimates": {
+              "accounting": "rounded estimates derived from matching /proc/PID/smaps KiB totals; shared/private reflect smaps classifications, not guest-physical page positions; PSS is excluded because it apportions shared pages",
+              "ksm_pages_estimate": 0,
+              "page_size_bytes": 4096,
+              "private_dirty_pages_estimate": 755,
+              "private_pages_estimate": 768,
+              "resident_pages_estimate": 7563,
+              "shared_pages_estimate": 6795
+            },
+            "private_clean_kib": 52,
+            "private_dirty_kib": 3020,
+            "pss_kib": 16662,
+            "rss_kib": 30252,
+            "shared_clean_kib": 27180,
+            "shared_dirty_kib": 0
+          }
+        }
+      ],
+      "sampling": "sequential procfs reads while all clones are alive",
+      "template_file_resident_bytes": 268353536
+    }
+  },
+  "ssh_host_keys": {
+    "identity_responses": [
+      "IDENTITY 1bf3719f3ca5030f9682cd3975262893 densevm-1bf3719f3ca5 RNG-RESEEDED | SSH-IDENTITY ABSENT | DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest | VMGENID-REACTION UNKNOWN template baseline unavailable",
+      "IDENTITY 2c94be90117384b8ffc658b0361f91ff densevm-2c94be901173 RNG-RESEEDED | SSH-IDENTITY ABSENT | DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest | VMGENID-REACTION UNKNOWN template baseline unavailable",
+      "IDENTITY 0cb7d222700f3d6316f582b5b7230c35 densevm-0cb7d222700f RNG-RESEEDED | SSH-IDENTITY ABSENT | DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest | VMGENID-REACTION UNKNOWN template baseline unavailable",
+      "IDENTITY 6f070c0ef94d65caa18f0b2f1ab22283 densevm-6f070c0ef94d RNG-RESEEDED | SSH-IDENTITY ABSENT | DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest | VMGENID-REACTION UNKNOWN template baseline unavailable"
+    ],
+    "present": false,
+    "unique": true
+  },
+  "surviving_clones_verified": true,
+  "template": {
+    "machine_state_allocated_bytes": 323584,
+    "memory_file_allocated_bytes": 164081664,
+    "memory_file_bytes": 268435456,
+    "memory_file_resident_bytes": 268353536,
+    "memory_sha256": "6d0ec378faabf84c1822b6f6b2e3ae14f98c5a69d239485195284a810c429d3a",
+    "migration": {
+      "downtime": 1,
+      "ram": {
+        "dirty-pages-rate": 0,
+        "dirty-sync-count": 2,
+        "dirty-sync-missed-zero-copy": 0,
+        "downtime-bytes": 177340,
+        "duplicate": 87,
+        "mbps": 1287.388,
+        "multifd-bytes": 0,
+        "normal": 43,
+        "normal-bytes": 176128,
+        "page-size": 4096,
+        "pages-per-second": 0,
+        "postcopy-bytes": 0,
+        "postcopy-requests": 0,
+        "precopy-bytes": 0,
+        "remaining": 0,
+        "total": 532480,
+        "transferred": 321847
+      },
+      "setup-time": 1,
+      "status": "completed",
+      "total-time": 3
+    },
+    "qemu_command": [
+      "qemu-system-x86_64",
+      "-machine",
+      "pc-q35-11.1,accel=kvm,mem-merge=off",
+      "-cpu",
+      "host",
+      "-m",
+      "256M",
+      "-smp",
+      "2",
+      "-object",
+      "memory-backend-file,id=ram,mem-path=/home/xtrmn8/densevm-lapic-tpr-927396-1798238191393440086/memory.img,size=256M,share=on,readonly=off,merge=off",
+      "-machine",
+      "memory-backend=ram",
+      "-kernel",
+      "/usr/lib/modules/6.18.68-1-lts/vmlinuz",
+      "-initrd",
+      "/home/xtrmn8/densevm-lapic-tpr-927396-1798238191393440086/initramfs.cpio",
+      "-append",
+      "console=ttyS0 rdinit=/init panic=-1 loglevel=3",
+      "-display",
+      "none",
+      "-monitor",
+      "none",
+      "-nodefaults",
+      "-no-reboot",
+      "-drive",
+      "if=none,id=disk,file=/home/xtrmn8/densevm-lapic-tpr-927396-1798238191393440086/base.qcow2,format=qcow2",
+      "-device",
+      "virtio-blk-pci,drive=disk,id=blk0",
+      "-netdev",
+      "user,id=net0,restrict=on",
+      "-device",
+      "pcie-root-port,id=rp1,slot=2,chassis=1",
+      "-device",
+      "vmgenid,guid=auto",
+      "-chardev",
+      "socket,id=serial,path=/home/xtrmn8/densevm-lapic-tpr-927396-1798238191393440086/template.serial.sock,server=on,wait=off",
+      "-serial",
+      "chardev:serial",
+      "-qmp",
+      "unix:/home/xtrmn8/densevm-lapic-tpr-927396-1798238191393440086/template.qmp.sock,server=on,wait=off"
+    ],
+    "vmgenid": "f875581f-2e78-490b-ac97-73684c0be751"
+  },
+  "template_ram_unchanged": true,
+  "tsc_aux_state": {
+    "how_to_enable": "densevm probe --tsc-aux-state",
+    "status": "not-requested"
+  },
+  "tsc_aux_state_verified": null,
+  "vcpu_register_state": {
+    "a": {
+      "control_registers": {
+        "CPU#0:CR0": 2147811379,
+        "CPU#0:CR2": 140233380564992,
+        "CPU#0:CR3": 45813763,
+        "CPU#0:CR4": 16191216,
+        "CPU#0:EFER": 3329,
+        "CPU#1:CR0": 2147811379,
+        "CPU#1:CR2": 0,
+        "CPU#1:CR3": 136462337,
+        "CPU#1:CR4": 16191216,
+        "CPU#1:EFER": 3329
+      },
+      "gs_base_expected": 286326784,
+      "gs_base_observed": 286326784,
+      "gs_base_vcpu_index": 0,
+      "lapic_output": "dumping local APIC state for CPU 0 \r\n\r\nLVT0\t 0x00010700 active-hi edge  masked                      ExtINT (vec 0)\r\nLVT1\t 0x00000400 active-hi edge                              NMI   \r\nLVTPC\t 0x00010000 active-hi edge  masked                      Fixed  (vec 0)\r\nLVTERR\t 0x000000fe active-hi edge                              Fixed  (vec 254)\r\nLVTTHMR\t 0x00010000 active-hi edge  masked                      Fixed  (vec 0)\r\nLVTT\t 0x000400ec active-hi edge                 tsc-deadline Fixed  (vec 236)\r\nTimer\t DCR=0x0 (divide by 2) initial_count = 0 current_count = 0\r\nSPIV\t 0x000001ff APIC enabled, focus=off, spurious vec 255\r\nICR\t 0x000000fb physical edge de-assert no-shorthand\r\nICR2\t 0x00000001 cpu 1 (X2APIC ID)\r\nESR\t 0x00000000\r\nISR\t (none)\r\nIRR\t (none)\r\n\r\nAPR 0x00 TPR 0x10 DFR 0x0f LDR 0x00 PPR 0x10\r\n",
+      "monitor_output": "\r\nCPU#0\r\nRAX=0000000000000000 RBX=000000002e2856c7 RCX=0000000000000017 RDX=0000000000000000\r\nRSI=00007ffe2ea9f310 RDI=0000000000000001 RBP=00007ffe2ea9f300 RSP=00007ffe2ea9f300\r\nR8 =00007f8aa0d55010 R9 =0000000000000114 R10=0000000000000000 R11=00007f8aa0d55000\r\nR12=000055556a139990 R13=000000000000000a R14=0000000000000000 R15=00a11ce55d15ca11\r\nRIP=00007f8aa0e945c6 RFL=00000246 [---Z-P-] CPL=3 II=0 A20=1 SMM=0 HLT=0\r\nES =0000 0000000000000000 ffffffff 00c00100\r\nCS =0033 0000000000000000 ffffffff 00a0fb00 DPL=3 CS64 [-RA]\r\nSS =002b 0000000000000000 ffffffff 00c0f300 DPL=3 DS   [-WA]\r\nDS =0000 0000000000000000 ffffffff 00c00100\r\nFS =0000 000055556a136440 ffffffff 00c00100\r\nGS =0000 0000000011110000 ffffffff 00c00000\r\nLDT=0000 0000000000000000 ffffffff 00c00000\r\nTR =0040 fffffe267a1b0000 00004087 00008b00 DPL=0 TSS64-busy\r\nGDT=     fffffe267a1ae000 0000007f\r\nIDT=     fffffe0000000000 00000fff\r\nCR0=80050033 CR2=00007f8aa0d59000 CR3=0000000002bb1003 CR4=00f70ef0\r\nDR0=0000000000000000 DR1=0000000000000000 DR2=0000000000000000 DR3=0000000000000000 \r\nDR6=00000000ffff0ff0 DR7=0000000000000400\r\nEFER=0000000000000d01\r\nFCW=037f FSW=0000 [ST=0] FTW=00 MXCSR=00001f80\r\nFPR0=0000000000000000 0000 FPR1=0000000000000000 0000\r\nFPR2=0000000000000000 0000 FPR3=0000000000000000 0000\r\nFPR4=0000000000000000 0000 FPR5=0000000000000000 0000\r\nFPR6=0000000000000000 0000 FPR7=0000000000000000 0000\r\nYMM00=0000000000000000 0000000000000000 0000000000000000 0000000032333638\r\nYMM01=0000000000000000 0000000000000000 ffffffffffffffff ffffffffffffffff\r\nYMM02=0000000000000000 0000000000000000 000055556a139a44 000055556a139a22\r\nYMM03=0000000000000000 0000000000000000 0000000000000001 0000000000000012\r\nYMM04=0000000000000000 0000000000000000 0000000000000058 000055556a139b90\r\nYMM05=0000000000000000 0000000000000000 00007f8aa0eeb402 00007ffe2ea9f230\r\nYMM06=0000000000000000 0000000000000000 00007ffe2ea9f2e8 000000000000002c\r\nYMM07=0000000000000000 0000000000000000 0000000000000001 0000000000000058\r\nYMM08=0000000000000000 0000000000000000 0000000000000000 0000000000000000\r\nYMM09=0000000000000000 0000000000000000 0000000000000000 0000000000000000\r\nYMM10=0000000000000000 0000000000000000 0000000000000000 0000000000000000\r\nYMM11=0000000000000000 0000000000000000 0000000000000000 0000000000000000\r\nYMM12=0000000000000000 0000000000000000 0000000000000000 0000000000000000\r\nYMM13=0000000000000000 0000000000000000 0000000000000000 0000000000000000\r\nYMM14=0000000000000000 0000000000000000 0000000000000000 0000000000000000\r\nYMM15=0000000000000000 0000000000000000 0000000000000000 0000000000000000\r\n\r\nCPU#1\r\nRAX=0000000000000001 RBX=ffff896f41049320 RCX=ffff896f42ae1b80 RDX=0000000000000000\r\nRSI=0000000000000282 RDI=ffff896f41049320 RBP=ffffcd318046b8e8 RSP=ffffcd318046b8c8\r\nR8 =0000000000000000 R9 =ffffffff8422258d R10=0000000000000001 R11=ffff896f41042500\r\nR12=ffffcd318046b970 R13=0000000000000000 R14=ffff896f41244c60 R15=0000000000000000\r\nRIP=ffffffff8490b662 RFL=00000046 [---Z-P-] CPL=0 II=0 A20=1 SMM=0 HLT=0\r\nES =0000 0000000000000000 ffffffff 00c00100\r\nCS =0010 0000000000000000 ffffffff 00a09b00 DPL=0 CS64 [-RA]\r\nSS =0000 0000000000000000 ffffffff 00c00000\r\nDS =0000 0000000000000000 ffffffff 00c00100\r\nFS =0000 0000000000000000 ffffffff 00c00100\r\nGS =0000 ffff896fc8eaa000 ffffffff 00c00100\r\nLDT=0000 0000000000000000 ffffffff 00c00000\r\nTR =0040 fffffe5fe9a6d000 00004087 00008b00 DPL=0 TSS64-busy\r\nGDT=     fffffe5fe9a6b000 0000007f\r\nIDT=     fffffe0000000000 00000fff\r\nCR0=80050033 CR2=0000000000000000 CR3=0000000008224001 CR4=00f70ef0\r\nDR0=0000000000000000 DR1=0000000000000000 DR2=0000000000000000 DR3=0000000000000000 \r\nDR6=00000000ffff0ff0 DR7=0000000000000400\r\nEFER=0000000000000d01\r\nFCW=037f FSW=0000 [ST=0] FTW=00 MXCSR=00001f80\r\nFPR0=0000000000000000 0000 FPR1=0000000000000000 0000\r\nFPR2=0000000000000000 0000 FPR3=0000000000000000 0000\r\nFPR4=0000000000000000 0000 FPR5=0000000000000000 0000\r\nFPR6=0000000000000000 0000 FPR7=0000000000000000 0000\r\nYMM00=0000000000000000 0000000000000000 9f13edc038f4fa44 09816fc113d3f688\r\nYMM01=0000000000000000 0000000000000000 a23f1af6bd31d41c 846dea0344bf74f1\r\nYMM02=0000000000000000 0000000000000000 2d1d1501022b7354 12a152d668f1b28e\r\nYMM03=0000000000000000 0000000000000000 ce4fd22fd43fb642 da89982aa3e30b84\r\nYMM04=0000000000000000 0000000000000000 0000000000000000 000000007f400000\r\nYMM05=0000000000000000 0000000000000000 0000000000000000 0000000000004888\r\nYMM06=0000000000000000 0000000000000000 0000000000000000 0000000000000000\r\nYMM07=0000000000000000 0000000000000000 0000000000004888 7f40000000004862\r\nYMM08=0000000000000000 0000000000000000 000000005a000000 f0000000ba000000\r\nYMM09=0000000000000000 0000000000000000 0000000000000000 0000000000000000\r\nYMM10=0000000000000000 0000000000000000 abe8c0f5a1a1bf84 dd782cf94c6ec0d0\r\nYMM11=0000000000000000 0000000000000000 6cd6274d33bba5c5 aec5878d5d4cbfc5\r\nYMM12=0000000000000000 0000000000000000 0d0c0f0e09080b0a 0504070601000302\r\nYMM13=0000000000000000 0000000000000000 0c0f0e0d080b0a09 0407060500030201\r\nYMM14=0000000000000000 0000000000000000 0000000000000000 0000000000001cc0\r\nYMM15=0000000000000000 0000000000000000 0000000000000000 0000000000000040\r\n",
+      "registers": {
+        "CPU#0:R10": 0,
+        "CPU#0:R11": 140233380548608,
+        "CPU#0:R12": 93825340250512,
+        "CPU#0:R13": 10,
+        "CPU#0:R14": 0,
+        "CPU#0:R15": 45349242685213201,
+        "CPU#0:R8": 140233380548624,
+        "CPU#0:R9": 276,
+        "CPU#0:RAX": 0,
+        "CPU#0:RBP": 140729681310464,
+        "CPU#0:RBX": 774395591,
+        "CPU#0:RCX": 23,
+        "CPU#0:RDI": 1,
+        "CPU#0:RDX": 0,
+        "CPU#0:RSI": 140729681310480,
+        "CPU#0:RSP": 140729681310464,
+        "CPU#1:R10": 1,
+        "CPU#1:R11": 18446613709658006784,
+        "CPU#1:R12": 18446688211222051184,
+        "CPU#1:R13": 0,
+        "CPU#1:R14": 18446613709660114016,
+        "CPU#1:R15": 0,
+        "CPU#1:R8": 0,
+        "CPU#1:R9": 18446744071631414669,
+        "CPU#1:RAX": 1,
+        "CPU#1:RBP": 18446688211222051048,
+        "CPU#1:RBX": 18446613709658034976,
+        "CPU#1:RCX": 18446613709685922688,
+        "CPU#1:RDI": 18446613709658034976,
+        "CPU#1:RDX": 0,
+        "CPU#1:RSI": 642,
+        "CPU#1:RSP": 18446688211222051016
+      },
+      "seed": 45349242685213201,
+      "workload_done": "CPU-REGISTER-DONE seed=45349242685213201 gs_base=286326784 value=16640209853272987789 iterations=383586819"
+    },
+    "b": {
+      "control_registers": {
+        "CPU#0:CR0": 2147811379,
+        "CPU#0:CR2": 140233380564992,
+        "CPU#0:CR3": 45813763,
+        "CPU#0:CR4": 16191216,
+        "CPU#0:EFER": 3329,
+        "CPU#1:CR0": 2147811379,
+        "CPU#1:CR2": 0,
+        "CPU#1:CR3": 136462337,
+        "CPU#1:CR4": 16191216,
+        "CPU#1:EFER": 3329
+      },
+      "gs_base_expected": 572653568,
+      "gs_base_observed": 572653568,
+      "gs_base_vcpu_index": 0,
+      "lapic_output": "dumping local APIC state for CPU 0 \r\n\r\nLVT0\t 0x00010700 active-hi edge  masked                      ExtINT (vec 0)\r\nLVT1\t 0x00000400 active-hi edge                              NMI   \r\nLVTPC\t 0x00010000 active-hi edge  masked                      Fixed  (vec 0)\r\nLVTERR\t 0x000000fe active-hi edge                              Fixed  (vec 254)\r\nLVTTHMR\t 0x00010000 active-hi edge  masked                      Fixed  (vec 0)\r\nLVTT\t 0x000400ec active-hi edge                 tsc-deadline Fixed  (vec 236)\r\nTimer\t DCR=0x0 (divide by 2) initial_count = 0 current_count = 0\r\nSPIV\t 0x000001ff APIC enabled, focus=off, spurious vec 255\r\nICR\t 0x000000fb physical edge de-assert no-shorthand\r\nICR2\t 0x00000001 cpu 1 (X2APIC ID)\r\nESR\t 0x00000000\r\nISR\t (none)\r\nIRR\t (none)\r\n\r\nAPR 0x00 TPR 0x10 DFR 0x0f LDR 0x00 PPR 0x10\r\n",
+      "monitor_output": "\r\nCPU#0\r\nRAX=0000000000000002 RBX=0000000027e87b26 RCX=0000000000000001 RDX=0000000000000006\r\nRSI=00007f8aa0d59000 RDI=0000000000000001 RBP=00007ffe2ea9f2f0 RSP=00007ffe2ea9f2b8\r\nR8 =00007f8aa0d55010 R9 =0000000000000114 R10=0000000000000000 R11=00007f8aa0d55000\r\nR12=000055556a139990 R13=000000000000000a R14=0000000000000000 R15=000b0b5eedc0de22\r\nRIP=00007f8aa0d5b823 RFL=00000202 [-------] CPL=3 II=0 A20=1 SMM=0 HLT=0\r\nES =0000 0000000000000000 ffffffff 00c00100\r\nCS =0033 0000000000000000 ffffffff 00a0fb00 DPL=3 CS64 [-RA]\r\nSS =002b 0000000000000000 ffffffff 00c0f300 DPL=3 DS   [-WA]\r\nDS =0000 0000000000000000 ffffffff 00c00100\r\nFS =0000 000055556a136440 ffffffff 00c00100\r\nGS =0000 0000000022220000 ffffffff 00c00000\r\nLDT=0000 0000000000000000 ffffffff 00c00000\r\nTR =0040 fffffe267a1b0000 00004087 00008b00 DPL=0 TSS64-busy\r\nGDT=     fffffe267a1ae000 0000007f\r\nIDT=     fffffe0000000000 00000fff\r\nCR0=80050033 CR2=00007f8aa0d59000 CR3=0000000002bb1003 CR4=00f70ef0\r\nDR0=0000000000000000 DR1=0000000000000000 DR2=0000000000000000 DR3=0000000000000000 \r\nDR6=00000000ffff0ff0 DR7=0000000000000400\r\nEFER=0000000000000d01\r\nFCW=037f FSW=0000 [ST=0] FTW=00 MXCSR=00001f80\r\nFPR0=0000000000000000 0000 FPR1=0000000000000000 0000\r\nFPR2=0000000000000000 0000 FPR3=0000000000000000 0000\r\nFPR4=0000000000000000 0000 FPR5=0000000000000000 0000\r\nFPR6=0000000000000000 0000 FPR7=0000000000000000 0000\r\nYMM00=0000000000000000 0000000000000000 0000000000000000 0000000035363237\r\nYMM01=0000000000000000 0000000000000000 ffffffffffffffff ffffffffffffffff\r\nYMM02=0000000000000000 0000000000000000 000055556a139a43 000055556a139a22\r\nYMM03=0000000000000000 0000000000000000 0000000000000001 0000000000000012\r\nYMM04=0000000000000000 0000000000000000 0000000000000058 000055556a139b90\r\nYMM05=0000000000000000 0000000000000000 00007f8aa0eeb402 00007ffe2ea9f230\r\nYMM06=0000000000000000 0000000000000000 00007ffe2ea9f2e8 000000000000002c\r\nYMM07=0000000000000000 0000000000000000 0000000000000001 0000000000000058\r\nYMM08=0000000000000000 0000000000000000 0000000000000000 0000000000000000\r\nYMM09=0000000000000000 0000000000000000 0000000000000000 0000000000000000\r\nYMM10=0000000000000000 0000000000000000 0000000000000000 0000000000000000\r\nYMM11=0000000000000000 0000000000000000 0000000000000000 0000000000000000\r\nYMM12=0000000000000000 0000000000000000 0000000000000000 0000000000000000\r\nYMM13=0000000000000000 0000000000000000 0000000000000000 0000000000000000\r\nYMM14=0000000000000000 0000000000000000 0000000000000000 0000000000000000\r\nYMM15=0000000000000000 0000000000000000 0000000000000000 0000000000000000\r\n\r\nCPU#1\r\nRAX=0000000080010000 RBX=0000000000000000 RCX=0000000000000050 RDX=0000000000000cfc\r\nRSI=0000000000000206 RDI=ffffffff86a29bf8 RBP=ffffcd318046bc84 RSP=ffffcd318046bc50\r\nR8 =0000000000000002 R9 =ffffcd318046bc84 R10=0000000000000000 R11=ffff896f41042600\r\nR12=0000000000000000 R13=0000000000010000 R14=0000000000000002 R15=0000000000000000\r\nRIP=ffffffff848b606a RFL=00000046 [---Z-P-] CPL=0 II=0 A20=1 SMM=0 HLT=0\r\nES =0000 0000000000000000 ffffffff 00c00100\r\nCS =0010 0000000000000000 ffffffff 00a09b00 DPL=0 CS64 [-RA]\r\nSS =0000 0000000000000000 ffffffff 00c00000\r\nDS =0000 0000000000000000 ffffffff 00c00100\r\nFS =0000 0000000000000000 ffffffff 00c00100\r\nGS =0000 ffff896fc8eaa000 ffffffff 00c00100\r\nLDT=0000 0000000000000000 ffffffff 00c00000\r\nTR =0040 fffffe5fe9a6d000 00004087 00008b00 DPL=0 TSS64-busy\r\nGDT=     fffffe5fe9a6b000 0000007f\r\nIDT=     fffffe0000000000 00000fff\r\nCR0=80050033 CR2=0000000000000000 CR3=0000000008224001 CR4=00f70ef0\r\nDR0=0000000000000000 DR1=0000000000000000 DR2=0000000000000000 DR3=0000000000000000 \r\nDR6=00000000ffff0ff0 DR7=0000000000000400\r\nEFER=0000000000000d01\r\nFCW=037f FSW=0000 [ST=0] FTW=00 MXCSR=00001f80\r\nFPR0=0000000000000000 0000 FPR1=0000000000000000 0000\r\nFPR2=0000000000000000 0000 FPR3=0000000000000000 0000\r\nFPR4=0000000000000000 0000 FPR5=0000000000000000 0000\r\nFPR6=0000000000000000 0000 FPR7=0000000000000000 0000\r\nYMM00=0000000000000000 0000000000000000 9f13edc038f4fa44 09816fc113d3f688\r\nYMM01=0000000000000000 0000000000000000 a23f1af6bd31d41c 846dea0344bf74f1\r\nYMM02=0000000000000000 0000000000000000 2d1d1501022b7354 12a152d668f1b28e\r\nYMM03=0000000000000000 0000000000000000 ce4fd22fd43fb642 da89982aa3e30b84\r\nYMM04=0000000000000000 0000000000000000 0000000000000000 000000007f400000\r\nYMM05=0000000000000000 0000000000000000 0000000000000000 0000000000004888\r\nYMM06=0000000000000000 0000000000000000 0000000000000000 0000000000000000\r\nYMM07=0000000000000000 0000000000000000 0000000000004888 7f40000000004862\r\nYMM08=0000000000000000 0000000000000000 000000005a000000 f0000000ba000000\r\nYMM09=0000000000000000 0000000000000000 0000000000000000 0000000000000000\r\nYMM10=0000000000000000 0000000000000000 abe8c0f5a1a1bf84 dd782cf94c6ec0d0\r\nYMM11=0000000000000000 0000000000000000 6cd6274d33bba5c5 aec5878d5d4cbfc5\r\nYMM12=0000000000000000 0000000000000000 0d0c0f0e09080b0a 0504070601000302\r\nYMM13=0000000000000000 0000000000000000 0c0f0e0d080b0a09 0407060500030201\r\nYMM14=0000000000000000 0000000000000000 0000000000000000 0000000000001cc0\r\nYMM15=0000000000000000 0000000000000000 0000000000000000 0000000000000040\r\n",
+      "registers": {
+        "CPU#0:R10": 0,
+        "CPU#0:R11": 140233380548608,
+        "CPU#0:R12": 93825340250512,
+        "CPU#0:R13": 10,
+        "CPU#0:R14": 0,
+        "CPU#0:R15": 3108727087488546,
+        "CPU#0:R8": 140233380548624,
+        "CPU#0:R9": 276,
+        "CPU#0:RAX": 2,
+        "CPU#0:RBP": 140729681310448,
+        "CPU#0:RBX": 669547302,
+        "CPU#0:RCX": 1,
+        "CPU#0:RDI": 1,
+        "CPU#0:RDX": 6,
+        "CPU#0:RSI": 140233380564992,
+        "CPU#0:RSP": 140729681310392,
+        "CPU#1:R10": 0,
+        "CPU#1:R11": 18446613709658007040,
+        "CPU#1:R12": 0,
+        "CPU#1:R13": 65536,
+        "CPU#1:R14": 2,
+        "CPU#1:R15": 0,
+        "CPU#1:R8": 2,
+        "CPU#1:R9": 18446688211222051972,
+        "CPU#1:RAX": 2147549184,
+        "CPU#1:RBP": 18446688211222051972,
+        "CPU#1:RBX": 0,
+        "CPU#1:RCX": 80,
+        "CPU#1:RDI": 18446744071673388024,
+        "CPU#1:RDX": 3324,
+        "CPU#1:RSI": 518,
+        "CPU#1:RSP": 18446688211222051920
+      },
+      "seed": 3108727087488546,
+      "workload_done": "CPU-REGISTER-DONE seed=3108727087488546 gs_base=572653568 value=8377440700998294338 iterations=384313371"
+    },
+    "capture": "QMP human-monitor-command info registers and info lapic while each clone was paused",
+    "control_register_snapshot_interpretation": "QEMU-reported per-vCPU CR0/CR2/CR3/CR4/EFER values; equal values are observations and do not prove shared or independently writable state",
+    "differing_general_purpose_registers": [
+      "CPU#0:R15",
+      "CPU#0:RAX",
+      "CPU#0:RBP",
+      "CPU#0:RBX",
+      "CPU#0:RCX",
+      "CPU#0:RDX",
+      "CPU#0:RSI",
+      "CPU#0:RSP",
+      "CPU#1:R10",
+      "CPU#1:R11",
+      "CPU#1:R12",
+      "CPU#1:R13",
+      "CPU#1:R14",
+      "CPU#1:R8",
+      "CPU#1:R9",
+      "CPU#1:RAX",
+      "CPU#1:RBP",
+      "CPU#1:RBX",
+      "CPU#1:RCX",
+      "CPU#1:RDI",
+      "CPU#1:RDX",
+      "CPU#1:RSI",
+      "CPU#1:RSP"
+    ],
+    "lapic_tpr_state": {
+      "method": "guest writes selected x2APIC TPR MSR; QMP selects the same vCPU and verifies info lapic; xAPIC MMIO fallback is supported only for vCPU 0",
+      "per_vcpu": [
+        {
+          "a": {
+            "after_a_write": "dumping local APIC state for CPU 0 \r\n\r\nLVT0\t 0x00010700 active-hi edge  masked                      ExtINT (vec 0)\r\nLVT1\t 0x00000400 active-hi edge                              NMI   \r\nLVTPC\t 0x00010000 active-hi edge  masked                      Fixed  (vec 0)\r\nLVTERR\t 0x000000fe active-hi edge                              Fixed  (vec 254)\r\nLVTTHMR\t 0x00010000 active-hi edge  masked                      Fixed  (vec 0)\r\nLVTT\t 0x000400ec active-hi edge                 tsc-deadline Fixed  (vec 236)\r\nTimer\t DCR=0x0 (divide by 2) initial_count = 0 current_count = 0\r\nSPIV\t 0x000001ff APIC enabled, focus=off, spurious vec 255\r\nICR\t 0x000000fb physical edge de-assert no-shorthand\r\nICR2\t 0x00000001 cpu 1 (X2APIC ID)\r\nESR\t 0x00000000\r\nISR\t (none)\r\nIRR\t (none)\r\n\r\nAPR 0x00 TPR 0x11 DFR 0x0f LDR 0x00 PPR 0x11\r\n",
+            "after_b_write": "dumping local APIC state for CPU 0 \r\n\r\nLVT0\t 0x00010700 active-hi edge  masked                      ExtINT (vec 0)\r\nLVT1\t 0x00000400 active-hi edge                              NMI   \r\nLVTPC\t 0x00010000 active-hi edge  masked                      Fixed  (vec 0)\r\nLVTERR\t 0x000000fe active-hi edge                              Fixed  (vec 254)\r\nLVTTHMR\t 0x00010000 active-hi edge  masked                      Fixed  (vec 0)\r\nLVTT\t 0x000400ec active-hi edge                 tsc-deadline Fixed  (vec 236)\r\nTimer\t DCR=0x0 (divide by 2) initial_count = 0 current_count = 0\r\nSPIV\t 0x000001ff APIC enabled, focus=off, spurious vec 255\r\nICR\t 0x000000fb physical edge de-assert no-shorthand\r\nICR2\t 0x00000001 cpu 1 (X2APIC ID)\r\nESR\t 0x00000000\r\nISR\t (none)\r\nIRR\t (none)\r\n\r\nAPR 0x00 TPR 0x10 DFR 0x0f LDR 0x00 PPR 0x10\r\n",
+            "original_tpr": 16,
+            "restore_reply": "LAPIC-TPR cpu=0 method=x2apic-msr value=0x10",
+            "restored": "dumping local APIC state for CPU 0 \r\n\r\nLVT0\t 0x00010700 active-hi edge  masked                      ExtINT (vec 0)\r\nLVT1\t 0x00000400 active-hi edge                              NMI   \r\nLVTPC\t 0x00010000 active-hi edge  masked                      Fixed  (vec 0)\r\nLVTERR\t 0x000000fe active-hi edge                              Fixed  (vec 254)\r\nLVTTHMR\t 0x00010000 active-hi edge  masked                      Fixed  (vec 0)\r\nLVTT\t 0x000400ec active-hi edge                 tsc-deadline Fixed  (vec 236)\r\nTimer\t DCR=0x0 (divide by 2) initial_count = 0 current_count = 0\r\nSPIV\t 0x000001ff APIC enabled, focus=off, spurious vec 255\r\nICR\t 0x000000fb physical edge de-assert no-shorthand\r\nICR2\t 0x00000001 cpu 1 (X2APIC ID)\r\nESR\t 0x00000000\r\nISR\t (none)\r\nIRR\t (none)\r\n\r\nAPR 0x00 TPR 0x10 DFR 0x0f LDR 0x00 PPR 0x10\r\n",
+            "target_tpr": 17,
+            "write_reply": "LAPIC-TPR cpu=0 method=x2apic-msr value=0x11"
+          },
+          "b": {
+            "after_a_write": "dumping local APIC state for CPU 0 \r\n\r\nLVT0\t 0x00010700 active-hi edge  masked                      ExtINT (vec 0)\r\nLVT1\t 0x00000400 active-hi edge                              NMI   \r\nLVTPC\t 0x00010000 active-hi edge  masked                      Fixed  (vec 0)\r\nLVTERR\t 0x000000fe active-hi edge                              Fixed  (vec 254)\r\nLVTTHMR\t 0x00010000 active-hi edge  masked                      Fixed  (vec 0)\r\nLVTT\t 0x000400ec active-hi edge                 tsc-deadline Fixed  (vec 236)\r\nTimer\t DCR=0x0 (divide by 2) initial_count = 0 current_count = 0\r\nSPIV\t 0x000001ff APIC enabled, focus=off, spurious vec 255\r\nICR\t 0x000000fb physical edge de-assert no-shorthand\r\nICR2\t 0x00000001 cpu 1 (X2APIC ID)\r\nESR\t 0x00000000\r\nISR\t (none)\r\nIRR\t (none)\r\n\r\nAPR 0x00 TPR 0x10 DFR 0x0f LDR 0x00 PPR 0x10\r\n",
+            "after_b_write": "dumping local APIC state for CPU 0 \r\n\r\nLVT0\t 0x00010700 active-hi edge  masked                      ExtINT (vec 0)\r\nLVT1\t 0x00000400 active-hi edge                              NMI   \r\nLVTPC\t 0x00010000 active-hi edge  masked                      Fixed  (vec 0)\r\nLVTERR\t 0x000000fe active-hi edge                              Fixed  (vec 254)\r\nLVTTHMR\t 0x00010000 active-hi edge  masked                      Fixed  (vec 0)\r\nLVTT\t 0x000400ec active-hi edge                 tsc-deadline Fixed  (vec 236)\r\nTimer\t DCR=0x0 (divide by 2) initial_count = 0 current_count = 0\r\nSPIV\t 0x000001ff APIC enabled, focus=off, spurious vec 255\r\nICR\t 0x000000fb physical edge de-assert no-shorthand\r\nICR2\t 0x00000001 cpu 1 (X2APIC ID)\r\nESR\t 0x00000000\r\nISR\t (none)\r\nIRR\t (none)\r\n\r\nAPR 0x00 TPR 0x12 DFR 0x0f LDR 0x00 PPR 0x12\r\n",
+            "original_tpr": 16,
+            "restore_reply": "LAPIC-TPR cpu=0 method=x2apic-msr value=0x10",
+            "restored": "dumping local APIC state for CPU 0 \r\n\r\nLVT0\t 0x00010700 active-hi edge  masked                      ExtINT (vec 0)\r\nLVT1\t 0x00000400 active-hi edge                              NMI   \r\nLVTPC\t 0x00010000 active-hi edge  masked                      Fixed  (vec 0)\r\nLVTERR\t 0x000000fe active-hi edge                              Fixed  (vec 254)\r\nLVTTHMR\t 0x00010000 active-hi edge  masked                      Fixed  (vec 0)\r\nLVTT\t 0x000400ec active-hi edge                 tsc-deadline Fixed  (vec 236)\r\nTimer\t DCR=0x0 (divide by 2) initial_count = 0 current_count = 0\r\nSPIV\t 0x000001ff APIC enabled, focus=off, spurious vec 255\r\nICR\t 0x000000fb physical edge de-assert no-shorthand\r\nICR2\t 0x00000001 cpu 1 (X2APIC ID)\r\nESR\t 0x00000000\r\nISR\t (none)\r\nIRR\t (none)\r\n\r\nAPR 0x00 TPR 0x10 DFR 0x0f LDR 0x00 PPR 0x10\r\n",
+            "target_tpr": 18,
+            "write_reply": "LAPIC-TPR cpu=0 method=x2apic-msr value=0x12"
+          },
+          "b_write_reply": "LAPIC-TPR cpu=0 method=x2apic-msr value=0x12",
+          "cpu_index": 0,
+          "observed": {
+            "a_after_a_write": 17,
+            "a_after_b_write": 16,
+            "a_restored": 16,
+            "b_after_a_write": 16,
+            "b_after_b_write": 18,
+            "b_restored": 16
+          },
+          "status": "verified"
+        },
+        {
+          "a": {
+            "after_a_write": "dumping local APIC state for CPU 1 \r\n\r\nLVT0\t 0x00010700 active-hi edge  masked                      ExtINT (vec 0)\r\nLVT1\t 0x00010400 active-hi edge  masked                      NMI   \r\nLVTPC\t 0x00010000 active-hi edge  masked                      Fixed  (vec 0)\r\nLVTERR\t 0x000000fe active-hi edge                              Fixed  (vec 254)\r\nLVTTHMR\t 0x00010000 active-hi edge  masked                      Fixed  (vec 0)\r\nLVTT\t 0x000400ec active-hi edge                 tsc-deadline Fixed  (vec 236)\r\nTimer\t DCR=0x0 (divide by 2) initial_count = 0 current_count = 0\r\nSPIV\t 0x000001ff APIC enabled, focus=off, spurious vec 255\r\nICR\t 0x000000fb physical edge de-assert no-shorthand\r\nICR2\t 0x00000000 cpu 0 (X2APIC ID)\r\nESR\t 0x00000000\r\nISR\t (none)\r\nIRR\t (none)\r\n\r\nAPR 0x00 TPR 0x11 DFR 0x0f LDR 0x00 PPR 0x11\r\n",
+            "after_b_write": "dumping local APIC state for CPU 1 \r\n\r\nLVT0\t 0x00010700 active-hi edge  masked                      ExtINT (vec 0)\r\nLVT1\t 0x00010400 active-hi edge  masked                      NMI   \r\nLVTPC\t 0x00010000 active-hi edge  masked                      Fixed  (vec 0)\r\nLVTERR\t 0x000000fe active-hi edge                              Fixed  (vec 254)\r\nLVTTHMR\t 0x00010000 active-hi edge  masked                      Fixed  (vec 0)\r\nLVTT\t 0x000400ec active-hi edge                 tsc-deadline Fixed  (vec 236)\r\nTimer\t DCR=0x0 (divide by 2) initial_count = 0 current_count = 0\r\nSPIV\t 0x000001ff APIC enabled, focus=off, spurious vec 255\r\nICR\t 0x000000fb physical edge de-assert no-shorthand\r\nICR2\t 0x00000000 cpu 0 (X2APIC ID)\r\nESR\t 0x00000000\r\nISR\t (none)\r\nIRR\t (none)\r\n\r\nAPR 0x00 TPR 0x10 DFR 0x0f LDR 0x00 PPR 0x10\r\n",
+            "original_tpr": 16,
+            "restore_reply": "LAPIC-TPR cpu=1 method=x2apic-msr value=0x10",
+            "restored": "dumping local APIC state for CPU 1 \r\n\r\nLVT0\t 0x00010700 active-hi edge  masked                      ExtINT (vec 0)\r\nLVT1\t 0x00010400 active-hi edge  masked                      NMI   \r\nLVTPC\t 0x00010000 active-hi edge  masked                      Fixed  (vec 0)\r\nLVTERR\t 0x000000fe active-hi edge                              Fixed  (vec 254)\r\nLVTTHMR\t 0x00010000 active-hi edge  masked                      Fixed  (vec 0)\r\nLVTT\t 0x000400ec active-hi edge                 tsc-deadline Fixed  (vec 236)\r\nTimer\t DCR=0x0 (divide by 2) initial_count = 0 current_count = 0\r\nSPIV\t 0x000001ff APIC enabled, focus=off, spurious vec 255\r\nICR\t 0x000000fb physical edge de-assert no-shorthand\r\nICR2\t 0x00000000 cpu 0 (X2APIC ID)\r\nESR\t 0x00000000\r\nISR\t (none)\r\nIRR\t (none)\r\n\r\nAPR 0x00 TPR 0x10 DFR 0x0f LDR 0x00 PPR 0x10\r\n",
+            "target_tpr": 17,
+            "write_reply": "LAPIC-TPR cpu=1 method=x2apic-msr value=0x11"
+          },
+          "b": {
+            "after_a_write": "dumping local APIC state for CPU 1 \r\n\r\nLVT0\t 0x00010700 active-hi edge  masked                      ExtINT (vec 0)\r\nLVT1\t 0x00010400 active-hi edge  masked                      NMI   \r\nLVTPC\t 0x00010000 active-hi edge  masked                      Fixed  (vec 0)\r\nLVTERR\t 0x000000fe active-hi edge                              Fixed  (vec 254)\r\nLVTTHMR\t 0x00010000 active-hi edge  masked                      Fixed  (vec 0)\r\nLVTT\t 0x000400ec active-hi edge                 tsc-deadline Fixed  (vec 236)\r\nTimer\t DCR=0x0 (divide by 2) initial_count = 0 current_count = 0\r\nSPIV\t 0x000001ff APIC enabled, focus=off, spurious vec 255\r\nICR\t 0x000000fb physical edge de-assert no-shorthand\r\nICR2\t 0x00000000 cpu 0 (X2APIC ID)\r\nESR\t 0x00000000\r\nISR\t (none)\r\nIRR\t (none)\r\n\r\nAPR 0x00 TPR 0x10 DFR 0x0f LDR 0x00 PPR 0x10\r\n",
+            "after_b_write": "dumping local APIC state for CPU 1 \r\n\r\nLVT0\t 0x00010700 active-hi edge  masked                      ExtINT (vec 0)\r\nLVT1\t 0x00010400 active-hi edge  masked                      NMI   \r\nLVTPC\t 0x00010000 active-hi edge  masked                      Fixed  (vec 0)\r\nLVTERR\t 0x000000fe active-hi edge                              Fixed  (vec 254)\r\nLVTTHMR\t 0x00010000 active-hi edge  masked                      Fixed  (vec 0)\r\nLVTT\t 0x000400ec active-hi edge                 tsc-deadline Fixed  (vec 236)\r\nTimer\t DCR=0x0 (divide by 2) initial_count = 0 current_count = 0\r\nSPIV\t 0x000001ff APIC enabled, focus=off, spurious vec 255\r\nICR\t 0x000000fb physical edge de-assert no-shorthand\r\nICR2\t 0x00000000 cpu 0 (X2APIC ID)\r\nESR\t 0x00000000\r\nISR\t (none)\r\nIRR\t (none)\r\n\r\nAPR 0x00 TPR 0x12 DFR 0x0f LDR 0x00 PPR 0x12\r\n",
+            "original_tpr": 16,
+            "restore_reply": "LAPIC-TPR cpu=1 method=x2apic-msr value=0x10",
+            "restored": "dumping local APIC state for CPU 1 \r\n\r\nLVT0\t 0x00010700 active-hi edge  masked                      ExtINT (vec 0)\r\nLVT1\t 0x00010400 active-hi edge  masked                      NMI   \r\nLVTPC\t 0x00010000 active-hi edge  masked                      Fixed  (vec 0)\r\nLVTERR\t 0x000000fe active-hi edge                              Fixed  (vec 254)\r\nLVTTHMR\t 0x00010000 active-hi edge  masked                      Fixed  (vec 0)\r\nLVTT\t 0x000400ec active-hi edge                 tsc-deadline Fixed  (vec 236)\r\nTimer\t DCR=0x0 (divide by 2) initial_count = 0 current_count = 0\r\nSPIV\t 0x000001ff APIC enabled, focus=off, spurious vec 255\r\nICR\t 0x000000fb physical edge de-assert no-shorthand\r\nICR2\t 0x00000000 cpu 0 (X2APIC ID)\r\nESR\t 0x00000000\r\nISR\t (none)\r\nIRR\t (none)\r\n\r\nAPR 0x00 TPR 0x10 DFR 0x0f LDR 0x00 PPR 0x10\r\n",
+            "target_tpr": 18,
+            "write_reply": "LAPIC-TPR cpu=1 method=x2apic-msr value=0x12"
+          },
+          "b_write_reply": "LAPIC-TPR cpu=1 method=x2apic-msr value=0x12",
+          "cpu_index": 1,
+          "observed": {
+            "a_after_a_write": 17,
+            "a_after_b_write": 16,
+            "a_restored": 16,
+            "b_after_a_write": 16,
+            "b_after_b_write": 18,
+            "b_restored": 16
+          },
+          "status": "verified"
+        }
+      ],
+      "status": "verified",
+      "tested_vcpu_indexes": [
+        0,
+        1
+      ]
+    },
+    "status": "verified",
+    "workload": "guest CPU arithmetic with clone-specific seed and user GS base, stopped after both workloads announced readiness"
+  },
+  "vcpu_register_state_verified": true,
+  "vmgenid_guest_reaction": {
+    "clone_responses": [
+      "VMGENID-REACTION UNKNOWN template baseline unavailable",
+      "VMGENID-REACTION UNKNOWN template baseline unavailable"
+    ],
+    "measurement": "positive delta in the Linux kernel log message emitted by add_vmfork_randomness before host entropy injection",
+    "status": "UNKNOWN"
+  },
+  "vmgenid_unique": true
+}

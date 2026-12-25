@@ -328,3 +328,9 @@ merging. Full Rust tests and all KSM Python tests passed.
   snapshots, not exhaustive register mutation or pending-interrupt tests. Raw
   JSON, reproduction, and limits are saved in
   [`results/2026-12-26/vcpu-registers-current/`](../results/2026-12-26/vcpu-registers-current/).
+- Re-ran the ignored two-vCPU LAPIC TPR mutation test on the same host. On
+  both vCPU indexes, A changed TPR `0x10`→`0x11` while B stayed `0x10`, then B
+  changed it to `0x12` while A stayed at `0x10`; both clones restored `0x10`.
+  This current-build run verifies only x2APIC TPR writes, not other APIC
+  registers or pending interrupt behavior. Raw JSON and reproduction details
+  are in [`results/2026-12-26/lapic-tpr-current/`](../results/2026-12-26/lapic-tpr-current/).
