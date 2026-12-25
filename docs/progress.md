@@ -279,7 +279,7 @@ merging. Full Rust tests and all KSM Python tests passed.
   the publication parent, and the published directory are synced at the
   relevant boundaries. A simulated file-sync failure now proves publication
   fails closed before rename, and a post-rename parent-sync failure reports
-  that the output is visible but durability is unconfirmed. All 18
+  that the output is visible but durability is unconfirmed. All 20
   template-tree Python tests pass. Actual power-loss behavior remains
   unverified. See
   [`docs/template-tree.md`](template-tree.md).
@@ -295,3 +295,8 @@ merging. Full Rust tests and all KSM Python tests passed.
   tests pass, including a mocked assertion that the disk gate runs before
   output creation or QEMU launch. The blocked attempt is saved at
   [`disk-preflight-blocked.json`](../results/template-tree/2026-12-26/disk-preflight-blocked.json).
+- Added a free-space preflight to direct `densevm probe` and `benchmark
+  baseline` runs. It uses a per-VM disk allowance, configured RAM-file size,
+  and fixed reserve before creating the output directory. Rust tests cover the
+  budget arithmetic and parsing `df` output; they do not prove filesystem
+  quota enforcement.

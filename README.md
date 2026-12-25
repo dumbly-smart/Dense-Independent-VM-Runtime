@@ -213,7 +213,10 @@ fixed, so its fraction of guest RAM changes with this setting. Its available-
 memory preflight uses a 2 GiB floor, a 512 MiB reserve, 44 MiB per QEMU VM, and
 an additional allowance for extra vCPUs. The requirement grows with clone
 count and configured guest RAM; increasing either does not authorize
-overcommit. It first boots two conventional
+overcommit. Before creating output, both probe and baseline also check free
+disk space for 64 MiB per VM, the configured RAM file, and a 512 MiB reserve.
+These are preflight estimates; filesystem quotas can be stricter than `df`.
+The probe first boots two conventional
 guests with independent disks and samples them at readiness. It then builds
 the template and restores two clones. The guest agent verifies RAM and disk
 isolation, and the probe checks that B still responds after A's QEMU process

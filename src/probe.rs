@@ -16,6 +16,8 @@ const RAM_MIB: u64 = 256;
 const QEMU_VM_OVERHEAD_MIB: u64 = 44;
 const PROBE_MEMORY_RESERVE_MIB: u64 = 512;
 const MIN_PROBE_MEM_AVAILABLE_KIB: u64 = 2 * 1024 * 1024;
+const PROBE_DISK_PER_VM_MIB: u64 = 64;
+const PROBE_DISK_RESERVE_MIB: u64 = 512;
 
 fn required_probe_mem_available_kib(count: u32, vcpus: u8, ram_mib: u64) -> u64 {
     let vcpu_overhead_mib = 2 * u64::from(count) * u64::from(vcpus.saturating_sub(1)) * 64;
@@ -23,6 +25,54 @@ fn required_probe_mem_available_kib(count: u32, vcpus: u8, ram_mib: u64) -> u64 
         + vcpu_overhead_mib
         + PROBE_MEMORY_RESERVE_MIB;
     (estimated_clone_budget_mib * 1024).max(MIN_PROBE_MEM_AVAILABLE_KIB)
+}
+
+fn required_probe_disk_free_bytes(count: u32, ram_mib: u64) -> u64 {
+    (u64::from(count) * PROBE_DISK_PER_VM_MIB + ram_mib + PROBE_DISK_RESERVE_MIB) * 1024 * 1024
+}
+
+fn parse_df_available_bytes(output: &str) -> Result<u64, String> {
+    output
+        .lines()
+        .filter_map(|line| line.trim().parse::<u64>().ok())
+        .last()
+        .ok_or_else(|| "df did not report available disk bytes".into())
+}
+
+fn available_disk_bytes(path: &Path) -> Result<u64, String> {
+    let mut existing_path = path;
+    while !existing_path.exists() {
+        existing_path = existing_path.parent().ok_or_else(|| {
+            format!(
+                "cannot find an existing parent for disk check: {}",
+                path.display()
+            )
+        })?;
+    }
+    let output = Command::new("df")
+        .args(["-B1", "--output=avail", "--"])
+        .arg(existing_path)
+        .output()
+        .map_err(|error| format!("check available disk space: {error}"))?;
+    if !output.status.success() {
+        return Err(format!(
+            "df failed to inspect {}: {}",
+            path.display(),
+            String::from_utf8_lossy(&output.stderr).trim()
+        ));
+    }
+    parse_df_available_bytes(&String::from_utf8_lossy(&output.stdout))
+}
+
+fn require_probe_disk_space(path: &Path, count: u32, ram_mib: u64) -> Result<(), String> {
+    let available = available_disk_bytes(path)?;
+    let required = required_probe_disk_free_bytes(count, ram_mib);
+    if available < required {
+        return Err(format!(
+            "need {required} bytes free disk space for {count} VMs and {ram_mib} MiB guest RAM; found {available}"
+        ));
+    }
+    Ok(())
 }
 
 fn validate_ram_mib(ram_mib: u64) -> Result<(), String> {
@@ -565,6 +615,29 @@ mod login_tests {
         assert_eq!(required_probe_mem_available_kib(16, 1, 128), 3_342_336);
         assert_eq!(required_probe_mem_available_kib(32, 1, 128), 6_160_384);
         assert_eq!(required_probe_mem_available_kib(2, 2, 128), 2 * 1024 * 1024);
+    }
+
+    #[test]
+    fn probe_disk_preflight_scales_with_guest_count_and_ram() {
+        assert_eq!(required_probe_disk_free_bytes(2, 128), 805_306_368);
+        assert_eq!(required_probe_disk_free_bytes(16, 128), 1_744_830_464);
+    }
+
+    #[test]
+    fn parses_available_bytes_from_df_output_and_rejects_missing_values() {
+        assert_eq!(
+            parse_df_available_bytes("Avail\n123456789\n"),
+            Ok(123_456_789)
+        );
+        assert!(parse_df_available_bytes("Avail\nunknown\n").is_err());
+    }
+
+    #[test]
+    fn disk_preflight_resolves_the_existing_parent_of_a_new_output_path() {
+        let output = std::env::temp_dir()
+            .join(format!("densevm-disk-preflight-{}", std::process::id()))
+            .join("not-created-yet");
+        assert!(available_disk_bytes(&output).unwrap() > 0);
     }
 
     fn fake_bzimage(version: &str, pointer: u16, setup_sects: u8) -> Vec<u8> {
@@ -3671,6 +3744,8 @@ fn run_two_clone(
             "need at least {required_available_kib} KiB MemAvailable for {count} clones, found {available_kib} KiB"
         ));
     }
+    let output_dir = prospective_output_dir(out)?;
+    require_probe_disk_space(&output_dir, count, ram_mib)?;
     fs::DirBuilder::new()
         .mode(0o700)
         .create(out)
@@ -5205,6 +5280,7 @@ pub fn run_baseline(
             "need {required_kib} KiB available for {count} baseline VMs; found {available_kib} KiB"
         ));
     }
+    require_probe_disk_space(&socket_dir, count, ram_mib)?;
     fs::create_dir(out).map_err(|e| format!("create new output directory: {e}"))?;
     let out = out.canonicalize().map_err(|e| e.to_string())?;
     let guest = prepare_guest(&out, None, Some(&selected_kernel))?;
