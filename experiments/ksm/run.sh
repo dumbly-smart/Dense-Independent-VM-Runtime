@@ -179,6 +179,7 @@ run_probe_arm() {
     return 3
   fi
 
+  # shellcheck disable=SC2016 # The command string is evaluated by the child bash.
   DENSEVM_CGROUP_PATH="$cgroup" run_owned_command bash -c '
     printf "%s\n" "$BASHPID" > "$DENSEVM_CGROUP_PATH/cgroup.procs" || exit 125
     exec "$@"

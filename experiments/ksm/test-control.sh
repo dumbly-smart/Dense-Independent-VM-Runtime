@@ -16,6 +16,7 @@ pid_file=$tmp/child.pid
   source "$repo_root/experiments/ksm/control.sh"
   active_child_pid=
   trap 'forward_signal_to_child TERM; exit 143' TERM
+  # shellcheck disable=SC2016 # The child bash expands $$ and $1 after launch.
   run_owned_command bash -c 'printf "%s\n" "$$" >"$1"; exec sleep 60' _ "$pid_file"
 ) &
 runner_pid=$!
@@ -59,6 +60,7 @@ if (
       kill -TERM "$int_child_pid" 2>/dev/null || true
     fi
   ) &
+  # shellcheck disable=SC2016 # The child bash expands $$ and $1 after launch.
   run_owned_command bash -c 'printf "%s\n" "$$" >"$1"; exec sleep 60' _ "$int_pid_file"
 ); then
   echo 'INT-interrupted runner unexpectedly succeeded' >&2
