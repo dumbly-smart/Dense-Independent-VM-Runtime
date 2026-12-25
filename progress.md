@@ -55,8 +55,8 @@ the tested QEMU, kernel, guest, devices, and workload.
 
 ## Partial, blocked, or deferred
 
-- **Native-host KSM comparison: measured for the tested configuration; benefit
-  not demonstrated.** Host-off/on and host-pre-enabled paired runs, five
+- **Native-host KSM comparison: measured savings in one tested configuration;
+  broader benefit remains unknown.** Host-off/on and host-pre-enabled paired runs, five
   pre-instrumentation repeated pairs, an 18-pair six-point 0/5/10/25/50/100%
   divergence sweep, and a five-pair post-instrumentation repeat
   completed on 2026-12-24. The paired PSS difference stayed around 5.4–5.8 MiB
@@ -96,6 +96,13 @@ the tested QEMU, kernel, guest, devices, and workload.
   control-minus-KSM deltas were +10.7 MB `memory.current` and +15.4 MB `anon`,
   but the baseline charge itself also varied by arm order; these measurements
   remain descriptive rather than a net-savings estimate.
+  A follow-up with twelve pairs balanced across both orders measured lower
+  baseline-to-clone `anon` growth for the KSM arm in all twelve pairs (median
+  control-minus-KSM +25,724,928 bytes; range +14,852,096 to +34,988,032). The
+  corresponding `file` delta median was −12,288 bytes. This is cgroup-scoped
+  evidence for lower anonymous-memory charge in this eight-clone synthetic
+  workload, not complete host accounting or a result for other workloads.
+  See the [12-pair result](results/2026-12-25/native-ksm/eight-clone-cgroup-balanced-order-12/README.md).
   The bounded nested-KVM pilot and sweep remain separate guest-only evidence:
   [pilot](results/2026-12-24/nested-ksm/README.md) and
   [nested sweep](results/2026-12-24/nested-ksm/divergence-sweep/README.md).
