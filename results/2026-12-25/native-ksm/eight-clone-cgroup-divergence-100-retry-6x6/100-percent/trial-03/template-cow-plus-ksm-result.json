@@ -1,0 +1,2807 @@
+{
+  "a_guest_reboot_observed": true,
+  "a_reboot_process_exited": true,
+  "a_reboot_qmp_status": null,
+  "active_cpu_workload": {
+    "cpu_ticks_units": "raw /proc/<pid>/stat scheduler ticks",
+    "guest_command": "cpu-burn 1500",
+    "sample_interval_ms": 1000,
+    "ticks_per_second": 100
+  },
+  "b_survives_a_kill": true,
+  "b_survives_guest_reboot": true,
+  "backing_verified": true,
+  "baseline": {
+    "active_cpu_sample_interval_ms": 1000,
+    "cgroup_memory_at_measurement": {
+      "current_bytes": 1687105536,
+      "memory_events": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0
+      },
+      "memory_events_error": null,
+      "memory_limit": "max",
+      "memory_max_bytes": null,
+      "memory_peak_bytes": 1687113728,
+      "memory_peak_error": null,
+      "memory_stat": {
+        "active_anon": 1664081920,
+        "active_file": 7516160,
+        "anon": 1655967744,
+        "anon_thp": 1300234240,
+        "file": 13545472,
+        "file_dirty": 0,
+        "file_mapped": 2637824,
+        "file_thp": 0,
+        "file_writeback": 0,
+        "hugetlb": 0,
+        "inactive_anon": 0,
+        "inactive_file": 0,
+        "kernel": 12591104,
+        "kernel_stack": 737280,
+        "numa_hint_faults": 0,
+        "numa_pages_migrated": 0,
+        "numa_pte_updates": 0,
+        "pagetables": 5541888,
+        "percpu": 3744,
+        "pgactivate": 0,
+        "pgdeactivate": 0,
+        "pgdemote_direct": 0,
+        "pgdemote_khugepaged": 0,
+        "pgdemote_kswapd": 0,
+        "pgdemote_proactive": 0,
+        "pgfault": 198455,
+        "pglazyfree": 0,
+        "pglazyfreed": 0,
+        "pgmajfault": 51,
+        "pgpromote_success": 0,
+        "pgrefill": 0,
+        "pgscan": 0,
+        "pgscan_direct": 0,
+        "pgscan_khugepaged": 0,
+        "pgscan_kswapd": 0,
+        "pgscan_proactive": 0,
+        "pgsteal": 0,
+        "pgsteal_direct": 0,
+        "pgsteal_khugepaged": 0,
+        "pgsteal_kswapd": 0,
+        "pgsteal_proactive": 0,
+        "pswpin": 0,
+        "pswpout": 0,
+        "sec_pagetables": 798720,
+        "shmem": 6066176,
+        "shmem_thp": 0,
+        "slab": 2993840,
+        "slab_reclaimable": 742360,
+        "slab_unreclaimable": 2251480,
+        "sock": 0,
+        "swapcached": 0,
+        "swpin_zero": 0,
+        "swpout_zero": 0,
+        "thp_collapse_alloc": 0,
+        "thp_fault_alloc": 636,
+        "thp_swpout": 0,
+        "thp_swpout_fallback": 0,
+        "unevictable": 0,
+        "vmalloc": 1179648,
+        "workingset_activate_anon": 0,
+        "workingset_activate_file": 0,
+        "workingset_nodereclaim": 0,
+        "workingset_refault_anon": 0,
+        "workingset_refault_file": 0,
+        "workingset_restore_anon": 0,
+        "workingset_restore_file": 0,
+        "zswap": 0,
+        "zswapped": 0,
+        "zswpin": 0,
+        "zswpout": 0,
+        "zswpwb": 0
+      },
+      "path": "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/densevm-ksm-194384-ksm-1798215328316785633",
+      "scope": "cgroup-v2 memory accounting for the isolated probe process tree; values include file cache and charged kernel memory",
+      "status": "measured"
+    },
+    "count": 8,
+    "idle_cpu_sample_interval_ms": 1000,
+    "time_to_count_ready_ms": 12774,
+    "vms": [
+      {
+        "active_cpu_percent_one_core": 101.0,
+        "active_cpu_ticks": 101,
+        "disk_allocated_bytes": 200704,
+        "disk_benchmark": null,
+        "identity_guest": "IDENTITY d4ab77c6a4dbdc184053354de6f20475 densevm-d4ab77c6a4db RNG-RESEEDED | SSH-IDENTITY ABSENT | DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest | VMGENID-REACTION UNKNOWN template baseline unavailable",
+        "idle_cpu_ticks": 2,
+        "index": 0,
+        "ksm_stat": {
+          "fields": {
+            "ksm_merge_any": false,
+            "ksm_mergeable": true,
+            "ksm_merging_pages": 0,
+            "ksm_process_profit": -2727488,
+            "ksm_rmap_items": 42617,
+            "ksm_zero_pages": 0
+          },
+          "status": "available"
+        },
+        "memory": {
+          "ksm_kib": 0,
+          "private_clean_kib": 20,
+          "private_dirty_kib": 200312,
+          "pss_kib": 202496,
+          "rss_kib": 226144,
+          "shared_clean_kib": 23748,
+          "shared_dirty_kib": 2064
+        },
+        "pid": 195367,
+        "qemu_command": [
+          "qemu-system-x86_64",
+          "-machine",
+          "pc-q35-11.1,accel=kvm,mem-merge=on",
+          "-cpu",
+          "host",
+          "-m",
+          "256M",
+          "-smp",
+          "1",
+          "-kernel",
+          "/usr/lib/modules/6.18.68-1-lts/vmlinuz",
+          "-initrd",
+          "/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/initramfs.cpio",
+          "-append",
+          "console=ttyS0 rdinit=/init panic=-1 loglevel=3",
+          "-display",
+          "none",
+          "-monitor",
+          "none",
+          "-nodefaults",
+          "-no-reboot",
+          "-drive",
+          "if=none,id=disk,file=/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/baseline-000.qcow2,format=qcow2",
+          "-device",
+          "virtio-blk-pci,drive=disk,id=blk0",
+          "-netdev",
+          "user,id=net0,restrict=on",
+          "-device",
+          "pcie-root-port,id=rp1,slot=2,chassis=1",
+          "-device",
+          "virtio-net-pci,bus=rp1,netdev=net0,mac=2a:fc:13:fe:4c:b2,id=nic0",
+          "-device",
+          "vmgenid,guid=auto",
+          "-chardev",
+          "socket,id=serial,path=/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/baseline-000.serial.sock,server=on,wait=off",
+          "-serial",
+          "chardev:serial",
+          "-qmp",
+          "unix:/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/baseline-000.qmp.sock,server=on,wait=off"
+        ]
+      },
+      {
+        "active_cpu_percent_one_core": 101.0,
+        "active_cpu_ticks": 101,
+        "disk_allocated_bytes": 200704,
+        "disk_benchmark": null,
+        "identity_guest": "IDENTITY cd5c53d5ddaa15de4df91c395c08ff15 densevm-cd5c53d5ddaa RNG-RESEEDED | SSH-IDENTITY ABSENT | DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest | VMGENID-REACTION UNKNOWN template baseline unavailable",
+        "idle_cpu_ticks": 2,
+        "index": 1,
+        "ksm_stat": {
+          "fields": {
+            "ksm_merge_any": false,
+            "ksm_mergeable": true,
+            "ksm_merging_pages": 0,
+            "ksm_process_profit": -1267200,
+            "ksm_rmap_items": 19800,
+            "ksm_zero_pages": 0
+          },
+          "status": "available"
+        },
+        "memory": {
+          "ksm_kib": 0,
+          "private_clean_kib": 32,
+          "private_dirty_kib": 202384,
+          "pss_kib": 204582,
+          "rss_kib": 228260,
+          "shared_clean_kib": 23780,
+          "shared_dirty_kib": 2064
+        },
+        "pid": 195458,
+        "qemu_command": [
+          "qemu-system-x86_64",
+          "-machine",
+          "pc-q35-11.1,accel=kvm,mem-merge=on",
+          "-cpu",
+          "host",
+          "-m",
+          "256M",
+          "-smp",
+          "1",
+          "-kernel",
+          "/usr/lib/modules/6.18.68-1-lts/vmlinuz",
+          "-initrd",
+          "/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/initramfs.cpio",
+          "-append",
+          "console=ttyS0 rdinit=/init panic=-1 loglevel=3",
+          "-display",
+          "none",
+          "-monitor",
+          "none",
+          "-nodefaults",
+          "-no-reboot",
+          "-drive",
+          "if=none,id=disk,file=/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/baseline-001.qcow2,format=qcow2",
+          "-device",
+          "virtio-blk-pci,drive=disk,id=blk0",
+          "-netdev",
+          "user,id=net0,restrict=on",
+          "-device",
+          "pcie-root-port,id=rp1,slot=2,chassis=1",
+          "-device",
+          "virtio-net-pci,bus=rp1,netdev=net0,mac=72:76:8c:bf:e7:50,id=nic0",
+          "-device",
+          "vmgenid,guid=auto",
+          "-chardev",
+          "socket,id=serial,path=/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/baseline-001.serial.sock,server=on,wait=off",
+          "-serial",
+          "chardev:serial",
+          "-qmp",
+          "unix:/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/baseline-001.qmp.sock,server=on,wait=off"
+        ]
+      },
+      {
+        "active_cpu_percent_one_core": 101.0,
+        "active_cpu_ticks": 101,
+        "disk_allocated_bytes": 200704,
+        "disk_benchmark": null,
+        "identity_guest": "IDENTITY dccf5f03ba8a02619788851c8f354caa densevm-dccf5f03ba8a RNG-RESEEDED | SSH-IDENTITY ABSENT | DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest | VMGENID-REACTION UNKNOWN template baseline unavailable",
+        "idle_cpu_ticks": 1,
+        "index": 2,
+        "ksm_stat": {
+          "fields": {
+            "ksm_merge_any": false,
+            "ksm_mergeable": true,
+            "ksm_merging_pages": 0,
+            "ksm_process_profit": 0,
+            "ksm_rmap_items": 0,
+            "ksm_zero_pages": 0
+          },
+          "status": "available"
+        },
+        "memory": {
+          "ksm_kib": 0,
+          "private_clean_kib": 20,
+          "private_dirty_kib": 202488,
+          "pss_kib": 204627,
+          "rss_kib": 228116,
+          "shared_clean_kib": 23544,
+          "shared_dirty_kib": 2064
+        },
+        "pid": 195601,
+        "qemu_command": [
+          "qemu-system-x86_64",
+          "-machine",
+          "pc-q35-11.1,accel=kvm,mem-merge=on",
+          "-cpu",
+          "host",
+          "-m",
+          "256M",
+          "-smp",
+          "1",
+          "-kernel",
+          "/usr/lib/modules/6.18.68-1-lts/vmlinuz",
+          "-initrd",
+          "/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/initramfs.cpio",
+          "-append",
+          "console=ttyS0 rdinit=/init panic=-1 loglevel=3",
+          "-display",
+          "none",
+          "-monitor",
+          "none",
+          "-nodefaults",
+          "-no-reboot",
+          "-drive",
+          "if=none,id=disk,file=/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/baseline-002.qcow2,format=qcow2",
+          "-device",
+          "virtio-blk-pci,drive=disk,id=blk0",
+          "-netdev",
+          "user,id=net0,restrict=on",
+          "-device",
+          "pcie-root-port,id=rp1,slot=2,chassis=1",
+          "-device",
+          "virtio-net-pci,bus=rp1,netdev=net0,mac=22:1d:6e:77:2f:1e,id=nic0",
+          "-device",
+          "vmgenid,guid=auto",
+          "-chardev",
+          "socket,id=serial,path=/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/baseline-002.serial.sock,server=on,wait=off",
+          "-serial",
+          "chardev:serial",
+          "-qmp",
+          "unix:/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/baseline-002.qmp.sock,server=on,wait=off"
+        ]
+      },
+      {
+        "active_cpu_percent_one_core": 101.0,
+        "active_cpu_ticks": 101,
+        "disk_allocated_bytes": 200704,
+        "disk_benchmark": null,
+        "identity_guest": "IDENTITY 5e346dc78225dbe630c05bc39bcb3254 densevm-5e346dc78225 RNG-RESEEDED | SSH-IDENTITY ABSENT | DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest | VMGENID-REACTION UNKNOWN template baseline unavailable",
+        "idle_cpu_ticks": 2,
+        "index": 3,
+        "ksm_stat": {
+          "fields": {
+            "ksm_merge_any": false,
+            "ksm_mergeable": true,
+            "ksm_merging_pages": 0,
+            "ksm_process_profit": 0,
+            "ksm_rmap_items": 0,
+            "ksm_zero_pages": 0
+          },
+          "status": "available"
+        },
+        "memory": {
+          "ksm_kib": 0,
+          "private_clean_kib": 28,
+          "private_dirty_kib": 200224,
+          "pss_kib": 202408,
+          "rss_kib": 225952,
+          "shared_clean_kib": 23636,
+          "shared_dirty_kib": 2064
+        },
+        "pid": 195662,
+        "qemu_command": [
+          "qemu-system-x86_64",
+          "-machine",
+          "pc-q35-11.1,accel=kvm,mem-merge=on",
+          "-cpu",
+          "host",
+          "-m",
+          "256M",
+          "-smp",
+          "1",
+          "-kernel",
+          "/usr/lib/modules/6.18.68-1-lts/vmlinuz",
+          "-initrd",
+          "/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/initramfs.cpio",
+          "-append",
+          "console=ttyS0 rdinit=/init panic=-1 loglevel=3",
+          "-display",
+          "none",
+          "-monitor",
+          "none",
+          "-nodefaults",
+          "-no-reboot",
+          "-drive",
+          "if=none,id=disk,file=/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/baseline-003.qcow2,format=qcow2",
+          "-device",
+          "virtio-blk-pci,drive=disk,id=blk0",
+          "-netdev",
+          "user,id=net0,restrict=on",
+          "-device",
+          "pcie-root-port,id=rp1,slot=2,chassis=1",
+          "-device",
+          "virtio-net-pci,bus=rp1,netdev=net0,mac=ba:6b:36:a7:8d:16,id=nic0",
+          "-device",
+          "vmgenid,guid=auto",
+          "-chardev",
+          "socket,id=serial,path=/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/baseline-003.serial.sock,server=on,wait=off",
+          "-serial",
+          "chardev:serial",
+          "-qmp",
+          "unix:/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/baseline-003.qmp.sock,server=on,wait=off"
+        ]
+      },
+      {
+        "active_cpu_percent_one_core": 101.0,
+        "active_cpu_ticks": 101,
+        "disk_allocated_bytes": 200704,
+        "disk_benchmark": null,
+        "identity_guest": "IDENTITY 1dff20aaba4595b0ae6f2db5378fadde densevm-1dff20aaba45 RNG-RESEEDED | SSH-IDENTITY ABSENT | DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest | VMGENID-REACTION UNKNOWN template baseline unavailable",
+        "idle_cpu_ticks": 2,
+        "index": 4,
+        "ksm_stat": {
+          "fields": {
+            "ksm_merge_any": false,
+            "ksm_mergeable": true,
+            "ksm_merging_pages": 0,
+            "ksm_process_profit": 0,
+            "ksm_rmap_items": 0,
+            "ksm_zero_pages": 0
+          },
+          "status": "available"
+        },
+        "memory": {
+          "ksm_kib": 0,
+          "private_clean_kib": 76,
+          "private_dirty_kib": 196368,
+          "pss_kib": 198590,
+          "rss_kib": 222128,
+          "shared_clean_kib": 23620,
+          "shared_dirty_kib": 2064
+        },
+        "pid": 195784,
+        "qemu_command": [
+          "qemu-system-x86_64",
+          "-machine",
+          "pc-q35-11.1,accel=kvm,mem-merge=on",
+          "-cpu",
+          "host",
+          "-m",
+          "256M",
+          "-smp",
+          "1",
+          "-kernel",
+          "/usr/lib/modules/6.18.68-1-lts/vmlinuz",
+          "-initrd",
+          "/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/initramfs.cpio",
+          "-append",
+          "console=ttyS0 rdinit=/init panic=-1 loglevel=3",
+          "-display",
+          "none",
+          "-monitor",
+          "none",
+          "-nodefaults",
+          "-no-reboot",
+          "-drive",
+          "if=none,id=disk,file=/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/baseline-004.qcow2,format=qcow2",
+          "-device",
+          "virtio-blk-pci,drive=disk,id=blk0",
+          "-netdev",
+          "user,id=net0,restrict=on",
+          "-device",
+          "pcie-root-port,id=rp1,slot=2,chassis=1",
+          "-device",
+          "virtio-net-pci,bus=rp1,netdev=net0,mac=52:12:af:05:66:67,id=nic0",
+          "-device",
+          "vmgenid,guid=auto",
+          "-chardev",
+          "socket,id=serial,path=/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/baseline-004.serial.sock,server=on,wait=off",
+          "-serial",
+          "chardev:serial",
+          "-qmp",
+          "unix:/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/baseline-004.qmp.sock,server=on,wait=off"
+        ]
+      },
+      {
+        "active_cpu_percent_one_core": 101.0,
+        "active_cpu_ticks": 101,
+        "disk_allocated_bytes": 200704,
+        "disk_benchmark": null,
+        "identity_guest": "IDENTITY 3719a490e0a5583b58cf2ef8bf2ed766 densevm-3719a490e0a5 RNG-RESEEDED | SSH-IDENTITY ABSENT | DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest | VMGENID-REACTION UNKNOWN template baseline unavailable",
+        "idle_cpu_ticks": 2,
+        "index": 5,
+        "ksm_stat": {
+          "fields": {
+            "ksm_merge_any": false,
+            "ksm_mergeable": true,
+            "ksm_merging_pages": 0,
+            "ksm_process_profit": 0,
+            "ksm_rmap_items": 0,
+            "ksm_zero_pages": 0
+          },
+          "status": "available"
+        },
+        "memory": {
+          "ksm_kib": 0,
+          "private_clean_kib": 108,
+          "private_dirty_kib": 200316,
+          "pss_kib": 202567,
+          "rss_kib": 225852,
+          "shared_clean_kib": 23364,
+          "shared_dirty_kib": 2064
+        },
+        "pid": 195827,
+        "qemu_command": [
+          "qemu-system-x86_64",
+          "-machine",
+          "pc-q35-11.1,accel=kvm,mem-merge=on",
+          "-cpu",
+          "host",
+          "-m",
+          "256M",
+          "-smp",
+          "1",
+          "-kernel",
+          "/usr/lib/modules/6.18.68-1-lts/vmlinuz",
+          "-initrd",
+          "/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/initramfs.cpio",
+          "-append",
+          "console=ttyS0 rdinit=/init panic=-1 loglevel=3",
+          "-display",
+          "none",
+          "-monitor",
+          "none",
+          "-nodefaults",
+          "-no-reboot",
+          "-drive",
+          "if=none,id=disk,file=/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/baseline-005.qcow2,format=qcow2",
+          "-device",
+          "virtio-blk-pci,drive=disk,id=blk0",
+          "-netdev",
+          "user,id=net0,restrict=on",
+          "-device",
+          "pcie-root-port,id=rp1,slot=2,chassis=1",
+          "-device",
+          "virtio-net-pci,bus=rp1,netdev=net0,mac=92:bc:66:f6:04:ad,id=nic0",
+          "-device",
+          "vmgenid,guid=auto",
+          "-chardev",
+          "socket,id=serial,path=/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/baseline-005.serial.sock,server=on,wait=off",
+          "-serial",
+          "chardev:serial",
+          "-qmp",
+          "unix:/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/baseline-005.qmp.sock,server=on,wait=off"
+        ]
+      },
+      {
+        "active_cpu_percent_one_core": 101.0,
+        "active_cpu_ticks": 101,
+        "disk_allocated_bytes": 200704,
+        "disk_benchmark": null,
+        "identity_guest": "IDENTITY 4bd9857cd2d9fed6c3b35ba6406c0183 densevm-4bd9857cd2d9 RNG-RESEEDED | SSH-IDENTITY ABSENT | DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest | VMGENID-REACTION UNKNOWN template baseline unavailable",
+        "idle_cpu_ticks": 1,
+        "index": 6,
+        "ksm_stat": {
+          "fields": {
+            "ksm_merge_any": false,
+            "ksm_mergeable": true,
+            "ksm_merging_pages": 0,
+            "ksm_process_profit": 0,
+            "ksm_rmap_items": 0,
+            "ksm_zero_pages": 0
+          },
+          "status": "available"
+        },
+        "memory": {
+          "ksm_kib": 0,
+          "private_clean_kib": 20,
+          "private_dirty_kib": 200676,
+          "pss_kib": 202859,
+          "rss_kib": 226308,
+          "shared_clean_kib": 23548,
+          "shared_dirty_kib": 2064
+        },
+        "pid": 195936,
+        "qemu_command": [
+          "qemu-system-x86_64",
+          "-machine",
+          "pc-q35-11.1,accel=kvm,mem-merge=on",
+          "-cpu",
+          "host",
+          "-m",
+          "256M",
+          "-smp",
+          "1",
+          "-kernel",
+          "/usr/lib/modules/6.18.68-1-lts/vmlinuz",
+          "-initrd",
+          "/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/initramfs.cpio",
+          "-append",
+          "console=ttyS0 rdinit=/init panic=-1 loglevel=3",
+          "-display",
+          "none",
+          "-monitor",
+          "none",
+          "-nodefaults",
+          "-no-reboot",
+          "-drive",
+          "if=none,id=disk,file=/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/baseline-006.qcow2,format=qcow2",
+          "-device",
+          "virtio-blk-pci,drive=disk,id=blk0",
+          "-netdev",
+          "user,id=net0,restrict=on",
+          "-device",
+          "pcie-root-port,id=rp1,slot=2,chassis=1",
+          "-device",
+          "virtio-net-pci,bus=rp1,netdev=net0,mac=f2:84:cf:3c:cc:77,id=nic0",
+          "-device",
+          "vmgenid,guid=auto",
+          "-chardev",
+          "socket,id=serial,path=/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/baseline-006.serial.sock,server=on,wait=off",
+          "-serial",
+          "chardev:serial",
+          "-qmp",
+          "unix:/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/baseline-006.qmp.sock,server=on,wait=off"
+        ]
+      },
+      {
+        "active_cpu_percent_one_core": 101.0,
+        "active_cpu_ticks": 101,
+        "disk_allocated_bytes": 200704,
+        "disk_benchmark": null,
+        "identity_guest": "IDENTITY b642a300c21484a5377fc224ee60065b densevm-b642a300c214 RNG-RESEEDED | SSH-IDENTITY ABSENT | DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest | VMGENID-REACTION UNKNOWN template baseline unavailable",
+        "idle_cpu_ticks": 1,
+        "index": 7,
+        "ksm_stat": {
+          "fields": {
+            "ksm_merge_any": false,
+            "ksm_mergeable": true,
+            "ksm_merging_pages": 0,
+            "ksm_process_profit": 0,
+            "ksm_rmap_items": 0,
+            "ksm_zero_pages": 0
+          },
+          "status": "available"
+        },
+        "memory": {
+          "ksm_kib": 0,
+          "private_clean_kib": 20,
+          "private_dirty_kib": 198076,
+          "pss_kib": 200231,
+          "rss_kib": 223576,
+          "shared_clean_kib": 23416,
+          "shared_dirty_kib": 2064
+        },
+        "pid": 196034,
+        "qemu_command": [
+          "qemu-system-x86_64",
+          "-machine",
+          "pc-q35-11.1,accel=kvm,mem-merge=on",
+          "-cpu",
+          "host",
+          "-m",
+          "256M",
+          "-smp",
+          "1",
+          "-kernel",
+          "/usr/lib/modules/6.18.68-1-lts/vmlinuz",
+          "-initrd",
+          "/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/initramfs.cpio",
+          "-append",
+          "console=ttyS0 rdinit=/init panic=-1 loglevel=3",
+          "-display",
+          "none",
+          "-monitor",
+          "none",
+          "-nodefaults",
+          "-no-reboot",
+          "-drive",
+          "if=none,id=disk,file=/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/baseline-007.qcow2,format=qcow2",
+          "-device",
+          "virtio-blk-pci,drive=disk,id=blk0",
+          "-netdev",
+          "user,id=net0,restrict=on",
+          "-device",
+          "pcie-root-port,id=rp1,slot=2,chassis=1",
+          "-device",
+          "virtio-net-pci,bus=rp1,netdev=net0,mac=3e:61:ab:f6:b6:4f,id=nic0",
+          "-device",
+          "vmgenid,guid=auto",
+          "-chardev",
+          "socket,id=serial,path=/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/baseline-007.serial.sock,server=on,wait=off",
+          "-serial",
+          "chardev:serial",
+          "-qmp",
+          "unix:/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/baseline-007.qmp.sock,server=on,wait=off"
+        ]
+      }
+    ]
+  },
+  "clones": {
+    "a": {
+      "active_cpu_percent_one_core": 101.0,
+      "active_cpu_ticks": 101,
+      "after_ram_write_memory": {
+        "ksm_kib": 1508,
+        "private_clean_kib": 24,
+        "private_dirty_kib": 63812,
+        "pss_kib": 69269,
+        "rss_kib": 114776,
+        "shared_clean_kib": 23808,
+        "shared_dirty_kib": 27132
+      },
+      "after_ram_write_ram_mapping": {
+        "ksm_kib": 1176,
+        "page_estimates": {
+          "accounting": "rounded estimates derived from matching /proc/PID/smaps KiB totals; shared/private reflect smaps classifications, not guest-physical page positions; PSS is excluded because it apportions shared pages",
+          "ksm_pages_estimate": 294,
+          "page_size_bytes": 4096,
+          "private_dirty_pages_estimate": 8539,
+          "private_pages_estimate": 8539,
+          "resident_pages_estimate": 15239,
+          "shared_pages_estimate": 6700
+        },
+        "private_clean_kib": 0,
+        "private_dirty_kib": 34156,
+        "pss_kib": 37608,
+        "rss_kib": 60956,
+        "shared_clean_kib": 0,
+        "shared_dirty_kib": 26800
+      },
+      "disk_benchmark": null,
+      "identity_guest": "IDENTITY ce2dc1bf1c6487659481c3c585601b99 densevm-ce2dc1bf1c64 RNG-RESEEDED | SSH-IDENTITY ABSENT | DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest | VMGENID-REACTION UNKNOWN template baseline unavailable",
+      "idle_cpu_ticks": 2,
+      "mac_guest": "MAC 56:a5:a7:4f:42:df",
+      "memory": {
+        "ksm_kib": 1316,
+        "private_clean_kib": 24,
+        "private_dirty_kib": 31092,
+        "pss_kib": 36522,
+        "rss_kib": 82196,
+        "shared_clean_kib": 23808,
+        "shared_dirty_kib": 27272
+      },
+      "migration": {
+        "status": "completed"
+      },
+      "overlay_after_full_write_allocated_bytes": 67375104,
+      "overlay_final_allocated_bytes": 67375104,
+      "overlay_initial_allocated_bytes": 200704,
+      "pid": 196256,
+      "qemu_command": [
+        "qemu-system-x86_64",
+        "-machine",
+        "pc-q35-11.1,accel=kvm,mem-merge=on",
+        "-cpu",
+        "host",
+        "-m",
+        "256M",
+        "-smp",
+        "1",
+        "-object",
+        "memory-backend-file,id=ram,mem-path=/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/memory.img,size=256M,share=off,readonly=on,rom=off,merge=on",
+        "-machine",
+        "memory-backend=ram",
+        "-kernel",
+        "/usr/lib/modules/6.18.68-1-lts/vmlinuz",
+        "-initrd",
+        "/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/initramfs.cpio",
+        "-append",
+        "console=ttyS0 rdinit=/init panic=-1 loglevel=3",
+        "-display",
+        "none",
+        "-monitor",
+        "none",
+        "-nodefaults",
+        "-no-reboot",
+        "-drive",
+        "if=none,id=disk,file=/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/clone-000.qcow2,format=qcow2",
+        "-device",
+        "virtio-blk-pci,drive=disk,id=blk0",
+        "-netdev",
+        "user,id=net0,restrict=on",
+        "-device",
+        "pcie-root-port,id=rp1,slot=2,chassis=1",
+        "-device",
+        "vmgenid,guid=auto",
+        "-chardev",
+        "socket,id=serial,path=/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/clone-000.serial.sock,server=on,wait=off",
+        "-serial",
+        "chardev:serial",
+        "-qmp",
+        "unix:/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/clone-000.qmp.sock,server=on,wait=off",
+        "-incoming",
+        "defer"
+      ],
+      "ram_mapping": {
+        "ksm_kib": 984,
+        "page_estimates": {
+          "accounting": "rounded estimates derived from matching /proc/PID/smaps KiB totals; shared/private reflect smaps classifications, not guest-physical page positions; PSS is excluded because it apportions shared pages",
+          "ksm_pages_estimate": 246,
+          "page_size_bytes": 4096,
+          "private_dirty_pages_estimate": 359,
+          "private_pages_estimate": 359,
+          "resident_pages_estimate": 7094,
+          "shared_pages_estimate": 6735
+        },
+        "private_clean_kib": 0,
+        "private_dirty_kib": 1436,
+        "pss_kib": 4856,
+        "rss_kib": 28376,
+        "shared_clean_kib": 0,
+        "shared_dirty_kib": 26940
+      },
+      "vcpu_indexes": [
+        0
+      ],
+      "vmgenid": "977b9338-8e43-4b10-9ee3-68c221bd150b"
+    },
+    "active_cpu_sample_interval_ms": 1000,
+    "b": {
+      "active_cpu_percent_one_core": 101.0,
+      "active_cpu_ticks": 101,
+      "after_a_ram_write_memory": {
+        "ksm_kib": 1492,
+        "private_clean_kib": 24,
+        "private_dirty_kib": 30988,
+        "pss_kib": 36461,
+        "rss_kib": 82072,
+        "shared_clean_kib": 23688,
+        "shared_dirty_kib": 27372
+      },
+      "after_a_ram_write_ram_mapping": {
+        "ksm_kib": 1160,
+        "page_estimates": {
+          "accounting": "rounded estimates derived from matching /proc/PID/smaps KiB totals; shared/private reflect smaps classifications, not guest-physical page positions; PSS is excluded because it apportions shared pages",
+          "ksm_pages_estimate": 290,
+          "page_size_bytes": 4096,
+          "private_dirty_pages_estimate": 320,
+          "private_pages_estimate": 320,
+          "resident_pages_estimate": 7080,
+          "shared_pages_estimate": 6760
+        },
+        "private_clean_kib": 0,
+        "private_dirty_kib": 1280,
+        "pss_kib": 4770,
+        "rss_kib": 28320,
+        "shared_clean_kib": 0,
+        "shared_dirty_kib": 27040
+      },
+      "disk_benchmark": null,
+      "identity_guest": "IDENTITY 6b7dd5772cf3056921f721486a583e02 densevm-6b7dd5772cf3 RNG-RESEEDED | SSH-IDENTITY ABSENT | DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest | VMGENID-REACTION UNKNOWN template baseline unavailable",
+      "idle_cpu_ticks": 1,
+      "mac_guest": "MAC 72:0c:4e:e8:20:3a",
+      "memory": {
+        "ksm_kib": 1340,
+        "private_clean_kib": 24,
+        "private_dirty_kib": 31132,
+        "pss_kib": 36535,
+        "rss_kib": 82072,
+        "shared_clean_kib": 23688,
+        "shared_dirty_kib": 27228
+      },
+      "migration": {
+        "status": "completed"
+      },
+      "overlay_final_allocated_bytes": 331776,
+      "overlay_initial_allocated_bytes": 200704,
+      "pid": 196257,
+      "qemu_command": [
+        "qemu-system-x86_64",
+        "-machine",
+        "pc-q35-11.1,accel=kvm,mem-merge=on",
+        "-cpu",
+        "host",
+        "-m",
+        "256M",
+        "-smp",
+        "1",
+        "-object",
+        "memory-backend-file,id=ram,mem-path=/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/memory.img,size=256M,share=off,readonly=on,rom=off,merge=on",
+        "-machine",
+        "memory-backend=ram",
+        "-kernel",
+        "/usr/lib/modules/6.18.68-1-lts/vmlinuz",
+        "-initrd",
+        "/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/initramfs.cpio",
+        "-append",
+        "console=ttyS0 rdinit=/init panic=-1 loglevel=3",
+        "-display",
+        "none",
+        "-monitor",
+        "none",
+        "-nodefaults",
+        "-no-reboot",
+        "-drive",
+        "if=none,id=disk,file=/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/clone-001.qcow2,format=qcow2",
+        "-device",
+        "virtio-blk-pci,drive=disk,id=blk0",
+        "-netdev",
+        "user,id=net0,restrict=on",
+        "-device",
+        "pcie-root-port,id=rp1,slot=2,chassis=1",
+        "-device",
+        "vmgenid,guid=auto",
+        "-chardev",
+        "socket,id=serial,path=/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/clone-001.serial.sock,server=on,wait=off",
+        "-serial",
+        "chardev:serial",
+        "-qmp",
+        "unix:/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/clone-001.qmp.sock,server=on,wait=off",
+        "-incoming",
+        "defer"
+      ],
+      "ram_mapping": {
+        "ksm_kib": 996,
+        "page_estimates": {
+          "accounting": "rounded estimates derived from matching /proc/PID/smaps KiB totals; shared/private reflect smaps classifications, not guest-physical page positions; PSS is excluded because it apportions shared pages",
+          "ksm_pages_estimate": 249,
+          "page_size_bytes": 4096,
+          "private_dirty_pages_estimate": 360,
+          "private_pages_estimate": 360,
+          "resident_pages_estimate": 7080,
+          "shared_pages_estimate": 6720
+        },
+        "private_clean_kib": 0,
+        "private_dirty_kib": 1440,
+        "pss_kib": 4854,
+        "rss_kib": 28320,
+        "shared_clean_kib": 0,
+        "shared_dirty_kib": 26880
+      },
+      "vcpu_indexes": [
+        0
+      ],
+      "vmgenid": "5f02629f-7892-4a82-8d9c-ab1b88db93d8"
+    },
+    "count": 8,
+    "extra": [
+      {
+        "active_cpu_percent_one_core": 101.0,
+        "active_cpu_ticks": 101,
+        "disk_benchmark": null,
+        "identity_guest": "IDENTITY 5418caac87aecafc09e3e7e42cd32c80 densevm-5418caac87ae RNG-RESEEDED | SSH-IDENTITY ABSENT | DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest | VMGENID-REACTION UNKNOWN template baseline unavailable",
+        "idle_cpu_ticks": 2,
+        "index": 2,
+        "mac_guest": "MAC 46:0d:a4:f6:0d:1c",
+        "memory": {
+          "ksm_kib": 1404,
+          "private_clean_kib": 48,
+          "private_dirty_kib": 31656,
+          "pss_kib": 38001,
+          "rss_kib": 83328,
+          "shared_clean_kib": 23660,
+          "shared_dirty_kib": 27964
+        },
+        "migration": {
+          "status": "completed"
+        },
+        "overlay_allocated_bytes": 331776,
+        "pid": 196304,
+        "qemu_command": [
+          "qemu-system-x86_64",
+          "-machine",
+          "pc-q35-11.1,accel=kvm,mem-merge=on",
+          "-cpu",
+          "host",
+          "-m",
+          "256M",
+          "-smp",
+          "1",
+          "-object",
+          "memory-backend-file,id=ram,mem-path=/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/memory.img,size=256M,share=off,readonly=on,rom=off,merge=on",
+          "-machine",
+          "memory-backend=ram",
+          "-kernel",
+          "/usr/lib/modules/6.18.68-1-lts/vmlinuz",
+          "-initrd",
+          "/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/initramfs.cpio",
+          "-append",
+          "console=ttyS0 rdinit=/init panic=-1 loglevel=3",
+          "-display",
+          "none",
+          "-monitor",
+          "none",
+          "-nodefaults",
+          "-no-reboot",
+          "-drive",
+          "if=none,id=disk,file=/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/clone-002.qcow2,format=qcow2",
+          "-device",
+          "virtio-blk-pci,drive=disk,id=blk0",
+          "-netdev",
+          "user,id=net0,restrict=on",
+          "-device",
+          "pcie-root-port,id=rp1,slot=2,chassis=1",
+          "-device",
+          "vmgenid,guid=auto",
+          "-chardev",
+          "socket,id=serial,path=/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/clone-002.serial.sock,server=on,wait=off",
+          "-serial",
+          "chardev:serial",
+          "-qmp",
+          "unix:/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/clone-002.qmp.sock,server=on,wait=off",
+          "-incoming",
+          "defer"
+        ],
+        "ram_mapping": {
+          "ksm_kib": 1072,
+          "page_estimates": {
+            "accounting": "rounded estimates derived from matching /proc/PID/smaps KiB totals; shared/private reflect smaps classifications, not guest-physical page positions; PSS is excluded because it apportions shared pages",
+            "ksm_pages_estimate": 268,
+            "page_size_bytes": 4096,
+            "private_dirty_pages_estimate": 447,
+            "private_pages_estimate": 447,
+            "resident_pages_estimate": 7355,
+            "shared_pages_estimate": 6908
+          },
+          "private_clean_kib": 0,
+          "private_dirty_kib": 1788,
+          "pss_kib": 5892,
+          "rss_kib": 29420,
+          "shared_clean_kib": 0,
+          "shared_dirty_kib": 27632
+        },
+        "vcpu_indexes": [
+          0
+        ],
+        "vmgenid": "11502ff8-c3a7-4c07-b081-27ea162285aa"
+      },
+      {
+        "active_cpu_percent_one_core": 102.0,
+        "active_cpu_ticks": 102,
+        "disk_benchmark": null,
+        "identity_guest": "IDENTITY 6a41c0145d6f9607c625f22eb1be9a7a densevm-6a41c0145d6f RNG-RESEEDED | SSH-IDENTITY ABSENT | DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest | VMGENID-REACTION UNKNOWN template baseline unavailable",
+        "idle_cpu_ticks": 2,
+        "index": 3,
+        "mac_guest": "MAC b6:f0:d6:58:56:aa",
+        "memory": {
+          "ksm_kib": 1488,
+          "private_clean_kib": 28,
+          "private_dirty_kib": 31208,
+          "pss_kib": 37388,
+          "rss_kib": 82564,
+          "shared_clean_kib": 23668,
+          "shared_dirty_kib": 27660
+        },
+        "migration": {
+          "status": "completed"
+        },
+        "overlay_allocated_bytes": 331776,
+        "pid": 196320,
+        "qemu_command": [
+          "qemu-system-x86_64",
+          "-machine",
+          "pc-q35-11.1,accel=kvm,mem-merge=on",
+          "-cpu",
+          "host",
+          "-m",
+          "256M",
+          "-smp",
+          "1",
+          "-object",
+          "memory-backend-file,id=ram,mem-path=/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/memory.img,size=256M,share=off,readonly=on,rom=off,merge=on",
+          "-machine",
+          "memory-backend=ram",
+          "-kernel",
+          "/usr/lib/modules/6.18.68-1-lts/vmlinuz",
+          "-initrd",
+          "/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/initramfs.cpio",
+          "-append",
+          "console=ttyS0 rdinit=/init panic=-1 loglevel=3",
+          "-display",
+          "none",
+          "-monitor",
+          "none",
+          "-nodefaults",
+          "-no-reboot",
+          "-drive",
+          "if=none,id=disk,file=/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/clone-003.qcow2,format=qcow2",
+          "-device",
+          "virtio-blk-pci,drive=disk,id=blk0",
+          "-netdev",
+          "user,id=net0,restrict=on",
+          "-device",
+          "pcie-root-port,id=rp1,slot=2,chassis=1",
+          "-device",
+          "vmgenid,guid=auto",
+          "-chardev",
+          "socket,id=serial,path=/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/clone-003.serial.sock,server=on,wait=off",
+          "-serial",
+          "chardev:serial",
+          "-qmp",
+          "unix:/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/clone-003.qmp.sock,server=on,wait=off",
+          "-incoming",
+          "defer"
+        ],
+        "ram_mapping": {
+          "ksm_kib": 1156,
+          "page_estimates": {
+            "accounting": "rounded estimates derived from matching /proc/PID/smaps KiB totals; shared/private reflect smaps classifications, not guest-physical page positions; PSS is excluded because it apportions shared pages",
+            "ksm_pages_estimate": 289,
+            "page_size_bytes": 4096,
+            "private_dirty_pages_estimate": 331,
+            "private_pages_estimate": 331,
+            "resident_pages_estimate": 7163,
+            "shared_pages_estimate": 6832
+          },
+          "private_clean_kib": 0,
+          "private_dirty_kib": 1324,
+          "pss_kib": 5297,
+          "rss_kib": 28652,
+          "shared_clean_kib": 0,
+          "shared_dirty_kib": 27328
+        },
+        "vcpu_indexes": [
+          0
+        ],
+        "vmgenid": "92e22201-1865-42b7-a9a9-5fb0db80344e"
+      },
+      {
+        "active_cpu_percent_one_core": 101.0,
+        "active_cpu_ticks": 101,
+        "disk_benchmark": null,
+        "identity_guest": "IDENTITY a657da45e9458088dafae06026f582c2 densevm-a657da45e945 RNG-RESEEDED | SSH-IDENTITY ABSENT | DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest | VMGENID-REACTION UNKNOWN template baseline unavailable",
+        "idle_cpu_ticks": 2,
+        "index": 4,
+        "mac_guest": "MAC d6:79:95:f9:92:d1",
+        "memory": {
+          "ksm_kib": 1536,
+          "private_clean_kib": 24,
+          "private_dirty_kib": 31132,
+          "pss_kib": 37420,
+          "rss_kib": 83008,
+          "shared_clean_kib": 23888,
+          "shared_dirty_kib": 27964
+        },
+        "migration": {
+          "status": "completed"
+        },
+        "overlay_allocated_bytes": 331776,
+        "pid": 196336,
+        "qemu_command": [
+          "qemu-system-x86_64",
+          "-machine",
+          "pc-q35-11.1,accel=kvm,mem-merge=on",
+          "-cpu",
+          "host",
+          "-m",
+          "256M",
+          "-smp",
+          "1",
+          "-object",
+          "memory-backend-file,id=ram,mem-path=/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/memory.img,size=256M,share=off,readonly=on,rom=off,merge=on",
+          "-machine",
+          "memory-backend=ram",
+          "-kernel",
+          "/usr/lib/modules/6.18.68-1-lts/vmlinuz",
+          "-initrd",
+          "/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/initramfs.cpio",
+          "-append",
+          "console=ttyS0 rdinit=/init panic=-1 loglevel=3",
+          "-display",
+          "none",
+          "-monitor",
+          "none",
+          "-nodefaults",
+          "-no-reboot",
+          "-drive",
+          "if=none,id=disk,file=/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/clone-004.qcow2,format=qcow2",
+          "-device",
+          "virtio-blk-pci,drive=disk,id=blk0",
+          "-netdev",
+          "user,id=net0,restrict=on",
+          "-device",
+          "pcie-root-port,id=rp1,slot=2,chassis=1",
+          "-device",
+          "vmgenid,guid=auto",
+          "-chardev",
+          "socket,id=serial,path=/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/clone-004.serial.sock,server=on,wait=off",
+          "-serial",
+          "chardev:serial",
+          "-qmp",
+          "unix:/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/clone-004.qmp.sock,server=on,wait=off",
+          "-incoming",
+          "defer"
+        ],
+        "ram_mapping": {
+          "ksm_kib": 1204,
+          "page_estimates": {
+            "accounting": "rounded estimates derived from matching /proc/PID/smaps KiB totals; shared/private reflect smaps classifications, not guest-physical page positions; PSS is excluded because it apportions shared pages",
+            "ksm_pages_estimate": 301,
+            "page_size_bytes": 4096,
+            "private_dirty_pages_estimate": 319,
+            "private_pages_estimate": 319,
+            "resident_pages_estimate": 7227,
+            "shared_pages_estimate": 6908
+          },
+          "private_clean_kib": 0,
+          "private_dirty_kib": 1276,
+          "pss_kib": 5324,
+          "rss_kib": 28908,
+          "shared_clean_kib": 0,
+          "shared_dirty_kib": 27632
+        },
+        "vcpu_indexes": [
+          0
+        ],
+        "vmgenid": "8fe65b82-5669-4cd9-bed8-c70fcafa2ca0"
+      },
+      {
+        "active_cpu_percent_one_core": 101.0,
+        "active_cpu_ticks": 101,
+        "disk_benchmark": null,
+        "identity_guest": "IDENTITY f9f41f271935b7f60c7cc3249f32fcec densevm-f9f41f271935 RNG-RESEEDED | SSH-IDENTITY ABSENT | DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest | VMGENID-REACTION UNKNOWN template baseline unavailable",
+        "idle_cpu_ticks": 2,
+        "index": 5,
+        "mac_guest": "MAC c2:d2:d1:b1:1a:6a",
+        "memory": {
+          "ksm_kib": 1524,
+          "private_clean_kib": 40,
+          "private_dirty_kib": 31224,
+          "pss_kib": 37432,
+          "rss_kib": 82592,
+          "shared_clean_kib": 23628,
+          "shared_dirty_kib": 27700
+        },
+        "migration": {
+          "status": "completed"
+        },
+        "overlay_allocated_bytes": 331776,
+        "pid": 196343,
+        "qemu_command": [
+          "qemu-system-x86_64",
+          "-machine",
+          "pc-q35-11.1,accel=kvm,mem-merge=on",
+          "-cpu",
+          "host",
+          "-m",
+          "256M",
+          "-smp",
+          "1",
+          "-object",
+          "memory-backend-file,id=ram,mem-path=/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/memory.img,size=256M,share=off,readonly=on,rom=off,merge=on",
+          "-machine",
+          "memory-backend=ram",
+          "-kernel",
+          "/usr/lib/modules/6.18.68-1-lts/vmlinuz",
+          "-initrd",
+          "/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/initramfs.cpio",
+          "-append",
+          "console=ttyS0 rdinit=/init panic=-1 loglevel=3",
+          "-display",
+          "none",
+          "-monitor",
+          "none",
+          "-nodefaults",
+          "-no-reboot",
+          "-drive",
+          "if=none,id=disk,file=/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/clone-005.qcow2,format=qcow2",
+          "-device",
+          "virtio-blk-pci,drive=disk,id=blk0",
+          "-netdev",
+          "user,id=net0,restrict=on",
+          "-device",
+          "pcie-root-port,id=rp1,slot=2,chassis=1",
+          "-device",
+          "vmgenid,guid=auto",
+          "-chardev",
+          "socket,id=serial,path=/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/clone-005.serial.sock,server=on,wait=off",
+          "-serial",
+          "chardev:serial",
+          "-qmp",
+          "unix:/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/clone-005.qmp.sock,server=on,wait=off",
+          "-incoming",
+          "defer"
+        ],
+        "ram_mapping": {
+          "ksm_kib": 1192,
+          "page_estimates": {
+            "accounting": "rounded estimates derived from matching /proc/PID/smaps KiB totals; shared/private reflect smaps classifications, not guest-physical page positions; PSS is excluded because it apportions shared pages",
+            "ksm_pages_estimate": 298,
+            "page_size_bytes": 4096,
+            "private_dirty_pages_estimate": 321,
+            "private_pages_estimate": 321,
+            "resident_pages_estimate": 7163,
+            "shared_pages_estimate": 6842
+          },
+          "private_clean_kib": 0,
+          "private_dirty_kib": 1284,
+          "pss_kib": 5278,
+          "rss_kib": 28652,
+          "shared_clean_kib": 0,
+          "shared_dirty_kib": 27368
+        },
+        "vcpu_indexes": [
+          0
+        ],
+        "vmgenid": "e540fd6c-5bbd-4435-b81a-8b9fcc181646"
+      },
+      {
+        "active_cpu_percent_one_core": 101.0,
+        "active_cpu_ticks": 101,
+        "disk_benchmark": null,
+        "identity_guest": "IDENTITY 3b1c4d913b73ecedba3480af1a23c5c7 densevm-3b1c4d913b73 RNG-RESEEDED | SSH-IDENTITY ABSENT | DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest | VMGENID-REACTION UNKNOWN template baseline unavailable",
+        "idle_cpu_ticks": 2,
+        "index": 6,
+        "mac_guest": "MAC 8a:26:f5:6b:a7:3c",
+        "memory": {
+          "ksm_kib": 1528,
+          "private_clean_kib": 28,
+          "private_dirty_kib": 31192,
+          "pss_kib": 37587,
+          "rss_kib": 83164,
+          "shared_clean_kib": 23784,
+          "shared_dirty_kib": 28160
+        },
+        "migration": {
+          "status": "completed"
+        },
+        "overlay_allocated_bytes": 331776,
+        "pid": 196351,
+        "qemu_command": [
+          "qemu-system-x86_64",
+          "-machine",
+          "pc-q35-11.1,accel=kvm,mem-merge=on",
+          "-cpu",
+          "host",
+          "-m",
+          "256M",
+          "-smp",
+          "1",
+          "-object",
+          "memory-backend-file,id=ram,mem-path=/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/memory.img,size=256M,share=off,readonly=on,rom=off,merge=on",
+          "-machine",
+          "memory-backend=ram",
+          "-kernel",
+          "/usr/lib/modules/6.18.68-1-lts/vmlinuz",
+          "-initrd",
+          "/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/initramfs.cpio",
+          "-append",
+          "console=ttyS0 rdinit=/init panic=-1 loglevel=3",
+          "-display",
+          "none",
+          "-monitor",
+          "none",
+          "-nodefaults",
+          "-no-reboot",
+          "-drive",
+          "if=none,id=disk,file=/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/clone-006.qcow2,format=qcow2",
+          "-device",
+          "virtio-blk-pci,drive=disk,id=blk0",
+          "-netdev",
+          "user,id=net0,restrict=on",
+          "-device",
+          "pcie-root-port,id=rp1,slot=2,chassis=1",
+          "-device",
+          "vmgenid,guid=auto",
+          "-chardev",
+          "socket,id=serial,path=/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/clone-006.serial.sock,server=on,wait=off",
+          "-serial",
+          "chardev:serial",
+          "-qmp",
+          "unix:/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/clone-006.qmp.sock,server=on,wait=off",
+          "-incoming",
+          "defer"
+        ],
+        "ram_mapping": {
+          "ksm_kib": 1196,
+          "page_estimates": {
+            "accounting": "rounded estimates derived from matching /proc/PID/smaps KiB totals; shared/private reflect smaps classifications, not guest-physical page positions; PSS is excluded because it apportions shared pages",
+            "ksm_pages_estimate": 299,
+            "page_size_bytes": 4096,
+            "private_dirty_pages_estimate": 333,
+            "private_pages_estimate": 333,
+            "resident_pages_estimate": 7290,
+            "shared_pages_estimate": 6957
+          },
+          "private_clean_kib": 0,
+          "private_dirty_kib": 1332,
+          "pss_kib": 5495,
+          "rss_kib": 29160,
+          "shared_clean_kib": 0,
+          "shared_dirty_kib": 27828
+        },
+        "vcpu_indexes": [
+          0
+        ],
+        "vmgenid": "ab66e8dc-ef36-4541-a6f8-0b216e14540b"
+      },
+      {
+        "active_cpu_percent_one_core": 101.0,
+        "active_cpu_ticks": 101,
+        "disk_benchmark": null,
+        "identity_guest": "IDENTITY 0332d821f48004b4b5fd70a3904db862 densevm-0332d821f480 RNG-RESEEDED | SSH-IDENTITY ABSENT | DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest | VMGENID-REACTION UNKNOWN template baseline unavailable",
+        "idle_cpu_ticks": 2,
+        "index": 7,
+        "mac_guest": "MAC 62:44:34:d8:1d:14",
+        "memory": {
+          "ksm_kib": 1708,
+          "private_clean_kib": 44,
+          "private_dirty_kib": 31184,
+          "pss_kib": 37674,
+          "rss_kib": 83168,
+          "shared_clean_kib": 23588,
+          "shared_dirty_kib": 28352
+        },
+        "migration": {
+          "status": "completed"
+        },
+        "overlay_allocated_bytes": 331776,
+        "pid": 196446,
+        "qemu_command": [
+          "qemu-system-x86_64",
+          "-machine",
+          "pc-q35-11.1,accel=kvm,mem-merge=on",
+          "-cpu",
+          "host",
+          "-m",
+          "256M",
+          "-smp",
+          "1",
+          "-object",
+          "memory-backend-file,id=ram,mem-path=/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/memory.img,size=256M,share=off,readonly=on,rom=off,merge=on",
+          "-machine",
+          "memory-backend=ram",
+          "-kernel",
+          "/usr/lib/modules/6.18.68-1-lts/vmlinuz",
+          "-initrd",
+          "/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/initramfs.cpio",
+          "-append",
+          "console=ttyS0 rdinit=/init panic=-1 loglevel=3",
+          "-display",
+          "none",
+          "-monitor",
+          "none",
+          "-nodefaults",
+          "-no-reboot",
+          "-drive",
+          "if=none,id=disk,file=/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/clone-007.qcow2,format=qcow2",
+          "-device",
+          "virtio-blk-pci,drive=disk,id=blk0",
+          "-netdev",
+          "user,id=net0,restrict=on",
+          "-device",
+          "pcie-root-port,id=rp1,slot=2,chassis=1",
+          "-device",
+          "vmgenid,guid=auto",
+          "-chardev",
+          "socket,id=serial,path=/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/clone-007.serial.sock,server=on,wait=off",
+          "-serial",
+          "chardev:serial",
+          "-qmp",
+          "unix:/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/clone-007.qmp.sock,server=on,wait=off",
+          "-incoming",
+          "defer"
+        ],
+        "ram_mapping": {
+          "ksm_kib": 1376,
+          "page_estimates": {
+            "accounting": "rounded estimates derived from matching /proc/PID/smaps KiB totals; shared/private reflect smaps classifications, not guest-physical page positions; PSS is excluded because it apportions shared pages",
+            "ksm_pages_estimate": 344,
+            "page_size_bytes": 4096,
+            "private_dirty_pages_estimate": 318,
+            "private_pages_estimate": 318,
+            "resident_pages_estimate": 7323,
+            "shared_pages_estimate": 7005
+          },
+          "private_clean_kib": 0,
+          "private_dirty_kib": 1272,
+          "pss_kib": 5525,
+          "rss_kib": 29292,
+          "shared_clean_kib": 0,
+          "shared_dirty_kib": 28020
+        },
+        "vcpu_indexes": [
+          0
+        ],
+        "vmgenid": "a05be8b2-6a3d-48af-8145-8b012bdae02d"
+      }
+    ],
+    "idle_cpu_sample_interval_ms": 1000,
+    "time_to_count_resumed_ms": 2523
+  },
+  "dhcp_identity": {
+    "guest_responses": [
+      "DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest",
+      "DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest",
+      "DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest",
+      "DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest",
+      "DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest",
+      "DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest",
+      "DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest",
+      "DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest",
+      "DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest",
+      "DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest",
+      "DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest",
+      "DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest",
+      "DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest",
+      "DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest",
+      "DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest",
+      "DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest"
+    ],
+    "method": "not measured",
+    "reason": "the tested guest does not run a DHCP client; unique MAC and static IP values do not prove DHCP client identity",
+    "status": "UNKNOWN",
+    "unique": null
+  },
+  "disk_io_benchmark": null,
+  "disk_isolation": true,
+  "disk_storage": {
+    "base_allocated_bytes": 200704,
+    "total_clone_overlay_allocated_bytes": 69697536
+  },
+  "distribution_checkpoint": {
+    "disk_probe_scope": "entire 64 MiB raw test disk",
+    "kind": "synthetic"
+  },
+  "divergence_all_verified": true,
+  "divergence_region_bytes": 33554432,
+  "divergence_scope": "clone A only",
+  "effective_ram_divergence_percent": 100,
+  "experiment": "two-clone-cow-probe",
+  "extra_clone_isolation": true,
+  "full_disk_isolation": true,
+  "guest": {
+    "kind": "synthetic-initramfs"
+  },
+  "guest_crash": {
+    "crash_observed": true,
+    "crashed_clone_qemu_alive": true,
+    "isolation_verified": true,
+    "other_clones_survived": true,
+    "requested": true,
+    "status": "performed"
+  },
+  "guest_oom": {
+    "all_guests_survived": null,
+    "isolation_verified": null,
+    "oom_kill_delta": 0,
+    "requested": false,
+    "response": "PRESSURE-SKIPPED",
+    "status": "skipped",
+    "total_worker_allocation_bytes": 536870912,
+    "worker_oom_killed": null
+  },
+  "guest_ram_mib": 256,
+  "guest_vcpus": 1,
+  "host": {
+    "clock_ticks_per_second": 100,
+    "kernel_memory_accounting": "UNKNOWN: process PSS excludes KVM metadata and host page tables",
+    "kernel_version": "6.18.68-1-lts",
+    "ksm": {
+      "available": true,
+      "counters": {
+        "full_scans": 1052,
+        "pages_shared": 0,
+        "pages_sharing": 0,
+        "pages_unshared": 0,
+        "pages_volatile": 0,
+        "run": 1
+      }
+    },
+    "kvm": {
+      "accessible": true,
+      "qualification": "device opened; live guest probe must confirm KVM enabled"
+    },
+    "page_size_bytes": 4096,
+    "qemu": {
+      "available": true,
+      "output": "QEMU emulator version 11.1.4\nCopyright (c) 2003-2026 Fabrice Bellard and the QEMU Project developers"
+    },
+    "qemu_img": {
+      "available": true,
+      "output": "qemu-img version 11.1.4\nCopyright (c) 2003-2026 Fabrice Bellard and the QEMU Project developers"
+    },
+    "qmp": {
+      "available": true,
+      "diagnostic_accelerator": "tcg (stopped, no guest)",
+      "machine_supported": true,
+      "memory_backend_properties": [
+        {
+          "name": "type",
+          "type": "string"
+        },
+        {
+          "description": "Mark the memory as private to QEMU or shared",
+          "name": "share",
+          "type": "bool"
+        },
+        {
+          "description": "Size of the memory region (ex: 500M)",
+          "name": "size",
+          "type": "int"
+        },
+        {
+          "description": "Set to 'off' to exclude from core dump",
+          "name": "dump",
+          "type": "bool"
+        },
+        {
+          "description": "Number of CPU threads to use for prealloc",
+          "name": "prealloc-threads",
+          "type": "int"
+        },
+        {
+          "name": "x-use-canonical-path-for-ramblock-id",
+          "type": "bool"
+        },
+        {
+          "description": "Set the NUMA policy",
+          "name": "policy",
+          "type": "HostMemPolicy"
+        },
+        {
+          "description": "Context to use for creating CPU threads for preallocation",
+          "name": "prealloc-context",
+          "type": "link<thread-context>"
+        },
+        {
+          "description": "Preallocate memory",
+          "name": "prealloc",
+          "type": "bool"
+        },
+        {
+          "description": "Reserve swap space (or huge pages) if applicable",
+          "name": "reserve",
+          "type": "bool"
+        },
+        {
+          "description": "Binds memory to the list of NUMA host nodes",
+          "name": "host-nodes",
+          "type": "int"
+        },
+        {
+          "description": "Mark memory as mergeable",
+          "name": "merge",
+          "type": "bool"
+        },
+        {
+          "name": "readonly",
+          "type": "bool"
+        },
+        {
+          "name": "align",
+          "type": "int"
+        },
+        {
+          "description": "Offset into the target file (ex: 1G)",
+          "name": "offset",
+          "type": "int"
+        },
+        {
+          "name": "mem-path",
+          "type": "string"
+        },
+        {
+          "description": "Whether to create Read Only Memory (ROM)",
+          "name": "rom",
+          "type": "OnOffAuto"
+        },
+        {
+          "name": "discard-data",
+          "type": "bool"
+        }
+      ],
+      "migration_capabilities": [
+        {
+          "capability": "xbzrle",
+          "state": false
+        },
+        {
+          "capability": "rdma-pin-all",
+          "state": false
+        },
+        {
+          "capability": "auto-converge",
+          "state": false
+        },
+        {
+          "capability": "events",
+          "state": false
+        },
+        {
+          "capability": "postcopy-ram",
+          "state": false
+        },
+        {
+          "capability": "x-colo",
+          "state": false
+        },
+        {
+          "capability": "release-ram",
+          "state": false
+        },
+        {
+          "capability": "return-path",
+          "state": false
+        },
+        {
+          "capability": "pause-before-switchover",
+          "state": false
+        },
+        {
+          "capability": "multifd",
+          "state": false
+        },
+        {
+          "capability": "dirty-bitmaps",
+          "state": false
+        },
+        {
+          "capability": "postcopy-blocktime",
+          "state": false
+        },
+        {
+          "capability": "late-block-activate",
+          "state": false
+        },
+        {
+          "capability": "x-ignore-shared",
+          "state": false
+        },
+        {
+          "capability": "validate-uuid",
+          "state": false
+        },
+        {
+          "capability": "background-snapshot",
+          "state": false
+        },
+        {
+          "capability": "zero-copy-send",
+          "state": false
+        },
+        {
+          "capability": "postcopy-preempt",
+          "state": false
+        },
+        {
+          "capability": "switchover-ack",
+          "state": false
+        },
+        {
+          "capability": "dirty-limit",
+          "state": false
+        },
+        {
+          "capability": "mapped-ram",
+          "state": false
+        }
+      ],
+      "required_machine": "pc-q35-11.1",
+      "template_error": null,
+      "template_supported": true,
+      "version": {
+        "package": "",
+        "qemu": {
+          "major": 11,
+          "micro": 4,
+          "minor": 1
+        }
+      }
+    }
+  },
+  "host_mem_available_kib_at_start": 6825580,
+  "host_mem_required_kib": 2621440,
+  "identity_unique": true,
+  "identity_validation_verified": true,
+  "kernel_provenance": {
+    "image_description": "Linux kernel x86 boot executable, bzImage, version 6.18.68-1-lts (linux-lts@archlinux) #1 SMP PREEMPT_DYNAMIC Mon, 14 Dec 2026 15:11:14 +0000, RO-rootFS, Normal VGA, setup size 512*39, syssize 0xfc320, jump 0x26c 0x8cd88ec0fc8cd239 instruction, protocol 2.15, from protected-mode code at offset 0x2cc 0xf88bb8 bytes ZST compressed, relocatable, handover offset 0xfb70b0, legacy 64-bit entry point, can be above 4G, 32-bit EFI handoff entry point, 64-bit EFI handoff entry point, EFI kexec boot support, xloadflags bit 5, max cmdline size 2047, init_size 0x4468000",
+    "override_requested": false,
+    "path": "/usr/lib/modules/6.18.68-1-lts/vmlinuz",
+    "protocol_version": 527,
+    "release": "6.18.68-1-lts",
+    "sha256": "e1d8a4077ebd6920733e9e92110addf5cd2f37f383fc38295bff94f311b426e2",
+    "version_string": "6.18.68-1-lts (linux-lts@archlinux) #1 SMP PREEMPT_DYNAMIC Mon, 14 Dec 2026 15:11:14 +0000"
+  },
+  "kernel_version": "6.18.68-1-lts",
+  "ksm_run": "1",
+  "ksm_telemetry": {
+    "counters_after": {
+      "full_scans": 1126,
+      "pages_shared": 525,
+      "pages_sharing": 2288,
+      "pages_unshared": 857,
+      "pages_volatile": 1232,
+      "run": 1
+    },
+    "counters_before": {
+      "full_scans": 1052,
+      "pages_shared": 0,
+      "pages_sharing": 0,
+      "pages_unshared": 0,
+      "pages_volatile": 0,
+      "run": 1
+    },
+    "ksmd_cpu_ticks_after": 333,
+    "ksmd_cpu_ticks_before": 307,
+    "ksmd_cpu_ticks_delta": 26,
+    "scope": "host-global counters; other KSM workloads may affect deltas"
+  },
+  "mac_unique": true,
+  "maskable_interrupt_isolation": {
+    "how_to_enable": "densevm probe --maskable-interrupt-isolation",
+    "status": "not-requested"
+  },
+  "maskable_interrupt_isolation_verified": null,
+  "nmi_isolation": {
+    "how_to_enable": "densevm probe --nmi-isolation",
+    "status": "not-requested"
+  },
+  "nmi_isolation_verified": null,
+  "parking": {
+    "requested": false
+  },
+  "parking_verified": true,
+  "process_isolation": null,
+  "process_isolation_pair_verified": null,
+  "process_isolation_scope": "not sampled for the synthetic initramfs guest profile",
+  "process_isolation_status": "not-requested",
+  "qemu_version": "QEMU emulator version 11.1.4",
+  "ram_divergence_bytes": 33554432,
+  "ram_divergence_pages": 8192,
+  "ram_isolation": true,
+  "range": {
+    "attacker_index": null,
+    "backend": null,
+    "connectivity_after_target_kill": true,
+    "connectivity_before": true,
+    "enabled": false,
+    "network_benchmark": null,
+    "target_count": null
+  },
+  "rtc_alarm": {
+    "how_to_enable": "densevm probe --rtc-alarm",
+    "status": "not-requested"
+  },
+  "rtc_alarm_verified": null,
+  "rtc_pause_diagnostic": {
+    "how_to_enable": "densevm probe --rtc-pause-diagnostic --rtc-clock host|rt|vm",
+    "status": "not-requested"
+  },
+  "sibling_timer_isolation": {
+    "requested": false
+  },
+  "sibling_timer_isolation_verified": true,
+  "snapshots": {
+    "after_divergence": {
+      "cgroup_memory": {
+        "current_bytes": 502190080,
+        "memory_events": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0
+        },
+        "memory_events_error": null,
+        "memory_limit": "max",
+        "memory_max_bytes": null,
+        "memory_peak_bytes": 1687113728,
+        "memory_peak_error": null,
+        "memory_stat": {
+          "active_anon": 479846400,
+          "active_file": 7548928,
+          "anon": 306536448,
+          "anon_thp": 115343360,
+          "file": 181161984,
+          "file_dirty": 0,
+          "file_mapped": 28606464,
+          "file_thp": 0,
+          "file_writeback": 0,
+          "hugetlb": 0,
+          "inactive_anon": 0,
+          "inactive_file": 0,
+          "kernel": 12533760,
+          "kernel_stack": 802816,
+          "numa_hint_faults": 0,
+          "numa_pages_migrated": 0,
+          "numa_pte_updates": 0,
+          "pagetables": 4288512,
+          "percpu": 4160,
+          "pgactivate": 0,
+          "pgdeactivate": 0,
+          "pgdemote_direct": 0,
+          "pgdemote_khugepaged": 0,
+          "pgdemote_kswapd": 0,
+          "pgdemote_proactive": 0,
+          "pgfault": 336531,
+          "pglazyfree": 0,
+          "pglazyfreed": 0,
+          "pgmajfault": 56,
+          "pgpromote_success": 0,
+          "pgrefill": 0,
+          "pgscan": 0,
+          "pgscan_direct": 0,
+          "pgscan_khugepaged": 0,
+          "pgscan_kswapd": 0,
+          "pgscan_proactive": 0,
+          "pgsteal": 0,
+          "pgsteal_direct": 0,
+          "pgsteal_khugepaged": 0,
+          "pgsteal_kswapd": 0,
+          "pgsteal_proactive": 0,
+          "pswpin": 0,
+          "pswpout": 0,
+          "sec_pagetables": 1716224,
+          "shmem": 173649920,
+          "shmem_thp": 0,
+          "slab": 3411832,
+          "slab_reclaimable": 1175912,
+          "slab_unreclaimable": 2235920,
+          "sock": 0,
+          "swapcached": 0,
+          "swpin_zero": 0,
+          "swpout_zero": 0,
+          "thp_collapse_alloc": 0,
+          "thp_fault_alloc": 699,
+          "thp_swpout": 0,
+          "thp_swpout_fallback": 0,
+          "unevictable": 0,
+          "vmalloc": 917504,
+          "workingset_activate_anon": 0,
+          "workingset_activate_file": 0,
+          "workingset_nodereclaim": 0,
+          "workingset_refault_anon": 0,
+          "workingset_refault_file": 0,
+          "workingset_restore_anon": 0,
+          "workingset_restore_file": 0,
+          "zswap": 0,
+          "zswapped": 0,
+          "zswpin": 0,
+          "zswpout": 0,
+          "zswpwb": 0
+        },
+        "path": "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/densevm-ksm-194384-ksm-1798215328316785633",
+        "scope": "cgroup-v2 memory accounting for the isolated probe process tree; values include file cache and charged kernel memory",
+        "status": "measured"
+      },
+      "clones": [
+        {
+          "ksm_stat": {
+            "fields": {
+              "ksm_merge_any": false,
+              "ksm_mergeable": true,
+              "ksm_merging_pages": 400,
+              "ksm_process_profit": 1594368,
+              "ksm_rmap_items": 688,
+              "ksm_zero_pages": 0
+            },
+            "status": "available"
+          },
+          "memory": {
+            "ksm_kib": 1508,
+            "private_clean_kib": 24,
+            "private_dirty_kib": 63812,
+            "pss_kib": 69269,
+            "rss_kib": 114776,
+            "shared_clean_kib": 23808,
+            "shared_dirty_kib": 27132
+          },
+          "pid": 196256,
+          "ram_mapping": {
+            "ksm_kib": 1176,
+            "page_estimates": {
+              "accounting": "rounded estimates derived from matching /proc/PID/smaps KiB totals; shared/private reflect smaps classifications, not guest-physical page positions; PSS is excluded because it apportions shared pages",
+              "ksm_pages_estimate": 294,
+              "page_size_bytes": 4096,
+              "private_dirty_pages_estimate": 8539,
+              "private_pages_estimate": 8539,
+              "resident_pages_estimate": 15239,
+              "shared_pages_estimate": 6700
+            },
+            "private_clean_kib": 0,
+            "private_dirty_kib": 34156,
+            "pss_kib": 37608,
+            "rss_kib": 60956,
+            "shared_clean_kib": 0,
+            "shared_dirty_kib": 26800
+          }
+        },
+        {
+          "ksm_stat": {
+            "fields": {
+              "ksm_merge_any": false,
+              "ksm_mergeable": true,
+              "ksm_merging_pages": 388,
+              "ksm_process_profit": 1545280,
+              "ksm_rmap_items": 687,
+              "ksm_zero_pages": 0
+            },
+            "status": "available"
+          },
+          "memory": {
+            "ksm_kib": 1496,
+            "private_clean_kib": 24,
+            "private_dirty_kib": 30984,
+            "pss_kib": 36455,
+            "rss_kib": 82072,
+            "shared_clean_kib": 23688,
+            "shared_dirty_kib": 27376
+          },
+          "pid": 196257,
+          "ram_mapping": {
+            "ksm_kib": 1164,
+            "page_estimates": {
+              "accounting": "rounded estimates derived from matching /proc/PID/smaps KiB totals; shared/private reflect smaps classifications, not guest-physical page positions; PSS is excluded because it apportions shared pages",
+              "ksm_pages_estimate": 291,
+              "page_size_bytes": 4096,
+              "private_dirty_pages_estimate": 319,
+              "private_pages_estimate": 319,
+              "resident_pages_estimate": 7080,
+              "shared_pages_estimate": 6761
+            },
+            "private_clean_kib": 0,
+            "private_dirty_kib": 1276,
+            "pss_kib": 4766,
+            "rss_kib": 28320,
+            "shared_clean_kib": 0,
+            "shared_dirty_kib": 27044
+          }
+        },
+        {
+          "ksm_stat": {
+            "fields": {
+              "ksm_merge_any": false,
+              "ksm_mergeable": true,
+              "ksm_merging_pages": 378,
+              "ksm_process_profit": 1503616,
+              "ksm_rmap_items": 698,
+              "ksm_zero_pages": 0
+            },
+            "status": "available"
+          },
+          "memory": {
+            "ksm_kib": 1500,
+            "private_clean_kib": 48,
+            "private_dirty_kib": 31160,
+            "pss_kib": 36815,
+            "rss_kib": 82936,
+            "shared_clean_kib": 23660,
+            "shared_dirty_kib": 28068
+          },
+          "pid": 196304,
+          "ram_mapping": {
+            "ksm_kib": 1168,
+            "page_estimates": {
+              "accounting": "rounded estimates derived from matching /proc/PID/smaps KiB totals; shared/private reflect smaps classifications, not guest-physical page positions; PSS is excluded because it apportions shared pages",
+              "ksm_pages_estimate": 292,
+              "page_size_bytes": 4096,
+              "private_dirty_pages_estimate": 323,
+              "private_pages_estimate": 323,
+              "resident_pages_estimate": 7257,
+              "shared_pages_estimate": 6934
+            },
+            "private_clean_kib": 0,
+            "private_dirty_kib": 1292,
+            "pss_kib": 4940,
+            "rss_kib": 29028,
+            "shared_clean_kib": 0,
+            "shared_dirty_kib": 27736
+          }
+        },
+        {
+          "ksm_stat": {
+            "fields": {
+              "ksm_merge_any": false,
+              "ksm_mergeable": true,
+              "ksm_merging_pages": 380,
+              "ksm_process_profit": 1512832,
+              "ksm_rmap_items": 682,
+              "ksm_zero_pages": 0
+            },
+            "status": "available"
+          },
+          "memory": {
+            "ksm_kib": 1500,
+            "private_clean_kib": 28,
+            "private_dirty_kib": 31180,
+            "pss_kib": 36638,
+            "rss_kib": 82492,
+            "shared_clean_kib": 23668,
+            "shared_dirty_kib": 27616
+          },
+          "pid": 196320,
+          "ram_mapping": {
+            "ksm_kib": 1168,
+            "page_estimates": {
+              "accounting": "rounded estimates derived from matching /proc/PID/smaps KiB totals; shared/private reflect smaps classifications, not guest-physical page positions; PSS is excluded because it apportions shared pages",
+              "ksm_pages_estimate": 292,
+              "page_size_bytes": 4096,
+              "private_dirty_pages_estimate": 324,
+              "private_pages_estimate": 324,
+              "resident_pages_estimate": 7145,
+              "shared_pages_estimate": 6821
+            },
+            "private_clean_kib": 0,
+            "private_dirty_kib": 1296,
+            "pss_kib": 4787,
+            "rss_kib": 28580,
+            "shared_clean_kib": 0,
+            "shared_dirty_kib": 27284
+          }
+        },
+        {
+          "ksm_stat": {
+            "fields": {
+              "ksm_merge_any": false,
+              "ksm_mergeable": true,
+              "ksm_merging_pages": 438,
+              "ksm_process_profit": 1749696,
+              "ksm_rmap_items": 693,
+              "ksm_zero_pages": 0
+            },
+            "status": "available"
+          },
+          "memory": {
+            "ksm_kib": 1696,
+            "private_clean_kib": 24,
+            "private_dirty_kib": 30948,
+            "pss_kib": 36552,
+            "rss_kib": 82936,
+            "shared_clean_kib": 23888,
+            "shared_dirty_kib": 28076
+          },
+          "pid": 196336,
+          "ram_mapping": {
+            "ksm_kib": 1364,
+            "page_estimates": {
+              "accounting": "rounded estimates derived from matching /proc/PID/smaps KiB totals; shared/private reflect smaps classifications, not guest-physical page positions; PSS is excluded because it apportions shared pages",
+              "ksm_pages_estimate": 341,
+              "page_size_bytes": 4096,
+              "private_dirty_pages_estimate": 273,
+              "private_pages_estimate": 273,
+              "resident_pages_estimate": 7209,
+              "shared_pages_estimate": 6936
+            },
+            "private_clean_kib": 0,
+            "private_dirty_kib": 1092,
+            "pss_kib": 4701,
+            "rss_kib": 28836,
+            "shared_clean_kib": 0,
+            "shared_dirty_kib": 27744
+          }
+        },
+        {
+          "ksm_stat": {
+            "fields": {
+              "ksm_merge_any": false,
+              "ksm_mergeable": true,
+              "ksm_merging_pages": 408,
+              "ksm_process_profit": 1627328,
+              "ksm_rmap_items": 685,
+              "ksm_zero_pages": 0
+            },
+            "status": "available"
+          },
+          "memory": {
+            "ksm_kib": 1604,
+            "private_clean_kib": 40,
+            "private_dirty_kib": 31104,
+            "pss_kib": 36619,
+            "rss_kib": 82520,
+            "shared_clean_kib": 23628,
+            "shared_dirty_kib": 27748
+          },
+          "pid": 196343,
+          "ram_mapping": {
+            "ksm_kib": 1272,
+            "page_estimates": {
+              "accounting": "rounded estimates derived from matching /proc/PID/smaps KiB totals; shared/private reflect smaps classifications, not guest-physical page positions; PSS is excluded because it apportions shared pages",
+              "ksm_pages_estimate": 318,
+              "page_size_bytes": 4096,
+              "private_dirty_pages_estimate": 291,
+              "private_pages_estimate": 291,
+              "resident_pages_estimate": 7145,
+              "shared_pages_estimate": 6854
+            },
+            "private_clean_kib": 0,
+            "private_dirty_kib": 1164,
+            "pss_kib": 4700,
+            "rss_kib": 28580,
+            "shared_clean_kib": 0,
+            "shared_dirty_kib": 27416
+          }
+        },
+        {
+          "ksm_stat": {
+            "fields": {
+              "ksm_merge_any": false,
+              "ksm_mergeable": true,
+              "ksm_merging_pages": 425,
+              "ksm_process_profit": 1696960,
+              "ksm_rmap_items": 685,
+              "ksm_zero_pages": 0
+            },
+            "status": "available"
+          },
+          "memory": {
+            "ksm_kib": 1656,
+            "private_clean_kib": 24,
+            "private_dirty_kib": 31036,
+            "pss_kib": 36746,
+            "rss_kib": 83160,
+            "shared_clean_kib": 23788,
+            "shared_dirty_kib": 28312
+          },
+          "pid": 196351,
+          "ram_mapping": {
+            "ksm_kib": 1324,
+            "page_estimates": {
+              "accounting": "rounded estimates derived from matching /proc/PID/smaps KiB totals; shared/private reflect smaps classifications, not guest-physical page positions; PSS is excluded because it apportions shared pages",
+              "ksm_pages_estimate": 331,
+              "page_size_bytes": 4096,
+              "private_dirty_pages_estimate": 294,
+              "private_pages_estimate": 294,
+              "resident_pages_estimate": 7289,
+              "shared_pages_estimate": 6995
+            },
+            "private_clean_kib": 0,
+            "private_dirty_kib": 1176,
+            "pss_kib": 4902,
+            "rss_kib": 29156,
+            "shared_clean_kib": 0,
+            "shared_dirty_kib": 27980
+          }
+        },
+        {
+          "ksm_stat": {
+            "fields": {
+              "ksm_merge_any": false,
+              "ksm_mergeable": true,
+              "ksm_merging_pages": 447,
+              "ksm_process_profit": 1786880,
+              "ksm_rmap_items": 688,
+              "ksm_zero_pages": 0
+            },
+            "status": "available"
+          },
+          "memory": {
+            "ksm_kib": 1784,
+            "private_clean_kib": 44,
+            "private_dirty_kib": 31408,
+            "pss_kib": 37026,
+            "rss_kib": 83100,
+            "shared_clean_kib": 23588,
+            "shared_dirty_kib": 28060
+          },
+          "pid": 196446,
+          "ram_mapping": {
+            "ksm_kib": 1452,
+            "page_estimates": {
+              "accounting": "rounded estimates derived from matching /proc/PID/smaps KiB totals; shared/private reflect smaps classifications, not guest-physical page positions; PSS is excluded because it apportions shared pages",
+              "ksm_pages_estimate": 363,
+              "page_size_bytes": 4096,
+              "private_dirty_pages_estimate": 374,
+              "private_pages_estimate": 374,
+              "resident_pages_estimate": 7306,
+              "shared_pages_estimate": 6932
+            },
+            "private_clean_kib": 0,
+            "private_dirty_kib": 1496,
+            "pss_kib": 5111,
+            "rss_kib": 29224,
+            "shared_clean_kib": 0,
+            "shared_dirty_kib": 27728
+          }
+        }
+      ],
+      "sampling": "sequential procfs reads while all clones are alive",
+      "template_file_resident_bytes": 164876288
+    },
+    "before_divergence": {
+      "cgroup_memory": {
+        "current_bytes": 468824064,
+        "memory_events": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0
+        },
+        "memory_events_error": null,
+        "memory_limit": "max",
+        "memory_max_bytes": null,
+        "memory_peak_bytes": 1687113728,
+        "memory_peak_error": null,
+        "memory_stat": {
+          "active_anon": 446750720,
+          "active_file": 7548928,
+          "anon": 273182720,
+          "anon_thp": 115343360,
+          "file": 181157888,
+          "file_dirty": 0,
+          "file_mapped": 28545024,
+          "file_thp": 0,
+          "file_writeback": 0,
+          "hugetlb": 0,
+          "inactive_anon": 0,
+          "inactive_file": 0,
+          "kernel": 12500992,
+          "kernel_stack": 802816,
+          "numa_hint_faults": 0,
+          "numa_pages_migrated": 0,
+          "numa_pte_updates": 0,
+          "pagetables": 4235264,
+          "percpu": 4160,
+          "pgactivate": 0,
+          "pgdeactivate": 0,
+          "pgdemote_direct": 0,
+          "pgdemote_khugepaged": 0,
+          "pgdemote_kswapd": 0,
+          "pgdemote_proactive": 0,
+          "pgfault": 327988,
+          "pglazyfree": 0,
+          "pglazyfreed": 0,
+          "pgmajfault": 56,
+          "pgpromote_success": 0,
+          "pgrefill": 0,
+          "pgscan": 0,
+          "pgscan_direct": 0,
+          "pgscan_khugepaged": 0,
+          "pgscan_kswapd": 0,
+          "pgscan_proactive": 0,
+          "pgsteal": 0,
+          "pgsteal_direct": 0,
+          "pgsteal_khugepaged": 0,
+          "pgsteal_kswapd": 0,
+          "pgsteal_proactive": 0,
+          "pswpin": 0,
+          "pswpout": 0,
+          "sec_pagetables": 1671168,
+          "shmem": 173645824,
+          "shmem_thp": 0,
+          "slab": 3424368,
+          "slab_reclaimable": 1175912,
+          "slab_unreclaimable": 2248456,
+          "sock": 0,
+          "swapcached": 0,
+          "swpin_zero": 0,
+          "swpout_zero": 0,
+          "thp_collapse_alloc": 0,
+          "thp_fault_alloc": 699,
+          "thp_swpout": 0,
+          "thp_swpout_fallback": 0,
+          "unevictable": 0,
+          "vmalloc": 917504,
+          "workingset_activate_anon": 0,
+          "workingset_activate_file": 0,
+          "workingset_nodereclaim": 0,
+          "workingset_refault_anon": 0,
+          "workingset_refault_file": 0,
+          "workingset_restore_anon": 0,
+          "workingset_restore_file": 0,
+          "zswap": 0,
+          "zswapped": 0,
+          "zswpin": 0,
+          "zswpout": 0,
+          "zswpwb": 0
+        },
+        "path": "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/densevm-ksm-194384-ksm-1798215328316785633",
+        "scope": "cgroup-v2 memory accounting for the isolated probe process tree; values include file cache and charged kernel memory",
+        "status": "measured"
+      },
+      "clones": [
+        {
+          "ksm_stat": {
+            "fields": {
+              "ksm_merge_any": false,
+              "ksm_mergeable": true,
+              "ksm_merging_pages": 338,
+              "ksm_process_profit": 1342784,
+              "ksm_rmap_items": 651,
+              "ksm_zero_pages": 0
+            },
+            "status": "available"
+          },
+          "memory": {
+            "ksm_kib": 1316,
+            "private_clean_kib": 24,
+            "private_dirty_kib": 31092,
+            "pss_kib": 36522,
+            "rss_kib": 82196,
+            "shared_clean_kib": 23808,
+            "shared_dirty_kib": 27272
+          },
+          "pid": 196256,
+          "ram_mapping": {
+            "ksm_kib": 984,
+            "page_estimates": {
+              "accounting": "rounded estimates derived from matching /proc/PID/smaps KiB totals; shared/private reflect smaps classifications, not guest-physical page positions; PSS is excluded because it apportions shared pages",
+              "ksm_pages_estimate": 246,
+              "page_size_bytes": 4096,
+              "private_dirty_pages_estimate": 359,
+              "private_pages_estimate": 359,
+              "resident_pages_estimate": 7094,
+              "shared_pages_estimate": 6735
+            },
+            "private_clean_kib": 0,
+            "private_dirty_kib": 1436,
+            "pss_kib": 4856,
+            "rss_kib": 28376,
+            "shared_clean_kib": 0,
+            "shared_dirty_kib": 26940
+          }
+        },
+        {
+          "ksm_stat": {
+            "fields": {
+              "ksm_merge_any": false,
+              "ksm_mergeable": true,
+              "ksm_merging_pages": 341,
+              "ksm_process_profit": 1355456,
+              "ksm_rmap_items": 645,
+              "ksm_zero_pages": 0
+            },
+            "status": "available"
+          },
+          "memory": {
+            "ksm_kib": 1332,
+            "private_clean_kib": 24,
+            "private_dirty_kib": 31144,
+            "pss_kib": 36546,
+            "rss_kib": 82072,
+            "shared_clean_kib": 23688,
+            "shared_dirty_kib": 27216
+          },
+          "pid": 196257,
+          "ram_mapping": {
+            "ksm_kib": 1000,
+            "page_estimates": {
+              "accounting": "rounded estimates derived from matching /proc/PID/smaps KiB totals; shared/private reflect smaps classifications, not guest-physical page positions; PSS is excluded because it apportions shared pages",
+              "ksm_pages_estimate": 250,
+              "page_size_bytes": 4096,
+              "private_dirty_pages_estimate": 359,
+              "private_pages_estimate": 359,
+              "resident_pages_estimate": 7080,
+              "shared_pages_estimate": 6721
+            },
+            "private_clean_kib": 0,
+            "private_dirty_kib": 1436,
+            "pss_kib": 4852,
+            "rss_kib": 28320,
+            "shared_clean_kib": 0,
+            "shared_dirty_kib": 26884
+          }
+        },
+        {
+          "ksm_stat": {
+            "fields": {
+              "ksm_merge_any": false,
+              "ksm_mergeable": true,
+              "ksm_merging_pages": 364,
+              "ksm_process_profit": 1447360,
+              "ksm_rmap_items": 681,
+              "ksm_zero_pages": 0
+            },
+            "status": "available"
+          },
+          "memory": {
+            "ksm_kib": 1420,
+            "private_clean_kib": 48,
+            "private_dirty_kib": 31224,
+            "pss_kib": 36857,
+            "rss_kib": 82936,
+            "shared_clean_kib": 23660,
+            "shared_dirty_kib": 28004
+          },
+          "pid": 196304,
+          "ram_mapping": {
+            "ksm_kib": 1088,
+            "page_estimates": {
+              "accounting": "rounded estimates derived from matching /proc/PID/smaps KiB totals; shared/private reflect smaps classifications, not guest-physical page positions; PSS is excluded because it apportions shared pages",
+              "ksm_pages_estimate": 272,
+              "page_size_bytes": 4096,
+              "private_dirty_pages_estimate": 339,
+              "private_pages_estimate": 339,
+              "resident_pages_estimate": 7257,
+              "shared_pages_estimate": 6918
+            },
+            "private_clean_kib": 0,
+            "private_dirty_kib": 1356,
+            "pss_kib": 4977,
+            "rss_kib": 29028,
+            "shared_clean_kib": 0,
+            "shared_dirty_kib": 27672
+          }
+        },
+        {
+          "ksm_stat": {
+            "fields": {
+              "ksm_merge_any": false,
+              "ksm_mergeable": true,
+              "ksm_merging_pages": 385,
+              "ksm_process_profit": 1533312,
+              "ksm_rmap_items": 682,
+              "ksm_zero_pages": 0
+            },
+            "status": "available"
+          },
+          "memory": {
+            "ksm_kib": 1508,
+            "private_clean_kib": 28,
+            "private_dirty_kib": 31156,
+            "pss_kib": 36617,
+            "rss_kib": 82492,
+            "shared_clean_kib": 23668,
+            "shared_dirty_kib": 27640
+          },
+          "pid": 196320,
+          "ram_mapping": {
+            "ksm_kib": 1176,
+            "page_estimates": {
+              "accounting": "rounded estimates derived from matching /proc/PID/smaps KiB totals; shared/private reflect smaps classifications, not guest-physical page positions; PSS is excluded because it apportions shared pages",
+              "ksm_pages_estimate": 294,
+              "page_size_bytes": 4096,
+              "private_dirty_pages_estimate": 318,
+              "private_pages_estimate": 318,
+              "resident_pages_estimate": 7145,
+              "shared_pages_estimate": 6827
+            },
+            "private_clean_kib": 0,
+            "private_dirty_kib": 1272,
+            "pss_kib": 4762,
+            "rss_kib": 28580,
+            "shared_clean_kib": 0,
+            "shared_dirty_kib": 27308
+          }
+        },
+        {
+          "ksm_stat": {
+            "fields": {
+              "ksm_merge_any": false,
+              "ksm_mergeable": true,
+              "ksm_merging_pages": 386,
+              "ksm_process_profit": 1537536,
+              "ksm_rmap_items": 680,
+              "ksm_zero_pages": 0
+            },
+            "status": "available"
+          },
+          "memory": {
+            "ksm_kib": 1520,
+            "private_clean_kib": 24,
+            "private_dirty_kib": 31080,
+            "pss_kib": 36633,
+            "rss_kib": 82936,
+            "shared_clean_kib": 23888,
+            "shared_dirty_kib": 27944
+          },
+          "pid": 196336,
+          "ram_mapping": {
+            "ksm_kib": 1188,
+            "page_estimates": {
+              "accounting": "rounded estimates derived from matching /proc/PID/smaps KiB totals; shared/private reflect smaps classifications, not guest-physical page positions; PSS is excluded because it apportions shared pages",
+              "ksm_pages_estimate": 297,
+              "page_size_bytes": 4096,
+              "private_dirty_pages_estimate": 306,
+              "private_pages_estimate": 306,
+              "resident_pages_estimate": 7209,
+              "shared_pages_estimate": 6903
+            },
+            "private_clean_kib": 0,
+            "private_dirty_kib": 1224,
+            "pss_kib": 4778,
+            "rss_kib": 28836,
+            "shared_clean_kib": 0,
+            "shared_dirty_kib": 27612
+          }
+        },
+        {
+          "ksm_stat": {
+            "fields": {
+              "ksm_merge_any": false,
+              "ksm_mergeable": true,
+              "ksm_merging_pages": 432,
+              "ksm_process_profit": 1725632,
+              "ksm_rmap_items": 685,
+              "ksm_zero_pages": 0
+            },
+            "status": "available"
+          },
+          "memory": {
+            "ksm_kib": 1720,
+            "private_clean_kib": 40,
+            "private_dirty_kib": 31044,
+            "pss_kib": 36592,
+            "rss_kib": 82520,
+            "shared_clean_kib": 23628,
+            "shared_dirty_kib": 27808
+          },
+          "pid": 196343,
+          "ram_mapping": {
+            "ksm_kib": 1388,
+            "page_estimates": {
+              "accounting": "rounded estimates derived from matching /proc/PID/smaps KiB totals; shared/private reflect smaps classifications, not guest-physical page positions; PSS is excluded because it apportions shared pages",
+              "ksm_pages_estimate": 347,
+              "page_size_bytes": 4096,
+              "private_dirty_pages_estimate": 276,
+              "private_pages_estimate": 276,
+              "resident_pages_estimate": 7145,
+              "shared_pages_estimate": 6869
+            },
+            "private_clean_kib": 0,
+            "private_dirty_kib": 1104,
+            "pss_kib": 4668,
+            "rss_kib": 28580,
+            "shared_clean_kib": 0,
+            "shared_dirty_kib": 27476
+          }
+        },
+        {
+          "ksm_stat": {
+            "fields": {
+              "ksm_merge_any": false,
+              "ksm_mergeable": true,
+              "ksm_merging_pages": 383,
+              "ksm_process_profit": 1525696,
+              "ksm_rmap_items": 673,
+              "ksm_zero_pages": 0
+            },
+            "status": "available"
+          },
+          "memory": {
+            "ksm_kib": 1516,
+            "private_clean_kib": 24,
+            "private_dirty_kib": 31148,
+            "pss_kib": 36825,
+            "rss_kib": 83160,
+            "shared_clean_kib": 23788,
+            "shared_dirty_kib": 28200
+          },
+          "pid": 196351,
+          "ram_mapping": {
+            "ksm_kib": 1184,
+            "page_estimates": {
+              "accounting": "rounded estimates derived from matching /proc/PID/smaps KiB totals; shared/private reflect smaps classifications, not guest-physical page positions; PSS is excluded because it apportions shared pages",
+              "ksm_pages_estimate": 296,
+              "page_size_bytes": 4096,
+              "private_dirty_pages_estimate": 322,
+              "private_pages_estimate": 322,
+              "resident_pages_estimate": 7289,
+              "shared_pages_estimate": 6967
+            },
+            "private_clean_kib": 0,
+            "private_dirty_kib": 1288,
+            "pss_kib": 4976,
+            "rss_kib": 29156,
+            "shared_clean_kib": 0,
+            "shared_dirty_kib": 27868
+          }
+        },
+        {
+          "ksm_stat": {
+            "fields": {
+              "ksm_merge_any": false,
+              "ksm_mergeable": true,
+              "ksm_merging_pages": 392,
+              "ksm_process_profit": 1562368,
+              "ksm_rmap_items": 676,
+              "ksm_zero_pages": 0
+            },
+            "status": "available"
+          },
+          "memory": {
+            "ksm_kib": 1548,
+            "private_clean_kib": 44,
+            "private_dirty_kib": 31564,
+            "pss_kib": 37125,
+            "rss_kib": 83100,
+            "shared_clean_kib": 23588,
+            "shared_dirty_kib": 27904
+          },
+          "pid": 196446,
+          "ram_mapping": {
+            "ksm_kib": 1216,
+            "page_estimates": {
+              "accounting": "rounded estimates derived from matching /proc/PID/smaps KiB totals; shared/private reflect smaps classifications, not guest-physical page positions; PSS is excluded because it apportions shared pages",
+              "ksm_pages_estimate": 304,
+              "page_size_bytes": 4096,
+              "private_dirty_pages_estimate": 413,
+              "private_pages_estimate": 413,
+              "resident_pages_estimate": 7306,
+              "shared_pages_estimate": 6893
+            },
+            "private_clean_kib": 0,
+            "private_dirty_kib": 1652,
+            "pss_kib": 5206,
+            "rss_kib": 29224,
+            "shared_clean_kib": 0,
+            "shared_dirty_kib": 27572
+          }
+        }
+      ],
+      "sampling": "sequential procfs reads while all clones are alive",
+      "template_file_resident_bytes": 164872192
+    }
+  },
+  "ssh_host_keys": {
+    "identity_responses": [
+      "IDENTITY d4ab77c6a4dbdc184053354de6f20475 densevm-d4ab77c6a4db RNG-RESEEDED | SSH-IDENTITY ABSENT | DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest | VMGENID-REACTION UNKNOWN template baseline unavailable",
+      "IDENTITY cd5c53d5ddaa15de4df91c395c08ff15 densevm-cd5c53d5ddaa RNG-RESEEDED | SSH-IDENTITY ABSENT | DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest | VMGENID-REACTION UNKNOWN template baseline unavailable",
+      "IDENTITY dccf5f03ba8a02619788851c8f354caa densevm-dccf5f03ba8a RNG-RESEEDED | SSH-IDENTITY ABSENT | DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest | VMGENID-REACTION UNKNOWN template baseline unavailable",
+      "IDENTITY 5e346dc78225dbe630c05bc39bcb3254 densevm-5e346dc78225 RNG-RESEEDED | SSH-IDENTITY ABSENT | DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest | VMGENID-REACTION UNKNOWN template baseline unavailable",
+      "IDENTITY 1dff20aaba4595b0ae6f2db5378fadde densevm-1dff20aaba45 RNG-RESEEDED | SSH-IDENTITY ABSENT | DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest | VMGENID-REACTION UNKNOWN template baseline unavailable",
+      "IDENTITY 3719a490e0a5583b58cf2ef8bf2ed766 densevm-3719a490e0a5 RNG-RESEEDED | SSH-IDENTITY ABSENT | DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest | VMGENID-REACTION UNKNOWN template baseline unavailable",
+      "IDENTITY 4bd9857cd2d9fed6c3b35ba6406c0183 densevm-4bd9857cd2d9 RNG-RESEEDED | SSH-IDENTITY ABSENT | DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest | VMGENID-REACTION UNKNOWN template baseline unavailable",
+      "IDENTITY b642a300c21484a5377fc224ee60065b densevm-b642a300c214 RNG-RESEEDED | SSH-IDENTITY ABSENT | DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest | VMGENID-REACTION UNKNOWN template baseline unavailable",
+      "IDENTITY ce2dc1bf1c6487659481c3c585601b99 densevm-ce2dc1bf1c64 RNG-RESEEDED | SSH-IDENTITY ABSENT | DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest | VMGENID-REACTION UNKNOWN template baseline unavailable",
+      "IDENTITY 6b7dd5772cf3056921f721486a583e02 densevm-6b7dd5772cf3 RNG-RESEEDED | SSH-IDENTITY ABSENT | DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest | VMGENID-REACTION UNKNOWN template baseline unavailable",
+      "IDENTITY 5418caac87aecafc09e3e7e42cd32c80 densevm-5418caac87ae RNG-RESEEDED | SSH-IDENTITY ABSENT | DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest | VMGENID-REACTION UNKNOWN template baseline unavailable",
+      "IDENTITY 6a41c0145d6f9607c625f22eb1be9a7a densevm-6a41c0145d6f RNG-RESEEDED | SSH-IDENTITY ABSENT | DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest | VMGENID-REACTION UNKNOWN template baseline unavailable",
+      "IDENTITY a657da45e9458088dafae06026f582c2 densevm-a657da45e945 RNG-RESEEDED | SSH-IDENTITY ABSENT | DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest | VMGENID-REACTION UNKNOWN template baseline unavailable",
+      "IDENTITY f9f41f271935b7f60c7cc3249f32fcec densevm-f9f41f271935 RNG-RESEEDED | SSH-IDENTITY ABSENT | DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest | VMGENID-REACTION UNKNOWN template baseline unavailable",
+      "IDENTITY 3b1c4d913b73ecedba3480af1a23c5c7 densevm-3b1c4d913b73 RNG-RESEEDED | SSH-IDENTITY ABSENT | DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest | VMGENID-REACTION UNKNOWN template baseline unavailable",
+      "IDENTITY 0332d821f48004b4b5fd70a3904db862 densevm-0332d821f480 RNG-RESEEDED | SSH-IDENTITY ABSENT | DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest | VMGENID-REACTION UNKNOWN template baseline unavailable"
+    ],
+    "present": false,
+    "unique": true
+  },
+  "surviving_clones_verified": true,
+  "template": {
+    "machine_state_allocated_bytes": 311296,
+    "memory_file_allocated_bytes": 211111936,
+    "memory_file_bytes": 268435456,
+    "memory_file_resident_bytes": 164876288,
+    "memory_sha256": "4c96b1c941b7236166f1810f584d8b1165ae9d0fd7d39e4b450fd1f7774a0a7c",
+    "migration": {
+      "downtime": 3,
+      "ram": {
+        "dirty-pages-rate": 0,
+        "dirty-sync-count": 2,
+        "dirty-sync-missed-zero-copy": 0,
+        "downtime-bytes": 177340,
+        "duplicate": 87,
+        "mbps": 620.116,
+        "multifd-bytes": 0,
+        "normal": 43,
+        "normal-bytes": 176128,
+        "page-size": 4096,
+        "pages-per-second": 0,
+        "postcopy-bytes": 0,
+        "postcopy-requests": 0,
+        "precopy-bytes": 0,
+        "remaining": 0,
+        "total": 532480,
+        "transferred": 310058
+      },
+      "setup-time": 2,
+      "status": "completed",
+      "total-time": 6
+    },
+    "qemu_command": [
+      "qemu-system-x86_64",
+      "-machine",
+      "pc-q35-11.1,accel=kvm,mem-merge=on",
+      "-cpu",
+      "host",
+      "-m",
+      "256M",
+      "-smp",
+      "1",
+      "-object",
+      "memory-backend-file,id=ram,mem-path=/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/memory.img,size=256M,share=on,readonly=off,merge=on",
+      "-machine",
+      "memory-backend=ram",
+      "-kernel",
+      "/usr/lib/modules/6.18.68-1-lts/vmlinuz",
+      "-initrd",
+      "/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/initramfs.cpio",
+      "-append",
+      "console=ttyS0 rdinit=/init panic=-1 loglevel=3",
+      "-display",
+      "none",
+      "-monitor",
+      "none",
+      "-nodefaults",
+      "-no-reboot",
+      "-drive",
+      "if=none,id=disk,file=/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/base.qcow2,format=qcow2",
+      "-device",
+      "virtio-blk-pci,drive=disk,id=blk0",
+      "-netdev",
+      "user,id=net0,restrict=on",
+      "-device",
+      "pcie-root-port,id=rp1,slot=2,chassis=1",
+      "-device",
+      "vmgenid,guid=auto",
+      "-chardev",
+      "socket,id=serial,path=/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/template.serial.sock,server=on,wait=off",
+      "-serial",
+      "chardev:serial",
+      "-qmp",
+      "unix:/tmp/densevm-ksm-03-g5t_jgx7/pair/template-cow-plus-ksm/template.qmp.sock,server=on,wait=off"
+    ],
+    "vmgenid": "47c710e1-bc50-43ef-8a52-9d4d86f29cce"
+  },
+  "template_ram_unchanged": true,
+  "tsc_aux_state": {
+    "how_to_enable": "densevm probe --tsc-aux-state",
+    "status": "not-requested"
+  },
+  "tsc_aux_state_verified": null,
+  "vcpu_register_state": {
+    "how_to_enable": "densevm probe --vcpu-register-state",
+    "status": "not-requested"
+  },
+  "vcpu_register_state_verified": null,
+  "vmgenid_guest_reaction": {
+    "clone_responses": [
+      "VMGENID-REACTION UNKNOWN template baseline unavailable",
+      "VMGENID-REACTION UNKNOWN template baseline unavailable",
+      "VMGENID-REACTION UNKNOWN template baseline unavailable",
+      "VMGENID-REACTION UNKNOWN template baseline unavailable",
+      "VMGENID-REACTION UNKNOWN template baseline unavailable",
+      "VMGENID-REACTION UNKNOWN template baseline unavailable",
+      "VMGENID-REACTION UNKNOWN template baseline unavailable",
+      "VMGENID-REACTION UNKNOWN template baseline unavailable"
+    ],
+    "measurement": "positive delta in the Linux kernel log message emitted by add_vmfork_randomness before host entropy injection",
+    "status": "UNKNOWN"
+  },
+  "vmgenid_unique": true
+}

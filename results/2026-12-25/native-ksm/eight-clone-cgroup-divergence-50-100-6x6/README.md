@@ -25,3 +25,6 @@ experiments/cgroup/run-ksm-divergence-sweep.sh \
   --out results/2026-12-25/native-ksm/eight-clone-cgroup-divergence-100-retry-6x6 \
   --percentages 100 --runs-per-point 6 --count 8 --sudo-ksm --alternate-order
 ```
+
+
+A fresh six-pair 100% replication subsequently completed with host KSM restored; its data is saved separately in [`the final 100% retry`](../eight-clone-cgroup-divergence-100-retry-6x6/README.md) and used for the consolidated sweep. This earlier partial 100% attempt is retained as diagnostic evidence and is excluded from that summary.
