@@ -6,6 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from experiments.configurable_ram.repeat import (
+    aggregate_runs,
     build_command,
     main,
     parse_mem_available_kib,
@@ -15,6 +16,20 @@ from experiments.configurable_ram.repeat import (
 
 
 class RepeatRunnerTests(unittest.TestCase):
+    def test_aggregates_only_successful_run_metrics(self):
+        aggregate = aggregate_runs(
+            [
+                {"status": "passed", "measurements": {"baseline_pss_kib": 100}},
+                {"status": "passed", "measurements": {"baseline_pss_kib": 200}},
+                {"status": "failed", "measurements": {"baseline_pss_kib": 999}},
+            ]
+        )
+        self.assertEqual(aggregate["successful_run_count"], 2)
+        self.assertEqual(
+            aggregate["metrics"]["baseline_pss_kib"],
+            {"count": 2, "min": 100, "median": 150.0, "max": 200},
+        )
+
     def test_preflight_mirrors_floor_scale_and_vcpu_allowance(self):
         self.assertEqual(required_mem_available_kib(2, 1, 128), 2 * 1024 * 1024)
         self.assertEqual(required_mem_available_kib(16, 1, 128), 3_342_336)

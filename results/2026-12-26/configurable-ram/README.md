@@ -25,7 +25,8 @@ The runner rechecks the probe's memory budget before each repetition, stops
 when the host falls below that budget, and writes each raw `result.json`, a
 combined `summary.json`, and one command/output log per run. The command shown
 matches this report's three post-change repetitions except for the chosen
-output path.
+output path. The summary includes min, median, and max for each measured
+aggregate across successful repetitions.
 
 The runner's five unit tests passed, and an end-to-end one-repeat smoke with
 two 128 MiB clones passed its memory gate (3,362,524 KiB available,

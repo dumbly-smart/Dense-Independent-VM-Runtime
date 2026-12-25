@@ -267,7 +267,8 @@ merging. Full Rust tests and all KSM Python tests passed.
   [raw JSON](../results/2026-12-26/configurable-ram/two-clone-identity-1024m-repeat-1.json).
 - Added `experiments/configurable_ram/repeat.py`, a sequential repetition
   runner that mirrors the Rust preflight before each sample, preserves logs
-  and raw JSON, and atomically updates an aggregate summary. Five unit tests
+  and raw JSON, and atomically updates a summary with per-run measurements and
+  min/median/max aggregates. Six unit tests
   and a live two-clone runner smoke passed. It records in-progress state before
   each subprocess and fails closed when a successful QEMU command has no
   `result.json`. The smoke summary is saved with the

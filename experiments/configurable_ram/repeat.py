@@ -7,6 +7,7 @@ import argparse
 import json
 import os
 import shlex
+import statistics
 import subprocess
 import sys
 from pathlib import Path
@@ -125,9 +126,43 @@ def summarize_result(result: dict[str, Any]) -> dict[str, Any]:
 
 
 def write_summary(path: Path, summary: dict[str, Any]) -> None:
+    summary["aggregate"] = aggregate_runs(summary.get("runs", []))
     temporary = path.with_suffix(path.suffix + ".tmp")
     temporary.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     temporary.replace(path)
+
+
+def aggregate_runs(runs: list[dict[str, Any]]) -> dict[str, Any]:
+    successful = [
+        run.get("measurements", {})
+        for run in runs
+        if run.get("status") == "passed" and isinstance(run.get("measurements"), dict)
+    ]
+    metric_names = (
+        "baseline_ready_ms",
+        "baseline_pss_kib",
+        "clone_resume_ms",
+        "clone_pss_before_kib",
+        "clone_pss_after_kib",
+        "clone_ram_private_dirty_before_kib",
+        "clone_ram_private_dirty_after_kib",
+        "template_ram_resident_kib",
+        "baseline_disk_bytes",
+        "clone_overlay_bytes",
+    )
+    metrics: dict[str, Any] = {}
+    for name in metric_names:
+        values = [
+            sample[name] for sample in successful if isinstance(sample.get(name), int)
+        ]
+        if values:
+            metrics[name] = {
+                "count": len(values),
+                "min": min(values),
+                "median": statistics.median(values),
+                "max": max(values),
+            }
+    return {"successful_run_count": len(successful), "metrics": metrics}
 
 
 def positive_int(value: str) -> int:
