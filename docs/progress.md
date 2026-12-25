@@ -265,3 +265,8 @@ merging. Full Rust tests and all KSM Python tests passed.
   sequential repeat; the overlays still exceeded conventional disk allocation.
   See the [report](../results/2026-12-26/configurable-ram/README.md) and
   [raw JSON](../results/2026-12-26/configurable-ram/two-clone-identity-1024m-repeat-1.json).
+- Added `experiments/configurable_ram/repeat.py`, a sequential repetition
+  runner that mirrors the Rust preflight before each sample, preserves logs
+  and raw JSON, and atomically updates an aggregate summary. Four unit tests
+  and a live two-clone runner smoke passed. The smoke summary is saved with the
+  [configurable-RAM results](../results/2026-12-26/configurable-ram/README.md).

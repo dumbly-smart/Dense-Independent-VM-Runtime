@@ -6,8 +6,33 @@ Both `densevm probe` and `densevm benchmark baseline` now accept `--ram-mib`.
 The accepted values are 64 through 8192 MiB in 64 MiB steps; the default stays
 256 MiB. The probe keeps its 2 GiB available-memory floor and scales its
 calculated budget with configured RAM. The records below cover 2 guests at 128
-MiB, 1,024 MiB, and 2,048 MiB per guest, 4 guests at 1,024 MiB, 8 guests
-at 512 MiB, and 16 guests at 128 MiB.
+MiB, 1,024 MiB, and 2,048 MiB per guest; 4 guests at 1,024 MiB; 8 guests at
+128 MiB and 512 MiB; and 16 guests at 128 MiB. The 2-guest 1,024 MiB case has
+one repeat, and the 16-guest 128 MiB case has three repeats.
+
+For sequential repeats of one configuration, use the bounded runner from the
+repository root after building DenseVM:
+
+```sh
+cargo build
+python3 -m experiments.configurable_ram.repeat \
+  --guest /path/to/alpine-identity-fixture \
+  --count 16 --ram-mib 128 --repeats 3 --skip-guest-oom \
+  --out /tmp/densevm-16x128-repeats
+```
+
+The runner rechecks the probe's memory budget before each repetition, stops
+when the host falls below that budget, and writes each raw `result.json`, a
+combined `summary.json`, and one command/output log per run. The command shown
+matches this report's three post-change repetitions except for the chosen
+output path.
+
+The runner's four unit tests passed, and an end-to-end one-repeat smoke with
+two 128 MiB clones passed its memory gate (3,362,524 KiB available,
+2,097,152 KiB required), completed the QEMU probe, and wrote aggregate
+measurements and verification flags. Its saved summary is
+[here](repeat-runner-smoke-summary.json). This smoke validates the runner path;
+it is not included as another density sample above.
 
 The guest fixture was Alpine 3.24.2 with BusyBox `udhcpc`, OpenSSH
 `10.3_p1-r2`, and `apk-tools-static` `3.0.15-r0`. Its kernel matched host
