@@ -35,7 +35,7 @@ fn parse_df_available_bytes(output: &str) -> Result<u64, String> {
     output
         .lines()
         .filter_map(|line| line.trim().parse::<u64>().ok())
-        .last()
+        .next_back()
         .ok_or_else(|| "df did not report available disk bytes".into())
 }
 
@@ -85,7 +85,7 @@ fn check_probe_disk_space(
 }
 
 fn validate_ram_mib(ram_mib: u64) -> Result<(), String> {
-    if (64..=8192).contains(&ram_mib) && ram_mib % 64 == 0 {
+    if (64..=8192).contains(&ram_mib) && ram_mib.is_multiple_of(64) {
         Ok(())
     } else {
         Err("RAM must be a multiple of 64 MiB from 64 through 8192 MiB".into())
@@ -501,6 +501,21 @@ struct GuestArtifacts {
     metadata: Value,
     netdev: Option<String>,
     merge: bool,
+}
+
+struct LaunchConfig<'a> {
+    out: &'a Path,
+    name: &'a str,
+    disk: &'a Path,
+    backend: RamBackend<'a>,
+    guest: &'a GuestArtifacts,
+    mac_at_boot: Option<&'a str>,
+    incoming: bool,
+    vcpus: u8,
+    ram_mib: u64,
+    tcg: bool,
+    translation_trace: Option<(&'a Path, bool)>,
+    rtc_clock: Option<RtcClock>,
 }
 
 fn prepare_guest(
@@ -1098,7 +1113,7 @@ mod login_tests {
         let result = login_prompt(&mut client);
         drop(client);
         writer.join().unwrap();
-        assert_eq!(result.unwrap(), true);
+        assert!(result.unwrap());
     }
 
     #[test]
@@ -1631,20 +1646,21 @@ fn qemu_trace_event_supported(event: &str) -> Result<bool, String> {
     Ok(events.lines().any(|line| line.trim() == event))
 }
 
-fn launch(
-    out: &Path,
-    name: &str,
-    disk: &Path,
-    backend: RamBackend<'_>,
-    guest: &GuestArtifacts,
-    mac_at_boot: Option<&str>,
-    incoming: bool,
-    vcpus: u8,
-    ram_mib: u64,
-    tcg: bool,
-    translation_trace: Option<(&Path, bool)>,
-    rtc_clock: Option<RtcClock>,
-) -> Result<Vm, String> {
+fn launch(config: LaunchConfig<'_>) -> Result<Vm, String> {
+    let LaunchConfig {
+        out,
+        name,
+        disk,
+        backend,
+        guest,
+        mac_at_boot,
+        incoming,
+        vcpus,
+        ram_mib,
+        tcg,
+        translation_trace,
+        rtc_clock,
+    } = config;
     let qmp_path = out.join(format!("{name}.qmp.sock"));
     let serial_path = out.join(format!("{name}.serial.sock"));
     let log = File::create(out.join(format!("{name}.qemu.log"))).map_err(|e| e.to_string())?;
@@ -2976,55 +2992,54 @@ fn run_rtc_pause_diagnostic(
 
     let mut need_resume_a = false;
     let mut b_during_pause = None;
-    let trial =
-        (|| -> Result<(Vec<RtcPauseSample>, Vec<RtcPauseSample>, u64, u64, u64), String> {
-            let stop_request_elapsed_ms = diagnostic_started.elapsed().as_millis() as u64;
-            need_resume_a = true;
-            stop_and_verify(aq)?;
-            let a_status_after_stop = qmp_status(aq)?;
-            let b_status_while_a_paused = qmp_status(bq)?;
-            if a_status_after_stop != "paused" || b_status_while_a_paused != "running" {
-                return Err(format!(
-                    "unexpected QMP statuses at pause boundary: A={a_status_after_stop}, B={b_status_while_a_paused}"
-                ));
-            }
-            let pause_confirmed_elapsed_ms = diagnostic_started.elapsed().as_millis() as u64;
-            thread::sleep(Duration::from_secs(PAUSE_SECONDS));
-            let b_ping_during_pause = bserial.command("ping", "PONG")?;
-            let b_reading_during_pause =
-                rtc_pause_sample(bserial, bq, diagnostic_started.elapsed().as_millis() as u64)?;
-            if b_reading_during_pause.qmp_status.as_deref() != Some("running") {
-                return Err("running control B was not QMP-running during A pause".into());
-            }
-            b_during_pause = Some(json!({
-                "qmp_status":b_reading_during_pause.qmp_status,
-                "ping_response":b_ping_during_pause,
-                "sample":rtc_pause_sample_json(&b_reading_during_pause)
-            }));
+    let trial = (|| -> Result<RtcPauseTrial, String> {
+        let stop_request_elapsed_ms = diagnostic_started.elapsed().as_millis() as u64;
+        need_resume_a = true;
+        stop_and_verify(aq)?;
+        let a_status_after_stop = qmp_status(aq)?;
+        let b_status_while_a_paused = qmp_status(bq)?;
+        if a_status_after_stop != "paused" || b_status_while_a_paused != "running" {
+            return Err(format!(
+                "unexpected QMP statuses at pause boundary: A={a_status_after_stop}, B={b_status_while_a_paused}"
+            ));
+        }
+        let pause_confirmed_elapsed_ms = diagnostic_started.elapsed().as_millis() as u64;
+        thread::sleep(Duration::from_secs(PAUSE_SECONDS));
+        let b_ping_during_pause = bserial.command("ping", "PONG")?;
+        let b_reading_during_pause =
+            rtc_pause_sample(bserial, bq, diagnostic_started.elapsed().as_millis() as u64)?;
+        if b_reading_during_pause.qmp_status.as_deref() != Some("running") {
+            return Err("running control B was not QMP-running during A pause".into());
+        }
+        b_during_pause = Some(json!({
+            "qmp_status":b_reading_during_pause.qmp_status,
+            "ping_response":b_ping_during_pause,
+            "sample":rtc_pause_sample_json(&b_reading_during_pause)
+        }));
 
-            resume_and_verify(aq)?;
-            need_resume_a = false;
-            let resume_confirmed_elapsed_ms = diagnostic_started.elapsed().as_millis() as u64;
-            let resumed_at = Instant::now();
-            let mut a_samples = Vec::new();
-            let mut b_samples = Vec::new();
-            loop {
-                let elapsed_ms = resumed_at.elapsed().as_millis() as u64;
-                a_samples.push(rtc_pause_sample(aserial, aq, elapsed_ms)?);
-                b_samples.push(rtc_pause_sample(bserial, bq, elapsed_ms)?);
-                if elapsed_ms >= OBSERVATION_SECONDS * 1_000 {
-                    break;
-                }
-                thread::sleep(SAMPLE_INTERVAL);
+        resume_and_verify(aq)?;
+        need_resume_a = false;
+        let resume_confirmed_elapsed_ms = diagnostic_started.elapsed().as_millis() as u64;
+        let resumed_at = Instant::now();
+        let mut a_samples = Vec::new();
+        let mut b_samples = Vec::new();
+        loop {
+            let elapsed_ms = resumed_at.elapsed().as_millis() as u64;
+            a_samples.push(rtc_pause_sample(aserial, aq, elapsed_ms)?);
+            b_samples.push(rtc_pause_sample(bserial, bq, elapsed_ms)?);
+            if elapsed_ms >= OBSERVATION_SECONDS * 1_000 {
+                break;
             }
-            Ok((
-                a_samples,
-                b_samples,
-                stop_request_elapsed_ms,
-                pause_confirmed_elapsed_ms,
-                resume_confirmed_elapsed_ms,
-            ))
-        })();
+            thread::sleep(SAMPLE_INTERVAL);
+        }
+        Ok((
+            a_samples,
+            b_samples,
+            stop_request_elapsed_ms,
+            pause_confirmed_elapsed_ms,
+            resume_confirmed_elapsed_ms,
+        ))
+    })();
     if need_resume_a {
         ensure_qmp_running(aq)?;
     }
@@ -3193,6 +3208,8 @@ struct RtcPauseSample {
     alarm_events: Option<u64>,
     alarm_flags: Option<u8>,
 }
+
+type RtcPauseTrial = (Vec<RtcPauseSample>, Vec<RtcPauseSample>, u64, u64, u64);
 
 fn classify_rtc_pause(
     initial_epoch: Option<u64>,
@@ -3802,20 +3819,20 @@ fn run_two_clone(
         )?;
         let baseline_identity = CloneIdentity::generate()?;
         let mac = &baseline_identity.mac;
-        let vm = launch(
-            &out,
-            &name,
-            &disk,
-            RamBackend::Anonymous,
-            &guest,
-            Some(&mac),
-            false,
+        let vm = launch(LaunchConfig {
+            out: &out,
+            name: &name,
+            disk: &disk,
+            backend: RamBackend::Anonymous,
+            guest: &guest,
+            mac_at_boot: Some(mac),
+            incoming: false,
             vcpus,
             ram_mib,
-            false,
-            None,
-            qemu_rtc_clock,
-        )?;
+            tcg: false,
+            translation_trace: None,
+            rtc_clock: qemu_rtc_clock,
+        })?;
         let mut serial = vm.serial()?;
         serial.expect("READY", Duration::from_secs(60))?;
         baseline_identity_guests.push(prepare_identity(&mut serial, &baseline_identity)?);
@@ -3858,23 +3875,23 @@ fn run_two_clone(
     File::create(&ram)
         .and_then(|file| file.set_len(ram_mib * 1024 * 1024))
         .map_err(|e| e.to_string())?;
-    let mut template = launch(
-        &out,
-        "template",
-        &base,
-        RamBackend::File {
+    let mut template = launch(LaunchConfig {
+        out: &out,
+        name: "template",
+        disk: &base,
+        backend: RamBackend::File {
             path: &ram,
             source: true,
         },
-        &guest,
-        None,
-        false,
+        guest: &guest,
+        mac_at_boot: None,
+        incoming: false,
         vcpus,
         ram_mib,
-        false,
-        None,
-        qemu_rtc_clock,
-    )?;
+        tcg: false,
+        translation_trace: None,
+        rtc_clock: qemu_rtc_clock,
+    })?;
     let mut template_serial = template.serial()?;
     template_serial.expect("READY", Duration::from_secs(60))?;
     if !expect_value(&mut template_serial, "ram-read", "RAM 90")?
@@ -3961,40 +3978,40 @@ fn run_two_clone(
         verify_backing(&overlay, &base)?;
         overlays.push(overlay);
     }
-    let mut a = launch(
-        &out,
-        "clone-000",
-        &overlays[0],
-        RamBackend::File {
+    let mut a = launch(LaunchConfig {
+        out: &out,
+        name: "clone-000",
+        disk: &overlays[0],
+        backend: RamBackend::File {
             path: &ram,
             source: false,
         },
-        &guest,
-        None,
-        true,
+        guest: &guest,
+        mac_at_boot: None,
+        incoming: true,
         vcpus,
         ram_mib,
-        false,
-        None,
-        qemu_rtc_clock,
-    )?;
-    let b = launch(
-        &out,
-        "clone-001",
-        &overlays[1],
-        RamBackend::File {
+        tcg: false,
+        translation_trace: None,
+        rtc_clock: qemu_rtc_clock,
+    })?;
+    let b = launch(LaunchConfig {
+        out: &out,
+        name: "clone-001",
+        disk: &overlays[1],
+        backend: RamBackend::File {
             path: &ram,
             source: false,
         },
-        &guest,
-        None,
-        true,
+        guest: &guest,
+        mac_at_boot: None,
+        incoming: true,
         vcpus,
         ram_mib,
-        false,
-        None,
-        qemu_rtc_clock,
-    )?;
+        tcg: false,
+        translation_trace: None,
+        rtc_clock: qemu_rtc_clock,
+    })?;
     let mut aq = a.qmp()?;
     let mut bq = b.qmp()?;
     let a_migration = restore(&mut aq, &state)?;
@@ -4015,23 +4032,23 @@ fn run_two_clone(
     let mut extra_vcpu_indexes = Vec::new();
     for index in 2..count {
         let name = format!("clone-{index:03}");
-        let vm = launch(
-            &out,
-            &name,
-            &overlays[index as usize],
-            RamBackend::File {
+        let vm = launch(LaunchConfig {
+            out: &out,
+            name: &name,
+            disk: &overlays[index as usize],
+            backend: RamBackend::File {
                 path: &ram,
                 source: false,
             },
-            &guest,
-            None,
-            true,
+            guest: &guest,
+            mac_at_boot: None,
+            incoming: true,
             vcpus,
             ram_mib,
-            false,
-            None,
-            qemu_rtc_clock,
-        )?;
+            tcg: false,
+            translation_trace: None,
+            rtc_clock: qemu_rtc_clock,
+        })?;
         let mut qmp = vm.qmp()?;
         let migration = restore(&mut qmp, &state)?;
         extra_vcpu_indexes.push(parse_qemu_vcpu_indexes(
@@ -4271,8 +4288,8 @@ fn run_two_clone(
         )
     };
     let (vcpu_register_state_verified, vcpu_register_state) = if capture_vcpu_register_state {
-        let a_register_seed = 0x0a11_ce55_d15c_a11u64;
-        let b_register_seed = 0x0b0b_5eed_c0de_22u64;
+        let a_register_seed = 0x00a1_1ce5_5d15_ca11_u64;
+        let b_register_seed = 0x000b_0b5e_edc0_de22_u64;
         let a_gs_base = 0x1111_0000u64;
         let b_gs_base = 0x2222_0000u64;
         aserial.send(&format!(
@@ -4445,8 +4462,8 @@ fn run_two_clone(
     };
     let mut guest_identities = vec![a_identity_guest.clone(), b_identity_guest.clone()];
     let mut clone_identity_guests = vec![a_identity_guest.clone(), b_identity_guest.clone()];
-    let mut identity_unique = identity_matches(&a_identity_guest, &a_identity)
-        && identity_matches(&b_identity_guest, &b_identity)
+    let mut identity_unique = identity_matches(&a_identity_guest, a_identity)
+        && identity_matches(&b_identity_guest, b_identity)
         && a_identity_guest != b_identity_guest;
     let mut all_vmgenids = vec![
         a_vmgenid.clone(),
@@ -4455,7 +4472,7 @@ fn run_two_clone(
     ];
     for (_, _, _, index, identity_guest, _, vmgenid) in &extra_clones {
         let expected_identity = &clone_identities[*index as usize].machine_id;
-        identity_unique &= identity_matches(identity_guest, &expected_identity)
+        identity_unique &= identity_matches(identity_guest, expected_identity)
             && !guest_identities.contains(identity_guest);
         guest_identities.push(identity_guest.clone());
         clone_identity_guests.push(identity_guest.clone());
@@ -5222,7 +5239,7 @@ fn ssh_identities_are_unique(replies: &[String]) -> bool {
     if values.iter().all(|value| *value == "ABSENT") {
         return true;
     }
-    if values.iter().any(|value| *value == "ABSENT") {
+    if values.contains(&"ABSENT") {
         return false;
     }
     let mut fingerprints = std::collections::HashSet::new();
@@ -5333,22 +5350,22 @@ pub fn run_baseline(
         } else {
             None
         };
-        let vm = launch(
-            &out,
-            &name,
-            &disk,
-            RamBackend::Anonymous,
-            &guest,
-            Some(&mac),
-            false,
-            1,
+        let vm = launch(LaunchConfig {
+            out: &out,
+            name: &name,
+            disk: &disk,
+            backend: RamBackend::Anonymous,
+            guest: &guest,
+            mac_at_boot: Some(&mac),
+            incoming: false,
+            vcpus: 1,
             ram_mib,
             tcg,
-            translation_log
+            translation_trace: translation_log
                 .as_deref()
                 .map(|path| (path, trace_codegen_complete)),
-            None,
-        )?;
+            rtc_clock: None,
+        })?;
         let mut serial = vm.serial()?;
         serial.expect("READY", Duration::from_secs(60))?;
         serials.push(serial);

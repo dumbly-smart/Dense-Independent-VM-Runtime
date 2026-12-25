@@ -177,6 +177,19 @@ pub fn host_report() -> Value {
     })
 }
 
+pub fn require_template_support(report: &Value) -> Result<(), String> {
+    if report["kvm"]["accessible"] != true {
+        return Err(format!("/dev/kvm is not accessible: {}", report["kvm"]));
+    }
+    if report["qmp"]["template_supported"] != true {
+        return Err(format!(
+            "QEMU does not support the pinned template configuration: {}",
+            report["qmp"]
+        ));
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::{ksm_capability, kvm_capability};
@@ -204,17 +217,4 @@ mod tests {
         assert_eq!(ksm["available"], true);
         assert_eq!(ksm["counters"]["pages_shared"], 0);
     }
-}
-
-pub fn require_template_support(report: &Value) -> Result<(), String> {
-    if report["kvm"]["accessible"] != true {
-        return Err(format!("/dev/kvm is not accessible: {}", report["kvm"]));
-    }
-    if report["qmp"]["template_supported"] != true {
-        return Err(format!(
-            "QEMU does not support the pinned template configuration: {}",
-            report["qmp"]
-        ));
-    }
-    Ok(())
 }

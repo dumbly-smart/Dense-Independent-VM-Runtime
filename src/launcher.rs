@@ -858,7 +858,7 @@ fn private_ram_backend(source: &str, ram_path: &str) -> Result<String, String> {
 
 fn private_disk(source: &str, disk_path: &str) -> Result<String, String> {
     let mut fields = source.split(',').collect::<Vec<_>>();
-    if !fields.iter().any(|field| *field == "format=qcow2") {
+    if !fields.contains(&"format=qcow2") {
         return Err("template disk must use qcow2 format".into());
     }
     let file = fields

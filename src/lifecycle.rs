@@ -252,14 +252,14 @@ impl CloneRegistry {
                 )? {
                     continue;
                 }
-                if let Some(pid) = record.qemu_pid {
-                    if process_matches(
+                if let Some(pid) = record.qemu_pid
+                    && process_matches(
                         pid,
                         record.qemu_start_ticks,
                         record.qemu_boot_id.as_deref(),
-                    )? {
-                        continue;
-                    }
+                    )?
+                {
+                    continue;
                 }
                 if qmp_endpoint_reachable(&record.qmp_socket)? {
                     continue;
@@ -310,12 +310,12 @@ impl CloneRegistry {
                 record.state
             ));
         }
-        if let Some(pid) = record.qemu_pid {
-            if process_matches(pid, record.qemu_start_ticks, record.qemu_boot_id.as_deref())? {
-                return Err(format!(
-                    "clone {id} still has a live recorded QEMU PID {pid}"
-                ));
-            }
+        if let Some(pid) = record.qemu_pid
+            && process_matches(pid, record.qemu_start_ticks, record.qemu_boot_id.as_deref())?
+        {
+            return Err(format!(
+                "clone {id} still has a live recorded QEMU PID {pid}"
+            ));
         }
         if qmp_endpoint_reachable(&record.qmp_socket)? {
             return Err(format!(
@@ -405,15 +405,15 @@ impl CloneRegistry {
         let mut qmp = match crate::qmp::Qmp::connect(&record.qmp_socket, timeout) {
             Ok(qmp) => qmp,
             Err(error) => {
-                if let Some(pid) = record.qemu_pid {
-                    if !process_matches(
+                if let Some(pid) = record.qemu_pid
+                    && !process_matches(
                         pid,
                         record.qemu_start_ticks,
                         record.qemu_boot_id.as_deref(),
-                    )? && !qmp_endpoint_reachable(&record.qmp_socket)?
-                    {
-                        return self.transition(id, CloneState::Running, CloneState::Failed, None);
-                    }
+                    )?
+                    && !qmp_endpoint_reachable(&record.qmp_socket)?
+                {
+                    return self.transition(id, CloneState::Running, CloneState::Failed, None);
                 }
                 return Err(error);
             }
@@ -478,10 +478,10 @@ fn process_matches(
     expected_start_ticks: Option<u64>,
     expected_boot_id: Option<&str>,
 ) -> Result<bool, String> {
-    if let Some(expected_boot_id) = expected_boot_id {
-        if current_boot_id()? != expected_boot_id {
-            return Ok(false);
-        }
+    if let Some(expected_boot_id) = expected_boot_id
+        && current_boot_id()? != expected_boot_id
+    {
+        return Ok(false);
     }
     if let Some(expected_start_ticks) = expected_start_ticks {
         return Ok(process_start_ticks(pid)? == Some(expected_start_ticks));
