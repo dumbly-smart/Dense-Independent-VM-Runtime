@@ -346,3 +346,9 @@ merging. Full Rust tests and all KSM Python tests passed.
   count. This one synthetic-guest run does not prove queued maskable IRQ
   behavior or other device IRQ paths. Raw output and reproduction details are
   in [`results/2026-12-26/keyboard-irq-current/`](../results/2026-12-26/keyboard-irq-current/).
+- Re-ran the ignored IA32_TSC_AUX test on both vCPUs in each clone. A and B
+  wrote different values on CPU 0 and CPU 1, each sibling retained its own
+  value, and all originals were restored. This proves only this MSR on the
+  tested host/guest; other MSRs remain unverified. Raw evidence and
+  reproduction details are in
+  [`results/2026-12-26/tsc-aux-current/`](../results/2026-12-26/tsc-aux-current/).
