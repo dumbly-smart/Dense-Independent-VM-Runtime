@@ -160,3 +160,12 @@ merging. Full Rust tests and all KSM Python tests passed.
   are one-host synthetic cgroup/process measurements and do not establish
   causal or whole-host savings. See the [consolidated report](../results/2026-12-25/native-ksm/eight-clone-cgroup-divergence-6x6/README.md)
   and [raw 100% rerun](../results/2026-12-25/native-ksm/eight-clone-cgroup-divergence-100-retry-6x6/README.md).
+
+## 2026-12-25 DHCP packet validation
+
+- Tightened the Alpine identity probe's DHCP option-61 capture parser to bound
+  reads by IPv4 and UDP datagram lengths and reject IPv4 fragments. Added
+  regression cases for truncated frames, inconsistent datagram lengths, and
+  fragments. The focused guest-protocol tests (18) and full Rust suite passed.
+  This verifies parser behavior; live DHCP identity remains scoped to the
+  tested BusyBox `udhcpc` profile.

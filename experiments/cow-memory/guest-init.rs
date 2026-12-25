@@ -1139,16 +1139,20 @@ pub(crate) fn dhcpv4_client_identifier(frame: &[u8]) -> Option<Vec<u8>> {
     if ip_header_bytes < 20 || ip.len() < ip_header_bytes + 8 {
         return None;
     }
-    let fragment = u16::from_be_bytes([ip[6], ip[7]]);
-    if fragment & 0x1fff != 0 {
+    let ip_total_bytes = usize::from(u16::from_be_bytes([ip[2], ip[3]]));
+    if ip_total_bytes < ip_header_bytes + 8 || ip.len() < ip_total_bytes {
         return None;
     }
-    let udp = ip.get(ip_header_bytes..)?;
+    let fragment = u16::from_be_bytes([ip[6], ip[7]]);
+    if fragment & 0xbfff != 0 {
+        return None;
+    }
+    let udp = ip.get(ip_header_bytes..ip_total_bytes)?;
     if udp.get(0..2)? != [0, 68] || udp.get(2..4)? != [0, 67] {
         return None;
     }
     let udp_len = usize::from(u16::from_be_bytes([udp[4], udp[5]]));
-    if udp_len < 8 + 240 || udp.len() < udp_len {
+    if udp_len < 8 + 240 || udp_len != udp.len() {
         return None;
     }
     let dhcp = udp.get(8..udp_len)?;

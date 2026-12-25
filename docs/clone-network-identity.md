@@ -58,6 +58,13 @@ new machine ID. DHCP option 61 remains verified only for the tested BusyBox
 `udhcpc` profile. Arbitrary userspace RNG caches, application identity caches,
 and SSH implementations remain unknown.
 
+The test guest captures DHCP option 61 from an untagged Ethernet/IPv4
+client-to-server datagram. Its parser bounds reads by the IPv4 total length and
+UDP length, rejects fragments, and checks the UDP ports and BOOTP request
+header. Unit cases cover truncated frames, inconsistent lengths, and fragments;
+these parser checks do not broaden the live identity evidence beyond the tested
+BusyBox `udhcpc` profile.
+
 ## Live evidence
 
 On QEMU 11.1.2 and Linux 7.2.11, a generated schema-v4 template and two

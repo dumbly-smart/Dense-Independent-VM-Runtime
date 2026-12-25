@@ -25,6 +25,49 @@ fn extracts_dhcp_client_identifier_only_from_client_discover_packets() {
 }
 
 #[test]
+fn rejects_dhcp_frames_with_inconsistent_ip_and_udp_lengths() {
+    let identifier = [0x00, 0x91, 0x82, 0x73, 0x64];
+    let frame = dhcp_frame(68, 67, Some(&identifier));
+
+    let mut truncated = frame.clone();
+    truncated.pop();
+    assert_eq!(guest_init::dhcpv4_client_identifier(&truncated), None);
+
+    let mut short_ip_payload = frame.clone();
+    short_ip_payload[16..18].copy_from_slice(&(20u16 + 8 + 239).to_be_bytes());
+    assert_eq!(
+        guest_init::dhcpv4_client_identifier(&short_ip_payload),
+        None
+    );
+
+    let mut oversized_udp_payload = frame;
+    let udp_len = u16::from_be_bytes([oversized_udp_payload[38], oversized_udp_payload[39]]);
+    oversized_udp_payload[38..40].copy_from_slice(&(udp_len + 1).to_be_bytes());
+    assert_eq!(
+        guest_init::dhcpv4_client_identifier(&oversized_udp_payload),
+        None
+    );
+
+    let mut trailing_ip_payload = dhcp_frame(68, 67, Some(&identifier));
+    let ip_len = u16::from_be_bytes([trailing_ip_payload[16], trailing_ip_payload[17]]);
+    trailing_ip_payload.push(0);
+    trailing_ip_payload[16..18].copy_from_slice(&(ip_len + 1).to_be_bytes());
+    assert_eq!(
+        guest_init::dhcpv4_client_identifier(&trailing_ip_payload),
+        None
+    );
+}
+
+#[test]
+fn rejects_fragmented_dhcp_frames_even_when_the_first_fragment_has_the_identifier() {
+    let identifier = [0x00, 0x91, 0x82, 0x73, 0x64];
+    let mut frame = dhcp_frame(68, 67, Some(&identifier));
+    frame[20..22].copy_from_slice(&0x2000u16.to_be_bytes());
+
+    assert_eq!(guest_init::dhcpv4_client_identifier(&frame), None);
+}
+
+#[test]
 fn derives_a_stable_dhcp_client_identifier_from_each_machine_id() {
     let identifier = "00000000000000000000000000000001";
     let client_id = guest_init::machine_id_client_identifier(identifier).unwrap();
