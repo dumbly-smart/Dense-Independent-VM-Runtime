@@ -5,6 +5,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from probe import (
     _ensure_experiment_output,
+    _quota_enabled_for_path,
     _run_in_directory,
     backing_chain,
     build_child_generation_manifest,
@@ -21,6 +22,16 @@ from probe import (
 
 
 class RamMappingTests(unittest.TestCase):
+    def test_template_tree_quota_detection_uses_deepest_decoded_mount(self) -> None:
+        mountinfo = (
+            "1 0 8:1 / / rw,relatime - ext4 /dev/root rw,relatime\n"
+            "2 1 8:1 /quota /tmp/dense\\040space rw,relatime,usrquota - ext4 /dev/root rw,relatime,usrquota\n"
+            "3 2 8:2 / /tmp/dense\\040space/unlimited rw,relatime - ext4 /dev/data rw,relatime\n"
+        )
+
+        self.assertTrue(_quota_enabled_for_path(Path("/tmp/dense space/output"), mountinfo))
+        self.assertFalse(_quota_enabled_for_path(Path("/tmp/dense space/unlimited/output"), mountinfo))
+
     def test_template_tree_disk_budget_covers_full_migration_and_child_ram(self) -> None:
         self.assertEqual(
             required_template_tree_disk_bytes(1024**3, 64 * 1024**2),
