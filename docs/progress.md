@@ -366,3 +366,9 @@ merging. Full Rust tests and all KSM Python tests passed.
   timing evidence, but confirms pause changes guest-time behavior. Raw JSON
   and reproduction details are in
   [`results/2026-12-26/parked-timer-current/`](../results/2026-12-26/parked-timer-current/).
+- Re-ran the three-clone guest-kernel crash test. One guest panic was observed
+  within its VM; its QEMU process remained alive and the other clones
+  survived. This is synthetic-guest evidence for process/guest crash
+  isolation, not every device or host failure mode. The raw JSON and
+  reproduction details are in
+  [`results/2026-12-26/guest-crash-current/`](../results/2026-12-26/guest-crash-current/).
