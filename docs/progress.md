@@ -216,3 +216,9 @@ merging. Full Rust tests and all KSM Python tests passed.
   133,035 KiB before the 32 MiB A-only write and 165,556 KiB after. The shared
   RAM file had 191,868 KiB resident. RAM/disk/identity checks passed; OOM was
   skipped. This is one process-PSS sample and excludes KVM/kernel memory.
+- A four-clone run at 1 GiB each passed the same Alpine identity, DHCP,
+  VMGenID, RAM/disk, and sibling-survival checks. With 4 GiB configured total,
+  aggregate baseline QEMU PSS was 858,090 KiB and clone PSS was 212,278 KiB
+  before the A-only 32 MiB write and 245,398 KiB after. Overlay allocation
+  (69,681,152 bytes) was below the four baseline disks (86,786,048 bytes) in
+  this sample. PSS excludes kernel/KVM memory; no general storage claim follows.

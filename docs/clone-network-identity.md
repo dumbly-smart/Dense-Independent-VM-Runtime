@@ -102,3 +102,11 @@ These exclude kernel/KVM memory and are single samples, not whole-host savings
 claims. Overlay allocation exceeded baseline disk allocation in all three
 samples. Full measurements and limits:
 [`configurable-RAM report`](../results/2026-12-26/configurable-ram/README.md).
+
+A separate four-clone run at 1 GiB per guest verified unique MACs, machine
+IDs, SSH host keys, DHCP identifiers and leases, VMGenID reseeding, RAM/disk
+isolation, template integrity, and survival of the remaining clones after
+clone 1 was stopped. Baseline QEMU-process PSS was 858,090 KiB; clone PSS was
+212,278 KiB before and 245,398 KiB after A's 32 MiB write. The four overlays
+allocated less disk space than the conventional baseline in this sample.
+These figures exclude kernel/KVM memory and do not generalize from one run.

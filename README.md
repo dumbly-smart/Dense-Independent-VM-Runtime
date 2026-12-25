@@ -337,6 +337,12 @@ do not show a disk saving: the two overlays allocated 68,493,312 bytes versus
 43,393,024 bytes for the baseline disks. See the
 [raw results and full limits](results/2026-12-26/configurable-ram/README.md).
 
+A separate four-clone run at 1 GiB per guest measured 858,090 KiB baseline
+process PSS and 212,278 KiB clone PSS before divergence; clone PSS reached
+245,398 KiB after A's 32 MiB write. In that one run, the four clone overlays
+allocated less than the conventional disks. This remains process-level,
+single-run evidence with kernel memory excluded.
+
 ### Eight guests as they diverge
 
 In a persistent-clone sweep, each of eight guests wrote independently to

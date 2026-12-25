@@ -5,8 +5,8 @@
 Both `densevm probe` and `densevm benchmark baseline` now accept `--ram-mib`.
 The accepted values are 64 through 8192 MiB in 64 MiB steps; the default stays
 256 MiB. The probe keeps its 2 GiB available-memory floor and scales its
-calculated budget with configured RAM. The records below use 128 MiB, 1,024
-MiB, and 2,048 MiB per guest.
+calculated budget with configured RAM. The records below cover 2 guests at 128
+MiB, 1,024 MiB, and 2,048 MiB per guest, plus 4 guests at 1,024 MiB each.
 
 The guest fixture was Alpine 3.24.2 with BusyBox `udhcpc`, OpenSSH
 `10.3_p1-r2`, and `apk-tools-static` `3.0.15-r0`. Its kernel matched host
@@ -28,14 +28,17 @@ cargo run -- probe --guest /path/to/alpine-identity-fixture \
 cargo run -- probe --guest /path/to/alpine-identity-fixture \
   --count 2 --ram-mib 2048 --skip-guest-oom \
   --out /tmp/densevm-identity-ram2048
+cargo run -- probe --guest /path/to/alpine-identity-fixture \
+  --count 4 --ram-mib 1024 --skip-guest-oom \
+  --out /tmp/densevm-identity-ram1024-count4
 ```
 
 The one-VM baseline command verified that QEMU received `-m 128M` and reached
-`READY` in 2,410 ms. The two-clone runs verified both clone identities and
+`READY` in 2,410 ms. The clone runs verified each clone's identity and
 DHCP client identifiers, SSH host-key rotation, VMGenID-triggered kernel RNG
 reseed events, RAM and disk isolation, backing integrity, unchanged template
 RAM, and clone B's continued operation after clone A was killed. The separate
-guest OOM workload was skipped in all three runs.
+guest OOM workload was skipped in every run.
 
 The clone results record the selected `-m` size on each QEMU process and the
 same size on the shared RAM backend. Fixture provenance is saved in
@@ -49,17 +52,18 @@ pinned as follows:
 | Built guest kernel | `e1d8a4077ebd6920733e9e92110addf5cd2f37f383fc38295bff94f311b426e2` |
 | Built guest disk | `6e515102ee8b990a7f5d9d19709f4b2924a893873e9a08609497191d048d930e` |
 
-## Two-clone measurements at three sizes
+## RAM and clone-count measurements
 
 Each run measured the conventional baseline at readiness and the restored
 clones before deliberate divergence. Both use QEMU 11.1.4/KVM on Linux
 `6.18.68-1-lts`.
 
-| RAM per guest | Configured clone RAM total | Conventional aggregate QEMU PSS | Clone PSS before write | Clone PSS after A writes 32 MiB | Baseline disk allocation | Clone overlay allocation |
-| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 128 MiB | 256 MiB | 342,937 KiB | 139,733 KiB | 172,279 KiB | 43,393,024 B | 69,083,136 B |
-| 1,024 MiB | 2,048 MiB | 431,827 KiB | 130,839 KiB | 163,619 KiB | 43,393,024 B | 68,493,312 B |
-| 2,048 MiB | 4,096 MiB | 467,983 KiB | 133,035 KiB | 165,556 KiB | 43,393,024 B | 68,493,312 B |
+| RAM per guest | Clones | Configured RAM total | Conventional aggregate QEMU PSS | Clone PSS before write | Clone PSS after A writes 32 MiB | Baseline disk allocation | Clone overlay allocation |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 128 MiB | 2 | 256 MiB | 342,937 KiB | 139,733 KiB | 172,279 KiB | 43,393,024 B | 69,083,136 B |
+| 1,024 MiB | 2 | 2,048 MiB | 431,827 KiB | 130,839 KiB | 163,619 KiB | 43,393,024 B | 68,493,312 B |
+| 2,048 MiB | 2 | 4,096 MiB | 467,983 KiB | 133,035 KiB | 165,556 KiB | 43,393,024 B | 68,493,312 B |
+| 1,024 MiB | 4 | 4,096 MiB | 858,090 KiB | 212,278 KiB | 245,398 KiB | 86,786,048 B | 69,681,152 B |
 
 Before divergence, clone process PSS was 59%, 70%, and 72% lower than the
 conventional baseline at 128 MiB, 1,024 MiB, and 2,048 MiB per guest. After A
@@ -70,6 +74,13 @@ RAM file had 191,868 KiB resident before the write. The guest configuration
 does not translate to a claim that all 4 GiB fit in 133 MiB. Overlay allocation
 exceeded ordinary baseline disks in all samples, so this workload showed no
 disk space saving.
+
+The separate four-guest, 1 GiB run measured 8,670,700 KiB available against a
+4,718,592 KiB preflight requirement. Process PSS was 75% lower before and 71%
+lower after A's write than the four-VM baseline. The template RAM file had
+173,360 KiB resident. Clone overlays allocated 19.7% less than the four
+baseline disks in this one run; this does not establish a general disk-space
+benefit.
 
 ## Limits
 
@@ -90,3 +101,4 @@ Raw machine-readable outputs:
 - [`two-clone-identity-128m.json`](two-clone-identity-128m.json)
 - [`two-clone-identity-1024m.json`](two-clone-identity-1024m.json)
 - [`two-clone-identity-2048m.json`](two-clone-identity-2048m.json)
+- [`four-clone-identity-1024m.json`](four-clone-identity-1024m.json)
