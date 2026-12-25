@@ -251,8 +251,8 @@ The vCPU-state probe now records CR0, CR2, CR3, CR4, and EFER for each CPU index
 ## Configurable guest RAM and Alpine identity validation
 
 The 2026-12-26 Alpine runs exercised two clones at 128 MiB, 1,024 MiB, and
-2,048 MiB per guest, plus 4 clones at 1,024 MiB, 8 at 512 MiB, and 16 at
-128 MiB. Each completed run checked distinct MACs, machine IDs, SSH host keys,
+2,048 MiB per guest, plus 4 clones at 1,024 MiB, 8 at 128 MiB and 512 MiB,
+and 16 at 128 MiB. Each completed run checked distinct MACs, machine IDs, SSH host keys,
 DHCP client identifiers, VMGenID-triggered guest RNG reseeding, RAM/disk
 isolation, and sibling survival after stopping clone A. At the 16-clone point,
 aggregate QEMU-process PSS was 758,676 KiB before and 791,408 KiB after A's

@@ -350,6 +350,13 @@ divergence. Clone PSS reached 399,748 KiB after A's 32 MiB write, and all eight
 clones passed identity and isolation checks. The raw record and caveats are in
 the [configurable-RAM report](results/2026-12-26/configurable-ram/README.md).
 
+An eight-clone run at 128 MiB per guest (1 GiB configured total) measured
+1,324,986 KiB baseline process PSS and 405,244 KiB clone PSS before divergence;
+after A's 32 MiB write, clone PSS was 437,617 KiB. The clone PSS reductions
+were 69% before and 67% after the write. This single QEMU-process sample
+excludes KVM/kernel memory; the raw data and limits are in the same
+[configurable-RAM report](results/2026-12-26/configurable-ram/README.md).
+
 The 16-clone run used 128 MiB per guest (2 GiB configured total). Baseline
 process PSS was 2,637,575 KiB, compared with 758,676 KiB for clones before the
 write and 791,408 KiB afterward. The 16 clones passed identity and isolation

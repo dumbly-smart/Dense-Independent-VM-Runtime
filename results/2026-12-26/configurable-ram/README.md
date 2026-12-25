@@ -72,6 +72,7 @@ clones before deliberate divergence. Both use QEMU 11.1.4/KVM on Linux
 | 2,048 MiB | 2 | 4,096 MiB | 467,983 KiB | 133,035 KiB | 165,556 KiB | 43,393,024 B | 68,493,312 B |
 | 1,024 MiB | 4 | 4,096 MiB | 858,090 KiB | 212,278 KiB | 245,398 KiB | 86,786,048 B | 69,681,152 B |
 | 512 MiB | 8 | 4,096 MiB | 1,651,711 KiB | 366,770 KiB | 399,748 KiB | 173,572,096 B | 72,581,120 B |
+| 128 MiB | 8 | 1,024 MiB | 1,324,986 KiB | 405,244 KiB | 437,617 KiB | 173,572,096 B | 72,581,120 B |
 | 128 MiB | 16 | 2,048 MiB | 2,637,575 KiB | 758,676 KiB | 791,408 KiB | 347,144,192 B | 77,332,480 B |
 
 Before divergence, clone process PSS was 59%, 70%, and 72% lower than the
@@ -98,6 +99,15 @@ RAM file had 169,008 KiB resident and the clones resumed in 6,058 ms. The eight
 overlays allocated 58.2% less than the baseline disks in this sample; workload
 and filesystem effects still prevent treating that single comparison as a
 general storage guarantee.
+
+An additional eight-guest run at 128 MiB each measured 4,532,364 KiB available
+against a 2,097,152 KiB requirement. Baseline QEMU-process PSS was 1,324,986
+KiB; clone PSS was 405,244 KiB before and 437,617 KiB after A's write, 69% and
+67% below baseline respectively. The template file had 130,944 KiB resident,
+and clone startup took 6,362 ms. All eight clones passed identity, DHCP,
+VMGenID, RAM/disk, template-integrity, and sibling-survival checks. Overlay
+allocation was 58.2% below baseline disk allocation in this sample. Raw JSON:
+[eight-clone 128 MiB result](eight-clone-identity-128m.json).
 
 The sixteen-guest, 128 MiB run measured 5,604,140 KiB available against a
 2,621,440 KiB preflight requirement. Aggregate clone PSS was 71% lower before

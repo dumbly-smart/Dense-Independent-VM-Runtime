@@ -248,3 +248,12 @@ merging. Full Rust tests and all KSM Python tests passed.
   resume time was 12,888 ms. These are sequential samples on one host and
   fixture. See the [experiment report](../results/2026-12-26/configurable-ram/README.md)
   and its linked raw JSON.
+- Added an eight-guest, 128 MiB Alpine run under the revised gate: 4,532,364
+  KiB available versus 2,097,152 KiB required. Baseline PSS was 1,324,986 KiB;
+  clone PSS was 405,244 KiB before and 437,617 KiB after the A-only 32 MiB
+  write. All identity, DHCP, VMGenID, RAM/disk, template-integrity, and
+  sibling-survival checks passed. The 130,944 KiB template-file residency and
+  6,362 ms clone startup are process/cache observations, not a full host-memory
+  accounting. See the
+  [configurable-RAM report](../results/2026-12-26/configurable-ram/README.md)
+  and [raw JSON](../results/2026-12-26/configurable-ram/eight-clone-identity-128m.json).
