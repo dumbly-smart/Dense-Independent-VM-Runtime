@@ -67,6 +67,15 @@ fn available_disk_bytes(path: &Path) -> Result<u64, String> {
 fn require_probe_disk_space(path: &Path, count: u32, ram_mib: u64) -> Result<(), String> {
     let available = available_disk_bytes(path)?;
     let required = required_probe_disk_free_bytes(count, ram_mib);
+    check_probe_disk_space(available, required, count, ram_mib)
+}
+
+fn check_probe_disk_space(
+    available: u64,
+    required: u64,
+    count: u32,
+    ram_mib: u64,
+) -> Result<(), String> {
     if available < required {
         return Err(format!(
             "need {required} bytes free disk space for {count} VMs and {ram_mib} MiB guest RAM; found {available}"
@@ -621,6 +630,19 @@ mod login_tests {
     fn probe_disk_preflight_scales_with_guest_count_and_ram() {
         assert_eq!(required_probe_disk_free_bytes(2, 128), 805_306_368);
         assert_eq!(required_probe_disk_free_bytes(16, 128), 1_744_830_464);
+    }
+
+    #[test]
+    fn probe_disk_preflight_allows_exact_budget_and_refuses_one_byte_short() {
+        let required = required_probe_disk_free_bytes(2, 128);
+        assert!(check_probe_disk_space(required, required, 2, 128).is_ok());
+        assert_eq!(
+            check_probe_disk_space(required - 1, required, 2, 128),
+            Err(format!(
+                "need {required} bytes free disk space for 2 VMs and 128 MiB guest RAM; found {}",
+                required - 1
+            ))
+        );
     }
 
     #[test]
