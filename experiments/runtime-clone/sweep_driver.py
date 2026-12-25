@@ -54,7 +54,7 @@ def summarize_run(
 
 
 def _run(command: list[str]) -> subprocess.CompletedProcess[str]:
-    completed = subprocess.run(command, capture_output=True, text=True)
+    completed = subprocess.run(command, capture_output=True, text=True, check=False)
     if completed.returncode:
         detail = completed.stderr.strip() or completed.stdout.strip()
         raise RuntimeError(f"command failed ({completed.returncode}): {command[0]}: {detail}")

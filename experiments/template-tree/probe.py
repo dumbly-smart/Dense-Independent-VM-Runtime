@@ -824,7 +824,7 @@ def _run_in_directory(template_dir: Path, out: Path) -> dict[str, Any]:
     parent = VM(parent_process, parent_qmp, parent_serial, parent_login)
     child_full_state = out / "child-full.migration"
     try:
-        parent_restore = restore(parent.qmp, machine_state, ignore_shared=True)
+        restore(parent.qmp, machine_state, ignore_shared=True)
         parent_identity = prepare_identity(parent.serial)
         initial_ram = parent.serial.command("ram-read", "RAM ")
         initial_disk = parent.serial.command("disk-read", "DISK ")

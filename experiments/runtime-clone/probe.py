@@ -20,7 +20,7 @@ PROBE_REGION_MIB = 32
 
 
 def command_json(command: list[str]) -> Any:
-    result = subprocess.run(command, capture_output=True, text=True)
+    result = subprocess.run(command, capture_output=True, text=True, check=False)
     if result.returncode:
         raise RuntimeError(f"command failed ({result.returncode}): {command}: {result.stderr}")
     try:

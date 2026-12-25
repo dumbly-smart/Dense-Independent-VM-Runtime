@@ -237,7 +237,9 @@ def run_sweep(args: argparse.Namespace) -> pathlib.Path:
             "--divergence-percent",
             str(percentage),
         ]
-        completed = subprocess.run(command, capture_output=True, text=True, timeout=300)
+        completed = subprocess.run(
+            command, capture_output=True, text=True, timeout=300, check=False
+        )
         command_record = {
             "command": command,
             "exit_code": completed.returncode,

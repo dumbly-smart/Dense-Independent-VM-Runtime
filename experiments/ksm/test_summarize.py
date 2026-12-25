@@ -250,6 +250,7 @@ class KsmSummaryTests(unittest.TestCase):
             good.write_text(json.dumps(sample_result(0)))
             result = subprocess.run(
                 [sys.executable, str(SCRIPT), str(bad), str(good), str(root / "summary.json")],
+                check=False,
                 capture_output=True,
                 text=True,
             )
@@ -268,6 +269,7 @@ class KsmSummaryTests(unittest.TestCase):
             ksm_path.write_text(json.dumps(ksm))
             result = subprocess.run(
                 [sys.executable, str(SCRIPT), str(control_path), str(ksm_path), str(root / "summary.json")],
+                check=False,
                 capture_output=True,
                 text=True,
             )

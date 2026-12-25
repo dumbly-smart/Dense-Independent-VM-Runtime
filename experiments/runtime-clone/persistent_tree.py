@@ -113,7 +113,7 @@ def run_command(
     result: dict[str, Any], binary: pathlib.Path, arguments: list[str], timeout: int = 90
 ) -> tuple[dict[str, Any], str]:
     completed = subprocess.run(
-        [str(binary), *arguments], capture_output=True, text=True, timeout=timeout
+        [str(binary), *arguments], capture_output=True, text=True, timeout=timeout, check=False
     )
     step = {
         "command": [binary.name, *arguments],
