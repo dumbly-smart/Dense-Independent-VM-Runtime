@@ -31,6 +31,9 @@ def sample_result(offset: int, ksm_run: int = 0) -> dict:
             "cgroup_memory_at_measurement": {
                 "status": "measured",
                 "current_bytes": 900 + offset,
+                "memory_peak_bytes": 1100 + offset,
+                "memory_limit": "max",
+                "memory_max_bytes": None,
                 "memory_stat": {"anon": 450 + offset, "file": 350, "kernel": 70, "pagetables": 8, "sec_pagetables": 4},
                 "memory_events": {"high": 0, "max": 0, "oom": 0, "oom_kill": 0, "oom_group_kill": 0},
             },
@@ -68,6 +71,9 @@ def sample_result(offset: int, ksm_run: int = 0) -> dict:
                 "cgroup_memory": {
                     "status": "measured",
                     "current_bytes": 1000 + offset,
+                    "memory_peak_bytes": 1200 + offset,
+                    "memory_limit": "max",
+                    "memory_max_bytes": None,
                     "memory_stat": {"anon": 500 + offset, "file": 400, "kernel": 80, "pagetables": 10, "sec_pagetables": 4},
                     "memory_events": {"high": 0, "max": 0, "oom": 0, "oom_kill": 0, "oom_group_kill": 0},
                 },
@@ -108,6 +114,9 @@ def sample_result(offset: int, ksm_run: int = 0) -> dict:
                 "cgroup_memory": {
                     "status": "measured",
                     "current_bytes": 1200 + offset,
+                    "memory_peak_bytes": 1300 + offset,
+                    "memory_limit": "max",
+                    "memory_max_bytes": None,
                     "memory_stat": {"anon": 550 + offset, "file": 500, "kernel": 100, "pagetables": 15, "sec_pagetables": 4},
                     "memory_events": {"high": 0, "max": 0, "oom": 0, "oom_kill": 0, "oom_group_kill": 0},
                 },
@@ -195,8 +204,10 @@ class KsmSummaryTests(unittest.TestCase):
         self.assertEqual(summary["with_ksm"]["ksm_counter_deltas"]["pages_sharing"], 6)
         self.assertEqual(summary["with_ksm"]["ksmd_cpu_ticks_delta"], 4)
         self.assertEqual(summary["control"]["cgroup_memory"]["divergence_phase_delta"]["current_bytes"], 200)
+        self.assertEqual(summary["control"]["cgroup_memory"]["divergence_phase_delta"]["memory_peak_bytes"], 100)
         self.assertEqual(summary["control"]["cgroup_memory"]["divergence_phase_delta"]["memory_stat"]["anon"], 50)
         self.assertEqual(summary["paired_cgroup_memory_differences_bytes"]["baseline"]["current_bytes"], -10)
+        self.assertEqual(summary["paired_cgroup_memory_differences_bytes"]["baseline"]["memory_peak_bytes"], -10)
         self.assertEqual(summary["paired_cgroup_memory_differences_bytes"]["baseline_to_clone_delta"]["current_bytes"], 0)
         self.assertEqual(summary["paired_cgroup_memory_differences_bytes"]["divergence_phase_delta"]["current_bytes"], 0)
         self.assertEqual(summary["paired_cgroup_memory_differences_bytes"]["divergence_phase_delta"]["memory_stat"]["file"], 0)

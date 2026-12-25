@@ -58,11 +58,11 @@ class RepeatSummaryTests(unittest.TestCase):
                     "ksmd_cpu_ticks_delta": 3,
                 },
                 "paired_cgroup_memory_differences_bytes": {
-                        "baseline": {"current_bytes": 800 + delta, "memory_stat": {"anon": 100 + delta, "file": 400}},
-                        "clones_before_divergence": {"current_bytes": 900 + delta, "memory_stat": {"anon": 150 + delta, "file": 450}},
-                        "clones_after_divergence": {"current_bytes": 1000 + delta, "memory_stat": {"anon": 200 + delta, "file": 500}},
-                        "baseline_to_clone_delta": {"current_bytes": 100, "memory_stat": {"anon": 50, "file": 50}},
-                        "divergence_phase_delta": {"current_bytes": 20 + delta, "memory_stat": {"anon": 10 + delta, "file": 15}},
+                        "baseline": {"current_bytes": 800 + delta, "memory_peak_bytes": 900 + delta, "memory_stat": {"anon": 100 + delta, "file": 400}},
+                        "clones_before_divergence": {"current_bytes": 900 + delta, "memory_peak_bytes": 1000 + delta, "memory_stat": {"anon": 150 + delta, "file": 450}},
+                        "clones_after_divergence": {"current_bytes": 1000 + delta, "memory_peak_bytes": 1100 + delta, "memory_stat": {"anon": 200 + delta, "file": 500}},
+                        "baseline_to_clone_delta": {"current_bytes": 100, "memory_peak_bytes": 100, "memory_stat": {"anon": 50, "file": 50}},
+                        "divergence_phase_delta": {"current_bytes": 20 + delta, "memory_peak_bytes": 30 + delta, "memory_stat": {"anon": 10 + delta, "file": 15}},
                 },
             }
         summary = repeat.summarize_trials([
@@ -86,9 +86,12 @@ class RepeatSummaryTests(unittest.TestCase):
         self.assertEqual(summary["with_ksm_process_ksm_profit_bytes_after"]["median"], 17)
         self.assertEqual(summary["with_ksm_process_ksm_mergeable_clones_after"]["median"], 1)
         self.assertEqual(summary["paired_baseline_cgroup_current_bytes"]["median"], 810)
+        self.assertEqual(summary["paired_baseline_cgroup_peak_bytes"]["median"], 910)
         self.assertEqual(summary["paired_clones_after_cgroup_current_bytes"]["median"], 1010)
+        self.assertEqual(summary["paired_clones_after_cgroup_peak_bytes"]["median"], 1110)
         self.assertEqual(summary["paired_cgroup_baseline_to_clone_current_delta_bytes"]["median"], 100)
         self.assertEqual(summary["paired_cgroup_divergence_current_delta_bytes"]["median"], 30)
+        self.assertEqual(summary["paired_cgroup_divergence_peak_delta_bytes"]["median"], 40)
         self.assertEqual(summary["paired_cgroup_divergence_anon_delta_bytes"]["median"], 20)
         self.assertEqual(summary["paired_cgroup_divergence_file_delta_bytes"]["median"], 15)
         self.assertIsNone(summary["paired_cgroup_divergence_kernel_delta_bytes"]["median"])

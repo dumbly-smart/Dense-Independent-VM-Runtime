@@ -103,9 +103,10 @@ The selected order is stored in each trial's `run-status.json` and in
 `summary.json`. The summary also reports arm-order counts and separate medians
 and ranges for each order. When the probe exposes cgroup-v2 accounting, each
 paired arm summary preserves `memory.current`, selected `memory.stat` fields,
-and memory-event counters at the conventional baseline, before divergence,
-and after divergence. It reports baseline-to-clone and divergence-phase
-deltas plus control-minus-KSM differences; missing accounting stays unknown.
+`memory.peak`, and memory-event counters at the conventional baseline, before
+divergence, and after divergence. It reports baseline-to-clone and
+divergence-phase deltas plus control-minus-KSM differences; missing accounting
+stays unknown.
 The divergence interval begins after clone startup and the initial KSM scan,
 so it does not estimate the full memory cost of creating or merging the clones.
 

@@ -53,6 +53,12 @@ still depend on separate cgroup cache charges, and the baseline snapshot's
 `memory.current` difference itself reversed substantially with arm order.
 They are descriptive accounting, not a causal estimate of KSM's net saving.
 
+The paired `memory.peak` counter did not increase after the baseline stage in
+any pair; baseline-to-clone and divergence-phase peak deltas were zero in all
+six. Since it is a high-water counter and the conventional baseline phase
+already set the peak, it provides no evidence about incremental clone savings
+in this run.
+
 The process PSS differences were positive in both order groups: their medians
 were 14,656 KiB for control-first and 16,707 KiB for KSM-first. Three pairs per
 order are descriptive only and do not establish causation or remove host

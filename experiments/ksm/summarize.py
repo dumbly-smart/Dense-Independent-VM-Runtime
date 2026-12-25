@@ -174,6 +174,11 @@ def _cgroup_memory_summary(data: dict[str, Any]) -> dict[str, Any]:
         current = raw.get("current_bytes")
         stage = {
             "current_bytes": current if type(current) is int else None,
+            "memory_peak_bytes": raw.get("memory_peak_bytes")
+            if type(raw.get("memory_peak_bytes")) is int else None,
+            "memory_limit": raw.get("memory_limit") if isinstance(raw.get("memory_limit"), str) else None,
+            "memory_max_bytes": raw.get("memory_max_bytes")
+            if type(raw.get("memory_max_bytes")) is int else None,
             "memory_stat": {
                 key: raw_stat.get(key) if type(raw_stat.get(key)) is int else None
                 for key in CGROUP_MEMORY_STAT_FIELDS
@@ -198,6 +203,8 @@ def _cgroup_memory_summary(data: dict[str, Any]) -> dict[str, Any]:
         return {
             "current_bytes": after["current_bytes"] - before["current_bytes"]
             if after["current_bytes"] is not None and before["current_bytes"] is not None else None,
+            "memory_peak_bytes": after["memory_peak_bytes"] - before["memory_peak_bytes"]
+            if after["memory_peak_bytes"] is not None and before["memory_peak_bytes"] is not None else None,
             "memory_stat": {
                 key: after["memory_stat"][key] - before["memory_stat"][key]
                 if after["memory_stat"][key] is not None and before["memory_stat"][key] is not None else None
@@ -232,6 +239,8 @@ def _paired_cgroup_differences(control: dict[str, Any], with_ksm: dict[str, Any]
         result[phase] = {
             "current_bytes": control_phase["current_bytes"] - ksm_phase["current_bytes"]
             if control_phase.get("current_bytes") is not None and ksm_phase.get("current_bytes") is not None else None,
+            "memory_peak_bytes": control_phase["memory_peak_bytes"] - ksm_phase["memory_peak_bytes"]
+            if control_phase.get("memory_peak_bytes") is not None and ksm_phase.get("memory_peak_bytes") is not None else None,
             "memory_stat": {
                 key: control_phase["memory_stat"][key] - ksm_phase["memory_stat"][key]
                 if control_phase["memory_stat"].get(key) is not None and ksm_phase["memory_stat"].get(key) is not None else None
