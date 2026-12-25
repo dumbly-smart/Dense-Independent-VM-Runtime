@@ -37,6 +37,14 @@ the order effect and is not a defensible estimate of KSM savings. Cgroup
 totals remain inconclusive because separate scopes do not ensure equal
 page-cache residency or charge ownership.
 
+The summary also compares growth from each arm's `before_divergence` snapshot
+to `after_divergence`. Median control-minus-KSM growth was −466,944 bytes for
+`memory.current` (range −1,077,248 to +806,912), +69,632 bytes for `anon`, and
+0 bytes for `file`. This interval starts after clone startup and the initial
+KSM scan, so it does not measure the full memory cost or savings from creating
+and merging the clones. These small interval deltas cannot resolve the large
+between-arm snapshot-charge differences.
+
 The process PSS differences were positive in both order groups: their medians
 were 14,656 KiB for control-first and 16,707 KiB for KSM-first. Three pairs per
 order are descriptive only and do not establish causation or remove host

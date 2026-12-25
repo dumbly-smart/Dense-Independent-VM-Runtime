@@ -101,7 +101,12 @@ even pairs with KSM. This balances a fixed first-arm effect across an even
 number of trials; it does not remove cache noise or other host interference.
 The selected order is stored in each trial's `run-status.json` and in
 `summary.json`. The summary also reports arm-order counts and separate medians
-and ranges for each order.
+and ranges for each order. When the probe exposes cgroup-v2 accounting, each
+paired arm summary preserves `memory.current`, selected `memory.stat` fields,
+and memory-event counters before and after the divergence phase. It reports
+within-probe growth and control-minus-KSM differences; missing accounting stays
+unknown. This interval begins after clone startup and the initial KSM scan, so
+it does not estimate the full memory cost of creating or merging the clones.
 
 ```sh
 experiments/cgroup/run-ksm-repeat.sh \

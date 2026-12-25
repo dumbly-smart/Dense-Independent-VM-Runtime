@@ -17,6 +17,14 @@ COUNTER_SCOPE_WARNING = (
     "KSM counters and ksmd CPU ticks are host-global; concurrent host workloads "
     "can affect these deltas and they cannot be attributed solely to DenseVM."
 )
+CGROUP_MEMORY_STAT_FIELDS = (
+    "anon",
+    "file",
+    "kernel",
+    "pagetables",
+    "sec_pagetables",
+)
+CGROUP_EVENT_FIELDS = ("high", "max", "oom", "oom_kill", "oom_group_kill")
 
 
 def read_probe(path: Path) -> dict[str, Any]:
@@ -142,6 +150,73 @@ def _count_process_ksm_flag(data: dict[str, Any], field: str) -> dict[str, int |
     return result
 
 
+def _cgroup_memory_summary(data: dict[str, Any]) -> dict[str, Any]:
+    snapshots = data.get("snapshots", {})
+    result: dict[str, Any] = {"status": "unavailable", "before": None, "after": None, "growth": None}
+    parsed: dict[str, dict[str, Any]] = {}
+    for phase, label in (("before_divergence", "before"), ("after_divergence", "after")):
+        phase_data = snapshots.get(phase, {}) if isinstance(snapshots, dict) else {}
+        raw = phase_data.get("cgroup_memory") if isinstance(phase_data, dict) else None
+        if not isinstance(raw, dict) or raw.get("status") != "measured":
+            continue
+        raw_stat = raw.get("memory_stat") if isinstance(raw.get("memory_stat"), dict) else {}
+        raw_events = raw.get("memory_events") if isinstance(raw.get("memory_events"), dict) else {}
+        current = raw.get("current_bytes")
+        parsed[label] = {
+            "current_bytes": current if type(current) is int else None,
+            "memory_stat": {
+                key: raw_stat.get(key) if type(raw_stat.get(key)) is int else None
+                for key in CGROUP_MEMORY_STAT_FIELDS
+            },
+            "memory_events": {
+                key: raw_events.get(key) if type(raw_events.get(key)) is int else None
+                for key in CGROUP_EVENT_FIELDS
+            },
+        }
+    if not parsed:
+        return result
+    result["status"] = "measured" if len(parsed) == 2 else "partial"
+    result["before"] = parsed.get("before")
+    result["after"] = parsed.get("after")
+    if len(parsed) == 2:
+        before, after = parsed["before"], parsed["after"]
+        result["growth"] = {
+            "current_bytes": after["current_bytes"] - before["current_bytes"]
+            if after["current_bytes"] is not None and before["current_bytes"] is not None else None,
+            "memory_stat": {
+                key: after["memory_stat"][key] - before["memory_stat"][key]
+                if after["memory_stat"][key] is not None and before["memory_stat"][key] is not None else None
+                for key in CGROUP_MEMORY_STAT_FIELDS
+            },
+            "memory_events": {
+                key: after["memory_events"][key] - before["memory_events"][key]
+                if after["memory_events"][key] is not None and before["memory_events"][key] is not None else None
+                for key in CGROUP_EVENT_FIELDS
+            },
+        }
+    return result
+
+
+def _paired_cgroup_differences(control: dict[str, Any], with_ksm: dict[str, Any]) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    for phase in ("before", "after", "growth"):
+        control_phase = control.get("cgroup_memory", {}).get(phase)
+        ksm_phase = with_ksm.get("cgroup_memory", {}).get(phase)
+        if not isinstance(control_phase, dict) or not isinstance(ksm_phase, dict):
+            result[phase] = None
+            continue
+        result[phase] = {
+            "current_bytes": control_phase["current_bytes"] - ksm_phase["current_bytes"]
+            if control_phase.get("current_bytes") is not None and ksm_phase.get("current_bytes") is not None else None,
+            "memory_stat": {
+                key: control_phase["memory_stat"][key] - ksm_phase["memory_stat"][key]
+                if control_phase["memory_stat"].get(key) is not None and ksm_phase["memory_stat"].get(key) is not None else None
+                for key in CGROUP_MEMORY_STAT_FIELDS
+            },
+        }
+    return result
+
+
 def _run_summary(data: dict[str, Any], source: Path, ksm_requested: bool) -> dict[str, Any]:
     telemetry = data["ksm_telemetry"]
     return {
@@ -157,6 +232,7 @@ def _run_summary(data: dict[str, Any], source: Path, ksm_requested: bool) -> dic
         "process_ksm_profit_bytes": _sum_process_ksm_stat(data, "ksm_process_profit"),
         "process_ksm_mergeable_clones": _count_process_ksm_flag(data, "ksm_mergeable"),
         "process_ksm_merge_any_clones": _count_process_ksm_flag(data, "ksm_merge_any"),
+        "cgroup_memory": _cgroup_memory_summary(data),
         "ksm_counter_deltas": _counter_deltas(data),
         "ksmd_cpu_ticks_delta": telemetry.get("ksmd_cpu_ticks_delta"),
         "ksm_telemetry_scope": telemetry.get("scope"),
@@ -216,6 +292,8 @@ def summarize(control_path: Path, ksm_path: Path) -> dict[str, Any]:
             f"control={control_run!r}, with_ksm={with_ksm_run!r} "
             "(expected 0/1 or pre-enabled 1/1)"
         )
+    control_summary = _run_summary(control, control_path, False)
+    ksm_summary = _run_summary(with_ksm, ksm_path, True)
     return {
         "schema_version": 1,
         "experiment": "template-cow-versus-template-cow-plus-ksm",
@@ -233,8 +311,9 @@ def summarize(control_path: Path, ksm_path: Path) -> dict[str, Any]:
             "kvm_accessible": control_host["kvm"]["accessible"],
         },
         "counter_scope_warning": COUNTER_SCOPE_WARNING,
-        "control": _run_summary(control, control_path, False),
-        "with_ksm": _run_summary(with_ksm, ksm_path, True),
+        "control": control_summary,
+        "with_ksm": ksm_summary,
+        "paired_cgroup_memory_differences_bytes": _paired_cgroup_differences(control_summary, ksm_summary),
     }
 
 

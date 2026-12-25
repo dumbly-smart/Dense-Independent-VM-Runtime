@@ -18,7 +18,7 @@
   },
   "counter_scope_warning": "KSM counters and ksmd CPU ticks are host-global; concurrent host workloads can affect these deltas and they cannot be attributed solely to DenseVM.",
   "control": {
-    "source_result": "/tmp/densevm-ksm-03-8yfm_s4w/pair/template-cow/result.json",
+    "source_result": "results/2026-12-25/native-ksm/eight-clone-cgroup-balanced-order-6/trial-03/template-cow-result.json",
     "ksm_requested": false,
     "clone_pss_kib": {
       "before": 311240,
@@ -60,6 +60,60 @@
       "before": 0,
       "after": 0
     },
+    "cgroup_memory": {
+      "status": "measured",
+      "before": {
+        "current_bytes": 718983168,
+        "memory_stat": {
+          "anon": 291016704,
+          "file": 413683712,
+          "kernel": 12566528,
+          "pagetables": 4259840,
+          "sec_pagetables": 1671168
+        },
+        "memory_events": {
+          "high": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0,
+          "oom_group_kill": 0
+        }
+      },
+      "after": {
+        "current_bytes": 718872576,
+        "memory_stat": {
+          "anon": 291074048,
+          "file": 413683712,
+          "kernel": 12460032,
+          "pagetables": 4194304,
+          "sec_pagetables": 1671168
+        },
+        "memory_events": {
+          "high": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0,
+          "oom_group_kill": 0
+        }
+      },
+      "growth": {
+        "current_bytes": -110592,
+        "memory_stat": {
+          "anon": 57344,
+          "file": 0,
+          "kernel": -106496,
+          "pagetables": -65536,
+          "sec_pagetables": 0
+        },
+        "memory_events": {
+          "high": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0,
+          "oom_group_kill": 0
+        }
+      }
+    },
     "ksm_counter_deltas": {
       "pages_shared": 0,
       "pages_sharing": 0,
@@ -79,7 +133,7 @@
     "baseline_process_ksm_merge_any_vms": 0
   },
   "with_ksm": {
-    "source_result": "/tmp/densevm-ksm-03-8yfm_s4w/pair/template-cow-plus-ksm/result.json",
+    "source_result": "results/2026-12-25/native-ksm/eight-clone-cgroup-balanced-order-6/trial-03/template-cow-plus-ksm-result.json",
     "ksm_requested": true,
     "clone_pss_kib": {
       "before": 294697,
@@ -121,6 +175,60 @@
       "before": 0,
       "after": 0
     },
+    "cgroup_memory": {
+      "status": "measured",
+      "before": {
+        "current_bytes": 489799680,
+        "memory_stat": {
+          "anon": 273141760,
+          "file": 202559488,
+          "kernel": 12558336,
+          "pagetables": 4284416,
+          "sec_pagetables": 1671168
+        },
+        "memory_events": {
+          "high": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0,
+          "oom_group_kill": 0
+        }
+      },
+      "after": {
+        "current_bytes": 490766336,
+        "memory_stat": {
+          "anon": 273141760,
+          "file": 202559488,
+          "kernel": 12558336,
+          "pagetables": 4284416,
+          "sec_pagetables": 1671168
+        },
+        "memory_events": {
+          "high": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0,
+          "oom_group_kill": 0
+        }
+      },
+      "growth": {
+        "current_bytes": 966656,
+        "memory_stat": {
+          "anon": 0,
+          "file": 0,
+          "kernel": 0,
+          "pagetables": 0,
+          "sec_pagetables": 0
+        },
+        "memory_events": {
+          "high": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0,
+          "oom_group_kill": 0
+        }
+      }
+    },
     "ksm_counter_deltas": {
       "pages_shared": 501,
       "pages_sharing": 2465,
@@ -138,5 +246,37 @@
     "baseline_process_ksm_profit_bytes": -3782784,
     "baseline_process_ksm_mergeable_vms": 8,
     "baseline_process_ksm_merge_any_vms": 0
+  },
+  "paired_cgroup_memory_differences_bytes": {
+    "before": {
+      "current_bytes": 229183488,
+      "memory_stat": {
+        "anon": 17874944,
+        "file": 211124224,
+        "kernel": 8192,
+        "pagetables": -24576,
+        "sec_pagetables": 0
+      }
+    },
+    "after": {
+      "current_bytes": 228106240,
+      "memory_stat": {
+        "anon": 17932288,
+        "file": 211124224,
+        "kernel": -98304,
+        "pagetables": -90112,
+        "sec_pagetables": 0
+      }
+    },
+    "growth": {
+      "current_bytes": -1077248,
+      "memory_stat": {
+        "anon": 57344,
+        "file": 0,
+        "kernel": -106496,
+        "pagetables": -65536,
+        "sec_pagetables": 0
+      }
+    }
   }
 }

@@ -59,6 +59,12 @@ def sample_result(offset: int, ksm_run: int = 0) -> dict:
         },
         "snapshots": {
             "before_divergence": {
+                "cgroup_memory": {
+                    "status": "measured",
+                    "current_bytes": 1000 + offset,
+                    "memory_stat": {"anon": 500 + offset, "file": 400, "kernel": 80, "pagetables": 10, "sec_pagetables": 4},
+                    "memory_events": {"high": 0, "max": 0, "oom": 0, "oom_kill": 0, "oom_group_kill": 0},
+                },
                 "clones": [
                     {
                         "memory": {"pss_kib": 100 + offset, "ksm_kib": 4 + offset},
@@ -93,6 +99,12 @@ def sample_result(offset: int, ksm_run: int = 0) -> dict:
                 ]
             },
             "after_divergence": {
+                "cgroup_memory": {
+                    "status": "measured",
+                    "current_bytes": 1200 + offset,
+                    "memory_stat": {"anon": 550 + offset, "file": 500, "kernel": 100, "pagetables": 15, "sec_pagetables": 4},
+                    "memory_events": {"high": 0, "max": 0, "oom": 0, "oom_kill": 0, "oom_group_kill": 0},
+                },
                 "clones": [
                     {
                         "memory": {"pss_kib": 130 + offset, "ksm_kib": 8 + offset},
@@ -176,7 +188,21 @@ class KsmSummaryTests(unittest.TestCase):
         self.assertEqual(summary["with_ksm"]["ksm_counter_deltas"]["pages_shared"], 4)
         self.assertEqual(summary["with_ksm"]["ksm_counter_deltas"]["pages_sharing"], 6)
         self.assertEqual(summary["with_ksm"]["ksmd_cpu_ticks_delta"], 4)
+        self.assertEqual(summary["control"]["cgroup_memory"]["growth"]["current_bytes"], 200)
+        self.assertEqual(summary["control"]["cgroup_memory"]["growth"]["memory_stat"]["anon"], 50)
+        self.assertEqual(summary["paired_cgroup_memory_differences_bytes"]["growth"]["current_bytes"], 0)
+        self.assertEqual(summary["paired_cgroup_memory_differences_bytes"]["growth"]["memory_stat"]["file"], 0)
         self.assertIn("host-global", summary["counter_scope_warning"])
+
+    def test_summarizes_cgroup_and_leaves_missing_accounting_unknown(self) -> None:
+        summary = self.summarize(sample_result(0), sample_result(0, ksm_run=1))
+        self.assertEqual(summary["control"]["cgroup_memory"]["status"], "measured")
+        result = sample_result(0)
+        del result["snapshots"]["before_divergence"]["cgroup_memory"]
+        del result["snapshots"]["after_divergence"]["cgroup_memory"]
+        summary = self.summarize(result, sample_result(0, ksm_run=1))
+        self.assertEqual(summary["control"]["cgroup_memory"]["status"], "unavailable")
+        self.assertIsNone(summary["paired_cgroup_memory_differences_bytes"]["growth"])
 
     def test_missing_pss_is_unknown_instead_of_zero(self) -> None:
         result = sample_result(0)

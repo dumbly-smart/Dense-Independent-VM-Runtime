@@ -37,6 +37,13 @@ def metric_value(comparison: dict[str, Any], arm: str, field: str) -> Any:
     return comparison.get(arm, {}).get(field)
 
 
+def cgroup_metric(comparison: dict[str, Any], section: str, *path: str) -> Any:
+    value: Any = comparison.get("paired_cgroup_memory_differences_bytes", {}).get(section)
+    for part in path:
+        value = value.get(part) if isinstance(value, dict) else None
+    return value
+
+
 def summarize_trials(trials: list[dict[str, Any]]) -> dict[str, Any]:
     fields = {
         "control_pss_delta_kib": lambda c: c["control"]["clone_pss_kib"]["after"] - c["control"]["clone_pss_kib"]["before"],
@@ -70,6 +77,12 @@ def summarize_trials(trials: list[dict[str, Any]]) -> dict[str, Any]:
         "ksm_pages_shared_delta": lambda c: c["with_ksm"]["ksm_counter_deltas"]["pages_shared"],
         "ksm_pages_sharing_delta": lambda c: c["with_ksm"]["ksm_counter_deltas"]["pages_sharing"],
         "ksmd_cpu_ticks_delta": lambda c: c["with_ksm"]["ksmd_cpu_ticks_delta"],
+        "paired_after_cgroup_current_bytes": lambda c: cgroup_metric(c, "after", "current_bytes"),
+        "paired_cgroup_current_growth_bytes": lambda c: cgroup_metric(c, "growth", "current_bytes"),
+        "paired_cgroup_anon_growth_bytes": lambda c: cgroup_metric(c, "growth", "memory_stat", "anon"),
+        "paired_cgroup_file_growth_bytes": lambda c: cgroup_metric(c, "growth", "memory_stat", "file"),
+        "paired_cgroup_kernel_growth_bytes": lambda c: cgroup_metric(c, "growth", "memory_stat", "kernel"),
+        "paired_cgroup_pagetables_growth_bytes": lambda c: cgroup_metric(c, "growth", "memory_stat", "pagetables"),
     }
     summary: dict[str, Any] = {}
     for name, getter in fields.items():

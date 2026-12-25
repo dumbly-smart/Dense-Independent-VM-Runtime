@@ -57,6 +57,10 @@ class RepeatSummaryTests(unittest.TestCase):
                     "ksm_counter_deltas": {"pages_shared": shared, "pages_sharing": shared // 2},
                     "ksmd_cpu_ticks_delta": 3,
                 },
+                "paired_cgroup_memory_differences_bytes": {
+                    "after": {"current_bytes": 1000 + delta, "memory_stat": {"anon": 200 + delta, "file": 500}},
+                    "growth": {"current_bytes": 20 + delta, "memory_stat": {"anon": 10 + delta, "file": 15}},
+                },
             }
         summary = repeat.summarize_trials([
             {"arm_order": "control-first", "comparison": comparison(0, 10)},
@@ -78,6 +82,11 @@ class RepeatSummaryTests(unittest.TestCase):
         self.assertEqual(summary["with_ksm_process_ksm_rmap_items_after"]["median"], 24)
         self.assertEqual(summary["with_ksm_process_ksm_profit_bytes_after"]["median"], 17)
         self.assertEqual(summary["with_ksm_process_ksm_mergeable_clones_after"]["median"], 1)
+        self.assertEqual(summary["paired_after_cgroup_current_bytes"]["median"], 1010)
+        self.assertEqual(summary["paired_cgroup_current_growth_bytes"]["median"], 30)
+        self.assertEqual(summary["paired_cgroup_anon_growth_bytes"]["median"], 20)
+        self.assertEqual(summary["paired_cgroup_file_growth_bytes"]["median"], 15)
+        self.assertIsNone(summary["paired_cgroup_kernel_growth_bytes"]["median"])
         by_order = repeat.summarize_by_arm_order([
             {"arm_order": "control-first", "comparison": comparison(0, 10)},
             {"arm_order": "ksm-first", "comparison": comparison(10, 20)},
@@ -91,6 +100,7 @@ class RepeatSummaryTests(unittest.TestCase):
         self.assertIsNone(summary["ksm_pss_delta_kib"]["median"])
         self.assertEqual(summary["ksm_pss_delta_kib"]["known_count"], 0)
         self.assertIsNone(summary["with_ksm_process_ksm_kib_after"]["median"])
+        self.assertIsNone(summary["paired_cgroup_current_growth_bytes"]["median"])
         self.assertIsNone(summary["with_ksm_process_ksm_merging_pages_after"]["median"])
         self.assertIsNone(summary["with_ksm_process_ksm_rmap_items_after"]["median"])
         self.assertIsNone(summary["with_ksm_process_ksm_mergeable_clones_after"]["median"])
@@ -111,7 +121,6 @@ class RepeatSummaryTests(unittest.TestCase):
         summary = repeat.summarize_trials([{"comparison": comparison}])
         self.assertIsNone(summary["control_process_ksm_rmap_items_after"]["median"])
         self.assertEqual(summary["control_process_ksm_rmap_items_after"]["known_count"], 0)
-
 
 if __name__ == "__main__":
     unittest.main()
