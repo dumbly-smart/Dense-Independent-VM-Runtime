@@ -334,3 +334,9 @@ merging. Full Rust tests and all KSM Python tests passed.
   This current-build run verifies only x2APIC TPR writes, not other APIC
   registers or pending interrupt behavior. Raw JSON and reproduction details
   are in [`results/2026-12-26/lapic-tpr-current/`](../results/2026-12-26/lapic-tpr-current/).
+- Re-ran the ignored QMP NMI isolation test on the current QEMU/kernel host.
+  Injecting an NMI into A changed A's guest counter from 0 to 1 while B stayed
+  at 0; the test passed. This is one synthetic-guest trial and does not cover
+  queued maskable interrupts or exact delivery timing. Raw JSON and the
+  reproduction command are in
+  [`results/2026-12-26/nmi-current/`](../results/2026-12-26/nmi-current/).
