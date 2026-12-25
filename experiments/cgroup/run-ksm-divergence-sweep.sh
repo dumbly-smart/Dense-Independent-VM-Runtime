@@ -5,10 +5,10 @@ usage() {
   cat <<'USAGE'
 Usage: experiments/cgroup/run-ksm-divergence-sweep.sh --out DIR [sweep options]
 
-Run the six-point native KSM RAM-divergence sweep with a separate delegated
+Run the native KSM RAM-divergence sweep with a separate delegated
 cgroup-v2 memory scope for every control and KSM arm. Supports --runs-per-point,
---count, --sudo-ksm, and --alternate-order. Does not enable controllers or set
-memory limits.
+--count, --sudo-ksm, --alternate-order, and --percentages. Does not enable
+controllers or set memory limits.
 USAGE
 }
 

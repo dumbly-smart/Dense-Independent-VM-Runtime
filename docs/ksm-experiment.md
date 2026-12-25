@@ -149,6 +149,10 @@ experiments/cgroup/run-ksm-divergence-sweep.sh \
 Each point saves per-trial cgroup snapshots and summaries for baseline-to-clone
 and divergence-phase deltas. The wrapper requires an existing delegated memory
 controller and does not change host controller settings or memory limits.
+Use `--percentages 50,100` to run selected standard points independently. The
+repeat harness preserves a streamed `runner.log` and every completed arm's raw
+result JSON when a pair fails, so a failed point can be diagnosed and rerun
+without repeating earlier points.
 
 The original six-point native sweep predates per-process `/proc/PID/ksm_stat`
 and smaps KSM collection. A repeated instrumented sweep now exists at

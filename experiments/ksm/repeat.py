@@ -119,6 +119,34 @@ def write_json(path: Path, value: Any) -> None:
     path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n")
 
 
+def run_logged(command: list[str], cwd: Path, log_path: Path) -> int:
+    """Stream a child transcript to the terminal and keep a per-trial copy."""
+    with log_path.open("w") as log:
+        process = subprocess.Popen(
+            command,
+            cwd=cwd,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            bufsize=1,
+        )
+        assert process.stdout is not None
+        for line in process.stdout:
+            sys.stdout.write(line)
+            sys.stdout.flush()
+            log.write(line)
+            log.flush()
+        process.stdout.close()
+        return process.wait()
+
+
+def copy_available_probe_results(temp_out: Path, trial_dir: Path) -> None:
+    for arm in ("template-cow", "template-cow-plus-ksm"):
+        source = temp_out / arm / "result.json"
+        if source.exists():
+            shutil.copy2(source, trial_dir / f"{arm}-result.json")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True, help="new evidence directory")
@@ -171,13 +199,17 @@ def main() -> int:
             if arm_order == "ksm-first":
                 command.append("--ksm-first")
             print(f"\n=== {label}/{args.runs} ({arm_order}) ===", flush=True)
-            completed = subprocess.run(command, cwd=ROOT, check=False)
+            completed = subprocess.CompletedProcess(
+                command,
+                run_logged(command, ROOT, trial_dir / "runner.log"),
+            )
             status_path = temp_out / "run-status.json"
             if status_path.exists():
                 shutil.copy2(status_path, trial_dir / "run-status.json")
             preflight_path = temp_out / "preflight.json"
             if preflight_path.exists():
                 shutil.copy2(preflight_path, trial_dir / "preflight.json")
+            copy_available_probe_results(temp_out, trial_dir)
             comparison_path = temp_out / "comparison.json"
             if completed.returncode == 0 and comparison_path.exists() and status_path.exists():
                 status = json.loads(status_path.read_text())
@@ -186,10 +218,6 @@ def main() -> int:
                     completed = subprocess.CompletedProcess(command, 1)
                 else:
                     shutil.copy2(comparison_path, trial_dir / "comparison.json")
-                    for arm in ("template-cow", "template-cow-plus-ksm"):
-                        source = temp_out / arm / "result.json"
-                        if source.exists():
-                            shutil.copy2(source, trial_dir / f"{arm}-result.json")
                     trials.append({"trial": label, "arm_order": arm_order, "comparison": comparison})
             write_json(trial_dir / "status.json", {
                 "exit_code": completed.returncode,
@@ -233,7 +261,7 @@ def main() -> int:
         "# Repeated paired native KSM experiment\n\n"
         f"Status: **{summary['status']}**; completed {len(trials)} of {args.runs} requested pairs.\n\n"
         f"Host KSM run value: {meta['host_ksm_initial']} before, {final_host_run} after; restoration verified: {summary['host_setting_restored']}.\n\n"
-        f"Arm order mode: `{meta['arm_order_mode']}`. Each trial's first arm is recorded in `summary.json`; alternating mode starts odd trials with control and even trials with KSM. See `summary.json` for per-trial values and medians/ranges. The probe retains only machine-readable JSON in this directory; temporary RAM and disk artifacts are removed after each pair. KSM counters and ksmd CPU ticks are host-global, so unrelated host activity can affect them. A median is descriptive, not proof of causation.\n"
+        f"Arm order mode: `{meta['arm_order_mode']}`. Each trial's first arm is recorded in `summary.json`; alternating mode starts odd trials with control and even trials with KSM. See `summary.json` for per-trial values and medians/ranges. Each trial also keeps a streamed `runner.log` and any completed arm result JSON, including when its pair fails. Temporary RAM and disk artifacts are removed after each pair. KSM counters and ksmd CPU ticks are host-global, so unrelated host activity can affect them. A median is descriptive, not proof of causation.\n"
     )
     files = sorted(p for p in out.rglob("*") if p.is_file() and p.name != "SHA256SUMS")
     (out / "SHA256SUMS").write_text("".join(

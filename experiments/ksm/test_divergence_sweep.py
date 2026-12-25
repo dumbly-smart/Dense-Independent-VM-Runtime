@@ -1,3 +1,4 @@
+import argparse
 import importlib.util
 import sys
 import unittest
@@ -11,6 +12,14 @@ SPEC.loader.exec_module(sweep)
 
 
 class DivergenceSweepCommandTests(unittest.TestCase):
+    def test_percentage_subset_is_validated_and_preserves_order(self):
+        self.assertEqual(sweep.parse_percentages("50, 100"), (50, 100))
+        self.assertEqual(sweep.parse_percentages(None), (0, 5, 10, 25, 50, 100))
+        with self.assertRaises(argparse.ArgumentTypeError):
+            sweep.parse_percentages("50,50")
+        with self.assertRaises(argparse.ArgumentTypeError):
+            sweep.parse_percentages("20")
+
     def test_balanced_order_and_sudo_options_reach_each_repeat(self):
         command = sweep.build_repeat_command(Path("point"), 6, 8, 25, True, True)
         self.assertEqual(command[:3], [sys.executable, str(sweep.REPEATER), "--out"])

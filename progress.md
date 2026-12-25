@@ -103,6 +103,14 @@ the tested QEMU, kernel, guest, devices, and workload.
   evidence for lower anonymous-memory charge in this eight-clone synthetic
   workload, not complete host accounting or a result for other workloads.
   See the [12-pair result](results/2026-12-25/native-ksm/eight-clone-cgroup-balanced-order-12/README.md).
+  A six-pair-per-point cgroup divergence sweep completed 0/5/10/25% and found
+  positive median control-minus-KSM `anon` growth at each, with no monotonic
+  trend. Its first 50% KSM arm exited 1; host KSM restored to zero, but the
+  earlier runner discarded the diagnostic log and completed control artifact,
+  so the cause is unknown and 100% was not run. The repeat harness now keeps
+  streamed logs and completed-arm JSON on failure, and the sweep can target
+  selected percentages for a 50/100% retry. See the
+  [partial sweep](results/2026-12-25/native-ksm/eight-clone-cgroup-divergence-6x6/README.md).
   The bounded nested-KVM pilot and sweep remain separate guest-only evidence:
   [pilot](results/2026-12-24/nested-ksm/README.md) and
   [nested sweep](results/2026-12-24/nested-ksm/divergence-sweep/README.md).

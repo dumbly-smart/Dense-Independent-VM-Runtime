@@ -1,4 +1,9 @@
+import contextlib
+import io
 import importlib.util
+import json
+import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -10,6 +15,36 @@ SPEC.loader.exec_module(repeat)
 
 
 class RepeatSummaryTests(unittest.TestCase):
+    def test_runner_transcript_is_streamed_and_saved(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            log = Path(temporary) / "runner.log"
+            terminal = io.StringIO()
+            with contextlib.redirect_stdout(terminal):
+                code = repeat.run_logged(
+                    [sys.executable, "-c", "import sys; print('out'); print('err', file=sys.stderr)"],
+                    Path.cwd(),
+                    log,
+                )
+            self.assertEqual(code, 0)
+            self.assertEqual(set(terminal.getvalue().splitlines()), {"out", "err"})
+            self.assertEqual(log.read_text(), terminal.getvalue())
+
+    def test_partial_probe_results_are_kept_when_the_pair_fails(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            temp_out = root / "temporary"
+            trial_dir = root / "trial"
+            (temp_out / "template-cow").mkdir(parents=True)
+            trial_dir.mkdir()
+            source = temp_out / "template-cow" / "result.json"
+            source.write_text(json.dumps({"partial": True}))
+            repeat.copy_available_probe_results(temp_out, trial_dir)
+            self.assertEqual(
+                json.loads((trial_dir / "template-cow-result.json").read_text()),
+                {"partial": True},
+            )
+            self.assertFalse((trial_dir / "template-cow-plus-ksm-result.json").exists())
+
     def test_arm_order_can_alternate_to_balance_fixed_order_effects(self):
         self.assertEqual(
             [repeat.trial_arm_order(i, True) for i in range(1, 7)],
