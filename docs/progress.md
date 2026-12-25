@@ -268,7 +268,7 @@ merging. Full Rust tests and all KSM Python tests passed.
 - Added `experiments/configurable_ram/repeat.py`, a sequential repetition
   runner that mirrors the Rust preflight before each sample, preserves logs
   and raw JSON, and atomically updates a summary with per-run measurements and
-  min/median/max aggregates. Six unit tests
+  min/median/max aggregates. Seven unit tests
   and a live two-clone runner smoke passed. It records in-progress state before
   each subprocess and fails closed when a successful QEMU command has no
   `result.json`. The smoke summary is saved with the
@@ -282,3 +282,7 @@ merging. Full Rust tests and all KSM Python tests passed.
   template-tree Python tests pass. Actual power-loss behavior remains
   unverified. See
   [`docs/template-tree.md`](template-tree.md).
+- The configurable-RAM repeat runner refused a 32-clone, 128 MiB run before
+  starting DenseVM: 2,753,816 KiB available versus 6,160,384 KiB required.
+  This records the safety gate only; 32-clone capacity remains unmeasured. See
+  the [saved preflight summary](../results/2026-12-26/configurable-ram/32x128-preflight-blocked.json).

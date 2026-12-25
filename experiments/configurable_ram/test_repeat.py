@@ -154,6 +154,41 @@ class RepeatRunnerTests(unittest.TestCase):
             summary = json.loads((output / "summary.json").read_text(encoding="utf-8"))
             self.assertEqual(summary["runs"][0]["status"], "missing-result")
 
+    def test_runner_blocks_without_starting_densevm_below_memory_gate(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            guest = root / "guest"
+            guest.mkdir()
+            binary = root / "densevm"
+            binary.write_text("placeholder", encoding="utf-8")
+            binary.chmod(0o755)
+            output = root / "output"
+            argv = [
+                "--guest",
+                str(guest),
+                "--binary",
+                str(binary),
+                "--count",
+                "32",
+                "--ram-mib",
+                "128",
+                "--repeats",
+                "1",
+                "--out",
+                str(output),
+            ]
+            with (
+                patch(
+                    "experiments.configurable_ram.repeat.parse_mem_available_kib",
+                    return_value=5_000_000,
+                ),
+                patch("experiments.configurable_ram.repeat.subprocess.run") as run,
+            ):
+                self.assertEqual(main(argv), 2)
+            run.assert_not_called()
+            summary = json.loads((output / "summary.json").read_text(encoding="utf-8"))
+            self.assertEqual(summary["runs"][0]["status"], "blocked-memory-preflight")
+
 
 if __name__ == "__main__":
     unittest.main()

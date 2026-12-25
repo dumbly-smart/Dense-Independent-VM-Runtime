@@ -266,3 +266,5 @@ one sample each. Original runs used the earlier preflight formula, recorded in
 each raw JSON; post-change runs include a measured per-VM overhead allowance. Full methods, all
 sample values, fixture hashes, commands, and limits are in the
 [configurable-RAM report](results/2026-12-26/configurable-ram/README.md).
+The same report records a current 32-clone request refused before QEMU launch
+by the memory preflight; it is not a capacity result.

@@ -28,7 +28,7 @@ matches this report's three post-change repetitions except for the chosen
 output path. The summary includes min, median, and max for each measured
 aggregate across successful repetitions.
 
-The runner's five unit tests passed, and an end-to-end one-repeat smoke with
+The runner's seven unit tests passed, and an end-to-end one-repeat smoke with
 two 128 MiB clones passed its memory gate (3,362,524 KiB available,
 2,097,152 KiB required), completed the QEMU probe, and wrote aggregate
 measurements and verification flags. The runner marks a missing result as a
@@ -175,6 +175,14 @@ gate. The repeat used the revised formula: 16 × (128 MiB guest RAM + 44 MiB
 per-VM allowance) + 512 MiB reserve = 3,264 MiB, or 3,342,336 KiB. This keeps
 the saved records explicit about which preflight policy each run exercised.
 
+## 32-clone capacity gate
+
+A 32-clone, 128 MiB request was checked on 2026-12-26 after the preflight
+update. The runner saw 2,753,816 KiB `MemAvailable` against 6,160,384 KiB
+required and refused before launching DenseVM. This is a safe resource refusal,
+not a 32-clone capacity measurement. The raw gate summary is
+[here](32x128-preflight-blocked.json).
+
 ## Limits
 
 PSS excludes KVM and other kernel memory. `smaps` totals do not identify
@@ -197,4 +205,11 @@ Raw machine-readable outputs:
 - [`two-clone-identity-2048m.json`](two-clone-identity-2048m.json)
 - [`four-clone-identity-1024m.json`](four-clone-identity-1024m.json)
 - [`eight-clone-identity-512m.json`](eight-clone-identity-512m.json)
+- [`eight-clone-identity-128m.json`](eight-clone-identity-128m.json)
 - [`sixteen-clone-identity-128m.json`](sixteen-clone-identity-128m.json)
+- [`sixteen-clone-identity-128m-repeat-1.json`](sixteen-clone-identity-128m-repeat-1.json)
+- [`sixteen-clone-identity-128m-repeat-2.json`](sixteen-clone-identity-128m-repeat-2.json)
+- [`sixteen-clone-identity-128m-repeat-3.json`](sixteen-clone-identity-128m-repeat-3.json)
+- [`two-clone-identity-1024m-repeat-1.json`](two-clone-identity-1024m-repeat-1.json)
+- [`32x128-preflight-blocked.json`](32x128-preflight-blocked.json)
+- [`repeat-runner-smoke-summary.json`](repeat-runner-smoke-summary.json)
