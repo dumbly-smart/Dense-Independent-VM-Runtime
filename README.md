@@ -1,157 +1,423 @@
 # DenseVM
 
-DenseVM is a systems research prototype for QEMU/KVM VM templating. Its first
-experiment freezes one Linux guest, resumes two independent QEMU processes
-from that state, maps the same RAM file privately, and uses distinct qcow2
-disk overlays. It measures isolation and host memory with QMP, `/proc/smaps`,
-and `fincore`.
+DenseVM starts independent Linux virtual machines from one running machine's
+saved state. Each clone gets its own QEMU process, virtual CPUs, devices and
+writable disk. The clones can read the same physical memory pages and disk
+blocks until one of them writes. DenseVM measures how much memory and storage
+that saves and checks whether a change in one guest is visible in another.
 
-The default guest is a small static Rust `/init` running the host's Linux
-kernel. A supported [Alpine ext4 guest](examples/alpine/README.md) also boots
-normal distribution userspace and a serial login prompt. See [design](docs/design.md),
-[measured findings](docs/first-probe.md), and
-[semantic differences](docs/semantic-differences.md).
+The research question is how closely this arrangement can reproduce ordinary
+QEMU/KVM behavior as the machines diverge. The Rust CLI runs a conventional
+baseline, builds a template, restores clones, drives guest workloads and saves
+the measurements. The default experiment uses a small Linux guest designed to
+make individual writes observable. A separate Alpine profile boots a root
+filesystem, system services and a serial login prompt.
 
-New to the project? Start with the from-scratch [explanation](explanation.md),
-then read the [architecture](architecture.md) and [current progress](progress.md).
-Use [reports.md](reports.md) to find raw experiment evidence and
-[agents.md](agents.md) for contribution workflow.
+[Run the experiment](#run-the-two-clone-experiment) ·
+[Read the measurements](#what-the-experiments-measured) ·
+[Check the limits](#where-behavior-can-differ)
 
-## Reproduce the two-clone experiment
+## What a virtual machine needs
 
-On the inspected Arch Linux host (QEMU 11.1.2, kernel 7.2.11), install or make
-available `qemu-system-x86_64`, `qemu-img`, `rustc`, `cargo`, `cpio`,
-`modinfo`, `fincore`, and `sha256sum`. The host kernel and its matching
-`virtio_net`, `net_failover`, and `failover` modules must be present, as must
-`/dev/kvm` and at least one matching Linux x86 kernel image. The probe uses 256 MiB guest RAM,
-roughly 160 MiB of allocated template RAM file storage, and a 64 MiB virtual
-disk. KSM stays in its existing state; the reference run had it disabled.
-The synthetic probe embeds modules from the running host kernel. Before it
-creates output or launches QEMU, it checks module vermagic and the Linux x86
-boot-protocol release in candidate images. It tries
-`/usr/lib/modules/<release>/vmlinuz`, `/boot/vmlinuz-<release>`, then
-`/boot/vmlinuz-linux`. To select another matching image, pass `--kernel PATH`;
-the explicit path is validated as the only candidate. The chosen image
-description and SHA-256 are written to `result.json`.
+The **host** is the physical computer and the Linux kernel managing its CPU,
+RAM and storage. A **guest** is an operating system running inside a virtual
+machine (VM). It boots its own kernel, schedules its own processes and talks
+to devices through guest drivers. A guest process can ask its kernel for
+memory or write to a filesystem without knowing how the host stores the data.
 
-```sh
-cargo test
-cargo run -- doctor
-cargo run -- stats /tmp/densevm-my-run/result.json
-cargo test --test probe -- --ignored --nocapture
-# Or run outside the test harness, specifying a NEW directory:
-cargo run -- probe --out /tmp/densevm-my-run
-# Limit the intentional RAM divergence used by the isolation probe:
-cargo run -- probe --out /tmp/densevm-my-8m-run --divergence-mib 8
-# Measure explicit QMP stop/resume of idle clones:
-cargo run -- probe --out /tmp/densevm-park-run --park-idle
-# Verify that a running sibling keeps responding and ticking while its peer is paused:
-cargo run -- probe --out /tmp/densevm-sibling-timer --skip-guest-oom --sibling-timer-isolation --kernel /path/to/matching-vmlinuz
-# Compare the same probe with KSM temporarily enabled; prior KSM settings are restored:
-cargo run -- probe --out /tmp/densevm-my-ksm-run --ksm
-# Run a paired COW-only vs KSM experiment with preflight and summary:
-experiments/ksm/run.sh --out /tmp/densevm-ksm-pair --count 2
-# Run a conventional baseline at a requested count:
-cargo run -- benchmark baseline --count 8 --out /tmp/densevm-baseline-8
-# Run the conventional baseline under QEMU TCG rather than KVM:
-cargo run -- benchmark baseline --count 2 --accel tcg --out /tmp/densevm-tcg-2
-# Count TCG translation events (trace output perturbs timings; limit two VMs):
-cargo run -- benchmark baseline --count 1 --accel tcg --trace-translations --out /tmp/densevm-tcg-traced-1
-# Inspect saved disk and aggregate/page-estimated live RAM metadata:
-cargo run -- inspect /tmp/densevm-my-run/clone-a.qcow2 disk
-cargo run -- inspect clone vm01 disk --state-dir /var/lib/densevm
-cargo run -- memory-map QEMU_PID /tmp/densevm-my-run/memory.img
-cargo run -- memory-map clone vm01 --state-dir /var/lib/densevm
-cargo run -- ksm status
-# Inspect lineage metadata without hashing large RAM files:
-cargo run -- template tree /path/to/templates
-# Verify every generation and its manifest-referenced parent/child artifacts:
-cargo run -- validate template-tree /path/to/templates
-# Print a conservative, non-destructive template garbage-collection plan:
-cargo run -- template gc-plan /path/to/templates --state-dir /var/lib/densevm --keep sha256:GENERATION_ID
-# Remove one unreferenced leaf only after reviewing the plan above:
-cargo run -- template gc /path/to/templates --state-dir /var/lib/densevm --generation sha256:LEAF_ID --keep sha256:GENERATION_ID --apply
-# Finish a previously journaled deletion after an interrupted process:
-cargo run -- template gc-recover /path/to/templates --state-dir /var/lib/densevm --apply
+A **hypervisor** provides the guest's virtual hardware. In this project two
+components work together.
+
+- **QEMU** is a host process that builds the virtual machine. It creates the
+  guest's RAM mappings, configures virtual devices and connects them to host
+  resources such as a disk image or serial socket.
+- **KVM** (Kernel-based Virtual Machine) is the Linux kernel interface that
+  lets QEMU use hardware virtualization through `/dev/kvm`. A virtual CPU
+  (vCPU) has its own registers and execution state. Guest instructions run
+  on the host processor, with control returning to the host when an operation
+  needs handling outside the guest.
+
+Booting eight ordinary guests repeats the work of loading a kernel and
+starting services eight times. Even if the guests use identical software,
+they can populate separate RAM pages with the same bytes. A common disk image
+can share storage, but a disk alone cannot tell a CPU which instruction to
+execute next or a device which request was in progress.
+
+DenseVM boots one guest to a known point, saves the state needed to continue
+execution and makes that state the common starting point for multiple VMs.
+
+```text
+                       Frozen template
+          memory.img     machine-state     base.qcow2
+               |             |                  |
+               |       restore into each        |
+               |             |                  |
+       +-------+-------------+------------------+-------+
+       |                                                |
+  QEMU process A                                   QEMU process B
+  private RAM mapping                              private RAM mapping
+  own vCPUs, devices, QMP and serial               own vCPUs, devices, QMP and serial
+  clone-000.qcow2                                  clone-001.qcow2
 ```
 
-The command prints the path to `result.json`. It leaves the RAM, migration,
-disk, and QEMU log artifacts in that new directory for inspection. QEMU
-processes are stopped when the experiment exits, including on error. The
-output directory is never reused or deleted automatically.
+The shared files supply initial contents. Each running machine has its own
+live architectural state and its own place to store changes. The template
+process exits before the clones start.
 
-The probe first boots the requested number of ordinary QEMU/KVM guests from
-equivalent independent qcow2 images and measures them after each reports ready.
-It then boots the template, freezes it with QMP, migrates nonshared state to
-`machine-state`, and starts the same number of clones. Clone NICs are
-hotplugged after guest entropy and identity setup, so migrated device state
-cannot restore the template MAC or transmit under the template identity. The guest commands verify RAM and
-disk isolation, guest-visible MACs, and continued operation of B after A's
-QEMU process is killed. Results include whole-process RSS/PSS/private/shared
-metrics, the exact RAM-file mapping, disk allocation, and template file cache
-residency.
+## How a running machine becomes a template
 
-This prototype currently targets mechanisms verified on QEMU 11.1.2.
-`x-ignore-shared` is experimental. Do not treat this probe as evidence that
-arbitrary distributions, devices, or QEMU versions can be cloned safely.
+1. **Boot and establish a checkpoint.** QEMU backs guest RAM with a host file
+   called `memory.img` using `memory-backend-file` with `share=on,readonly=off`.
+   Guest writes populate the file through a shared mapping. DenseVM waits for
+   a guest readiness marker and checks the initial RAM and disk values.
+2. **Stop execution.** DenseVM sends `stop` over the QEMU Machine Protocol
+   (QMP), a JSON command and event interface on a Unix socket. It checks
+   `query-status` for `paused` before capturing the state. The guest's serial
+   channel serves a different purpose. It lets the experiment ask the guest
+   agent what it can actually read and write.
+3. **Save the rest of the machine.** QEMU migration can save a running
+   machine's state to a file and load it into another process. DenseVM checks
+   for the experimental `x-ignore-shared` capability and enables it so the
+   shared RAM can stay in `memory.img`. QEMU writes the remaining migration
+   stream to `machine-state`. That stream carries state such as CPU registers,
+   interrupt controllers and virtual devices in QEMU's own format.
+4. **Seal the backing files.** DenseVM waits for migration to finish, shuts
+   down the source QEMU, syncs the artifacts and makes the RAM file and
+   `base.qcow2` read-only. It checks backing relationships and hashes. The
+   files must stay intact while any clone depends on them.
+5. **Restore each clone.** DenseVM creates a disk overlay and starts a new QEMU
+   with a private mapping of the template RAM. It loads the migration stream
+   through QMP, verifies the restore and resumes the guest. The guest prepares
+   its identity before DenseVM connects a network adapter.
 
-Persistent `densevm clone start` uses the same identity ordering. Its template
-must be frozen without a NIC device and include one hotpluggable PCIe root port
-plus a restricted QEMU user-network backend. DenseVM rejects templates with a
-migrated NIC rather than risk restoring its MAC; after migration, it prepares
-guest identity, adds a new virtio NIC through QMP, and checks its guest-visible
-MAC. See [`docs/clone-network-identity.md`](docs/clone-network-identity.md).
+Migration requires compatible machine configurations. The probe uses
+`pc-q35-11.1`, the host CPU model for KVM and a matching guest RAM size, vCPU
+count and device layout across the checkpoint and its restores. Check the
+capabilities of the actual QEMU executable before running the experiment.
+[Checkpoint design](docs/design.md) · [QMP client](src/qmp.rs) ·
+[Probe implementation](src/probe.rs)
 
-The 15-item acceptance record is in [docs/milestone1.md](docs/milestone1.md).
+## What happens when a clone writes
 
-The baseline command supports counts from 1 through 32 and writes
-`baseline.json`. The template restore probe supports 2 through 32 clones;
-the first two receive detailed RAM, disk, reboot, and process-kill isolation
-checks. With at least three clones, the first additional clone also receives a
-guest-kernel crash-isolation check; all additional clones contribute identity,
-memory-map, and liveness checks.
-The probe defaults to one vCPU per guest; `--vcpus 1..4` applies the selected
-count to baseline guests, the template, and all restored clones. Two-vCPU
-restore samples are saved under `results/vcpu-multi2/` and
-`results/vcpu-multi2-run2/`. QMP register snapshots in those samples cover
-CPU#0 only. The optional register probe now requests all CPU blocks with
-`info registers -a`; structured output includes per-vCPU GPRs and CR0/CR2/CR3/
-CR4/EFER. A two-vCPU post-change KVM probe captured both CPU indexes on
-2026-10-30. These control-register values are snapshots, not write-isolation
-tests.
-The two-clone KVM RAM/disk isolation probe also succeeded; see
-[`results/kvm-recovery-2026-10-30/`](results/kvm-recovery-2026-10-30/).
-`--divergence-mib` controls how much of A's 32 MiB test region is dirtied;
-`--divergence-percent` supports exact page-count sweeps from 0% to 100%.
-The `memory-map` command reports `/proc/smaps` sharing/private totals, an
-optional kernel KSM count, `/proc/PID/ksm_stat` process status when available,
-and page-count estimates for the matching RAM mapping; see
-[`docs/memory-map.md`](docs/memory-map.md) for their limits.
+### RAM
 
-## Current research status
+A **page** is a unit of memory that the host kernel can map and protect.
+Suppose A and B both read a guest physical page whose initial value is 42.
+Their QEMU processes can have different host virtual addresses for that page
+while both addresses refer to the same physical page in Linux's file cache.
 
-| Status | Evidence |
+DenseVM configures each clone's `memory-backend-file` with
+`share=off,readonly=on,rom=off`. The file is opened read-only and the mapping
+has private, writable semantics like Linux `MAP_PRIVATE`. The `rom=off`
+setting lets the guest use the memory as writable RAM.
+
+When A writes 99, the host gives its mapping a private copy of the page.
+A reads 99. B still reads 42 from the original file-backed page. If B later
+writes 17, it gets its own private page. This is **copy-on-write** (COW).
+
+```text
+Before either write                 After A writes 99
+
+A ──┐                              A ─── private page [99]
+    ├── template page [42]
+B ──┘                              B ─── template page [42]
+```
+
+A single changed byte can make a whole page private. On the measured 4 KiB
+page host, writing one byte in each of 8,192 different pages can make 32 MiB
+private. Pages that a guest never touches may never become resident in its
+QEMU process. Configured guest RAM describes capacity, so it takes a host
+measurement to determine the actual physical footprint.
+[Memory mapping and page estimates](docs/memory-map.md)
+
+### Disk
+
+The guest sees a block device. QEMU resolves its reads through the clone's
+`qcow2` overlay and the backing image. If the overlay has no data for a
+requested block, QEMU reads from the base. A write allocates space in that
+clone's overlay. Subsequent reads there see the new data, while a sibling
+can still read its own version or the original block.
+
+The experiment checks the chain using `qemu-img info --backing-chain` and
+checks guest-visible contents in both directions. The synthetic guest uses
+a 64 MiB virtual disk. The Alpine guest writes a file on its ext4 filesystem.
+For storage accounting, count the allocated base once and add each overlay's
+own allocation. Image metadata and allocation granularity also consume space.
+[Disk inspection](docs/disk-inspection.md)
+
+### CPU, devices and identity
+
+Every QEMU process restores an independent copy of the saved CPU and device
+state. If A executes an instruction that changes a register, B has its own
+registers. The host still schedules both guests' work. KVM executes guest
+instructions using hardware virtualization, so there is no QEMU translated
+instruction cache to reuse on this path.
+
+A copied machine can start with the same hostname, random generator state and
+network identifiers as its source. In an early experiment, migrating a saved
+network card restored the template's MAC address over the address supplied at
+launch. DenseVM now freezes the supported template without a network card.
+It resumes the guest, supplies fresh entropy, requests a kernel random
+generator reseed and sets the machine ID and hostname. It then hotplugs a
+virtio network card through QMP and checks its MAC in QEMU and the guest.
+
+QEMU exposes a **VM Generation ID** to signal that the guest has resumed
+from an earlier state. DenseVM checks for distinct IDs across the template
+and clones. The optional Alpine identity profile verifies SSH host key
+rotation and DHCP client identifiers in transmitted packets. It also records
+the tested kernel's response to the generation change. An application
+that keeps random state or secrets in memory needs its own refresh procedure.
+[Network startup sequence](docs/clone-network-identity.md) ·
+[Alpine guest profiles](examples/alpine/README.md)
+
+## Run the two-clone experiment
+
+Use an x86-64 Linux host with hardware virtualization enabled and permission
+to open `/dev/kvm`. The default guest uses the running host's kernel release
+and matching `virtio_net`, `net_failover` and `failover` modules. Install Rust
+with Cargo, `qemu-system-x86_64`, `qemu-img`, `cpio`, `modinfo`, `file`,
+`fincore` and `sha256sum`. QEMU must provide the machine type and migration
+features described above. A recent recorded probe used QEMU 11.1.4 and Linux
+6.18.68-1-lts.
+
+From the repository root, build the CLI and inspect the host report.
+
+```sh
+cargo build
+cargo run -- doctor
+```
+
+The diagnostic opens a stopped, diskless QEMU to query capabilities. Check
+KVM access, the memory backend properties and `x-ignore-shared`. The live
+probe also checks the guest kernel release and module versions. It searches
+`/usr/lib/modules/<release>/vmlinuz`, `/boot/vmlinuz-<release>` and
+`/boot/vmlinuz-linux`. Use `--kernel PATH` to select a different matching
+image explicitly.
+
+Choose a fresh output directory on a disk-backed filesystem. The probe
+refuses to reuse an existing directory. The examples use `/tmp`. If yours
+is a tmpfs, substitute a short path on a persistent filesystem throughout.
+Files on tmpfs can keep consuming RAM after the VMs exit.
+
+```sh
+cargo run -- probe --count 2 --out /tmp/densevm-two
+cargo run -- stats /tmp/densevm-two/result.json
+cargo run -- inspect /tmp/densevm-two/clone-000.qcow2 disk
+```
+
+The default run uses one vCPU and 256 MiB of configured RAM per guest. It
+checks available host memory before launch. It first boots two conventional
+guests with independent disks and samples them at readiness. It then builds
+the template and restores two clones. The guest agent verifies RAM and disk
+isolation, and the probe checks that B still responds after A's QEMU process
+is killed. The default also exercises guest out-of-memory behavior. Add
+`--skip-guest-oom` for a run that omits that workload.
+
+The probe stops the QEMU processes on exit and leaves the artifacts for
+inspection. Look in `result.json` for the commands, versions, timings,
+migration and isolation results, host memory samples and disk allocation.
+The output directory also contains the template files, overlays and QEMU logs.
+The [two-clone acceptance record](docs/milestone1.md) explains each check.
+
+### Change one variable at a time
+
+Each example below uses a new output directory.
+
+```sh
+# Run just the ordinary KVM baseline and save baseline.json.
+cargo run -- benchmark baseline --count 4 --out /tmp/densevm-baseline-4
+
+# Dirty 8 MiB of A's 32 MiB test buffer.
+cargo run -- probe --out /tmp/densevm-a-8m --divergence-mib 8
+
+# Dirty 25% of each clone's test buffer with independent random bytes.
+cargo run -- probe --count 4 --out /tmp/densevm-all-25 \
+  --divergence-percent 25 --divergence-all
+
+# Pause idle guests with QMP, sample CPU time and resume them.
+cargo run -- probe --out /tmp/densevm-park --park-idle
+
+# Check a running sibling's timer while its peer is paused.
+cargo run -- probe --out /tmp/densevm-timers --sibling-timer-isolation
+
+# Check prerequisites for a paired KSM run without changing host settings.
+experiments/ksm/run.sh --check-only
+```
+
+The baseline accepts 1–32 guests. The restore probe accepts 2–32 clones and
+`--vcpus 1` through `--vcpus 4`. These are input ranges. The memory preflight
+can reject a requested count. A third clone also allows a guest kernel panic
+isolation check. The [divergence experiment](docs/divergence.md) describes
+the sweep drivers and how to plot their results.
+
+For an ordinary Linux userspace, follow the [Alpine preparation guide](examples/alpine/README.md)
+and pass the prepared directory with `--guest DIR`. The `--range` option
+requires this profile and at least three guests. For the Rust test suite
+use `cargo test --all-targets`. The live KVM integration checks are opt-in.
+
+```sh
+cargo test --test probe -- --ignored --nocapture
+```
+
+## How to read the measurements
+
+A single host page can appear in several processes. Adding their resident
+sizes counts that page once for every process that maps it. DenseVM collects
+both process totals and the specific mapping of `memory.img` so you can see
+which part of the footprint changed.
+
+| Measurement | What it tells you |
 | --- | --- |
-| Demonstrated | Separate QEMU/KVM guests resume from one frozen state, share unchanged RAM pages, COW private RAM writes, and use private qcow2 overlays. Live 2/4/8/16 synthetic-clone scale measurements and a six-point 8-clone divergence sweep are saved under `results/`. |
-| Current-host sample | A fresh four-clone QEMU 11.1.4 / Linux 6.18.68-1-lts probe measured 816,472 KiB baseline process PSS versus 181,847 KiB clone PSS before and 214,779 KiB after 32 MiB test-region divergence. KSM was off; guest OOM was skipped; process PSS excludes kernel/KVM allocations. See the [`four-clone result`](results/2026-12-24/current-host-four-clone-README.md). |
-| Isolation tested | Guest RAM and disk writes, unique MAC/machine-id/hostname/vmgenid, guest OOM, guest kernel panic, guest reboot, QEMU process termination, and a six-guest Alpine range. A four-clone Alpine run starts a process in one guest and verifies zero matching processes in all three siblings. |
-| Partial | The opt-in Alpine profile verifies unique OpenSSH host-key fingerprints, DHCP option 61 identity, and the tested kernel's VMGenID reaction. The 2026-10-30 KVM probe captures GPRs and CR0/CR2/CR3/CR4/EFER for CPU indexes 0 and 1 and matches guest-specific user GS bases on a userspace CPU. Control-register values are snapshots; independent writes remain untested. Several guest-write runs changed A's TPR while B stayed at its own value, then changed B's TPR while A stayed independent; both original values were restored. The latest two-vCPU run verified the sequence separately on CPU 0 and CPU 1. This demonstrates TPR subpriority isolation only. Other APIC registers, pending interrupts, and other MSRs remain unverified. Two parked-guest samples record wall clock, uptime, timerfd expirations, aggregate local-timer interrupts, and RTC epoch but cannot locate timer events within the pause. In repeated RTC-alarm probes, running controls fired, while alarms set before a seven-second QMP pause missed in the host and monotonic RTC clock modes. A controlled two-run-per-mode comparison on QEMU 11.1.2 / Linux 7.2.11 found that both `clock=vm` alarms fired after resume in both runs, while both host and `rt` alarms missed in both runs. Timeout diagnostics for host/rt show the alarm enabled (`alarm_IRQ: yes`) but no event pending (`alrm_pending: no`) after RTC time passed the alarm. Details and raw records are in [`docs/rtc-clock-experiment.md`](docs/rtc-clock-experiment.md). Cgroup-v2 samples include charged kernel/KVM memory, but they do not cover every host allocation. Other distributions' identity behavior remains unverified. QMP parking nearly stops guest clock progress. |
-| Native KSM measured | Host-off/on and host-pre-enabled pairs, repeated runs, and repeated eight-clone comparisons completed. A 12-pair balanced-order run measured median 8,320.5 KiB lower clone RAM-mapping PSS; control-minus-KSM cgroup `anon` growth was positive in all pairs (median 25,724,928 bytes). In the six-point cgroup divergence sweep, six balanced-order pairs completed at every level from 0% through 100%. Median cgroup `anon` differences were positive but not monotonic with divergence; the 100% median was 23,552,000 bytes (range 6,950,912–36,212,736). KSM was restored to `run=0`. Complete whole-host savings remain unproven. See the [12-pair cgroup run](results/2026-12-25/native-ksm/eight-clone-cgroup-balanced-order-12/README.md), [divergence analysis](results/2026-12-25/native-ksm/eight-clone-cgroup-divergence-6x6/README.md), and [50/100 retry raw results](results/2026-12-25/native-ksm/eight-clone-cgroup-divergence-50-100-6x6/README.md). |
-| Experimental | Repeated migration proofs materialize v2/v3/v4 child RAM/disk templates; v4 stores relative lineage and qcow2 backing references. A moved three-generation synthetic tree passed Python/Rust validation, qcow2 chain inspection, and a fresh QEMU restore/COW run. `densevm validate template-tree ROOT` hashes every discovered generation's referenced artifacts and reports duplicate IDs. `densevm template gc-plan` reports verified candidates without deleting them; explicit `template gc ... --apply` removes only manifest-listed files from one unreferenced leaf and preserves other entries. A synced journal and `template gc-recover ... --apply` roll forward process-interrupted deletion. DenseVM publication and clone-start paths coordinate through advisory locks. External QEMU references, power-loss durability, partial moves, and legacy v1-v3 relocation remain open. See [`docs/template-tree.md`](docs/template-tree.md). |
-| Deferred | Automatic policy-driven or background template collection and TCG translated-code sharing. Explicit leaf collection is implemented; KVM guests still execute their own instructions. |
+| Configured RAM | Guest capacity. Eight 256 MiB guests expose 2 GiB of RAM in total. |
+| RSS (resident set size) | Resident memory mapped by a process, including its full share of every shared page. |
+| PSS (proportional set size) | A process's proportional share of resident pages. A 4 KiB page mapped by two processes contributes 2 KiB to each. |
+| Private clean and dirty | Pages classified as private in `/proc/PID/smaps`. Growth in the template mapping's `Private_Dirty` is useful evidence of COW. |
+| Shared clean and dirty | Pages the kernel classifies as shared at sampling time. These totals do not identify individual guest physical addresses. |
+| File residency | `fincore` reports how much of the template file is resident in the host page cache, including pages no clone currently maps. |
+| Cgroup v2 memory | `memory.current` and `memory.stat` report memory charged to an experimental scope, including file cache and some kernel and KVM allocations. |
+| Disk allocation | The host space occupied by the backing image and overlays. The virtual disk size describes guest capacity. |
 
-The paired KSM harness and its output format are documented in
-[`docs/ksm-experiment.md`](docs/ksm-experiment.md). Native host runs, repeated
-pairs, and the divergence sweeps are complete for the tested configuration;
-the results do not establish general net whole-host savings. Two cgroup-scoped
-KSM runs were inconclusive: the corrected separate-arm run still had a
-217 MB file-cache charge difference at clone snapshots.
-See [`docs/cgroup-memory-accounting.md`](docs/cgroup-memory-accounting.md).
-The nested pilot and sweep are separately documented under
-[`results/2026-12-24/nested-ksm/`](results/2026-12-24/nested-ksm/); they do not
-close the native-host measurement.
+PSS includes QEMU's resident process overhead and can already include mapped
+template pages. Adding the full file cache to PSS counts some pages twice.
+Cgroup totals also overlap process PSS. Keep these views separate and compare
+equivalent workloads at matching stages. For example, a baseline at readiness
+and a clone after a large write answer different questions.
 
-The optional cgroup-v2 memory accounting wrapper and its measured limits are
-documented in [`docs/cgroup-memory-accounting.md`](docs/cgroup-memory-accounting.md).
+The optional [cgroup wrapper](docs/cgroup-memory-accounting.md) uses an
+existing delegated memory controller. It records the baseline, clone startup
+and post-write samples, plus peak and event counters when available. File
+cache charges can depend on which process first touched a page. The scope
+cannot account for every allocation elsewhere on the host.
 
-The current read-only capability snapshot is [`results/2026-10-24/host-capabilities.json`](results/2026-10-24/host-capabilities.json). The test suite runs with `cargo test --all-targets`; opt-in KVM integration tests can be run with `cargo test --test probe -- --ignored --nocapture` on a host with adequate memory and QEMU/KVM.
+## What the experiments measured
+
+### Two guests and one private write
+
+In the first two-clone run, each guest started with about 22 MiB of shared
+RAM in the template mapping. A wrote to every page of its 32 MiB buffer.
+A's private dirty mapping grew from 2,020 to 34,912 KiB. B's grew to
+2,236 KiB and its original value was still readable. Each disk overlay grew
+from 200,704 to 331,776 allocated bytes after its own guest write. B answered
+after A was killed. [First probe and raw measurements](docs/first-probe.md)
+
+The same run took 1,441 ms to reach two ordinary ready guests and 270 ms to
+reach two restored clones. The second timing starts with a prepared template.
+A first-use comparison must also include the cost of booting and freezing
+that template.
+
+### Four guests with KSM disabled
+
+A later run used four one-vCPU guests, each with 256 MiB of RAM. It skipped
+the guest OOM workload. The aggregate process PSS was lower for the clones,
+and the increase after A's write was close to the size of the written buffer.
+
+| Measurement | Ordinary VMs at readiness | Clones before the write | Clones after the write |
+| --- | ---: | ---: | ---: |
+| Total QEMU process PSS | 816,472 KiB | 181,847 KiB | 214,779 KiB |
+| Template RAM mapping PSS | — | 37,369 KiB | 70,301 KiB |
+| Template mapping private dirty memory | — | 10,576 KiB | 43,452 KiB |
+
+These figures cover the QEMU processes. They exclude kernel and KVM overhead
+and can omit part of the template file cache. [Four-clone result](results/2026-12-24/current-host-four-clone-README.md)
+
+### Eight guests as they diverge
+
+In a persistent-clone sweep, each of eight guests wrote independently to
+a fraction of its 32 MiB buffer. At 100%, the workload wrote 256 MiB across
+the eight guests. That is one eighth of their combined configured RAM.
+
+| Fraction of each buffer written | 0% | 5% | 10% | 25% | 50% | 100% |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Increase in aggregate QEMU PSS (MiB) | 0.8 | 15.6 | 28.6 | 66.9 | 130.7 | 259.5 |
+| Increase in template mapping private dirty memory (MiB) | 0.1 | 12.7 | 25.9 | 64.4 | 128.6 | 256.8 |
+
+At each point, the runner stopped one clone and checked RAM and disk markers
+in the seven survivors. Each point is a single sequential sample. The series
+shows the cost of the writes in this workload and does not establish a
+maximum VM count. [Persistent sweep and plot](results/kvm-recovery-2026-10-30/persistent-divergence-sweep/)
+
+### What KSM adds
+
+**Kernel Samepage Merging (KSM)** is an optional Linux scanner. It looks for
+identical contents in eligible pages and can merge them, with later writes
+making private copies again. Template COW starts with a common file. KSM can
+find matching pages after separate allocations. Scanning takes CPU time and
+deduplication can create timing side channels between guests.
+
+The paired harness compares template COW alone with template COW plus KSM.
+It records per-process KSM statistics where the kernel exposes them, along
+with global counters and scanner CPU ticks. The harness checks the original
+host setting and restores it after the experiment. [KSM method](docs/ksm-experiment.md)
+
+The eight-clone cgroup sweep collected **36 matched pairs** across 0%, 5%,
+10%, 25%, 50% and 100% of A's 32 MiB test buffer. Each point had three
+control-first and three KSM-first pairs. For each arm, the experiment measured
+the change in cgroup anonymous memory from conventional baseline to clone
+startup. Subtracting the KSM arm's change from the control's gives a positive
+value when the control grew more.
+
+At 100%, the median difference was **23,552,000 bytes**, with an observed
+range of 6,950,912–36,212,736 bytes. All six point medians were positive.
+They did not consistently increase or decrease with divergence. The measure
+captures charged anonymous memory on one host with a synthetic workload.
+It cannot establish the total host savings from KSM.
+[Six-point report, plot and raw data](results/2026-12-25/native-ksm/eight-clone-cgroup-divergence-6x6/README.md)
+
+## Persistent clones and template trees
+
+The short probe manages a complete experiment. For a longer-lived VM,
+`densevm clone start` uses a prepared schema-v4 generation manifest and a state
+directory. The registry tracks the QEMU process, sockets and overlay. Stop
+requests go to that clone's QMP endpoint. Reconciliation checks process
+identity and socket reachability after a crash.
+
+The template-tree experiment can turn a modified clone into a child
+generation. It transfers the full guest RAM into a new file so the child's
+private changes become part of its descendants' starting state. The disk
+can retain a chain of backing images. The following example uses a completed
+probe directory and a fresh child output path.
+
+```sh
+python3 experiments/template-tree/probe.py \
+  --template-dir /tmp/densevm-two --out /tmp/densevm-child
+cargo run -- validate template-tree /tmp/densevm-child
+cargo run -- clone start vm01 --template /tmp/densevm-child/generation.json \
+  --state-dir /tmp/densevm-state
+cargo run -- memory-map clone vm01 --state-dir /tmp/densevm-state
+cargo run -- clone stop vm01 --state-dir /tmp/densevm-state
+cargo run -- inspect clone vm01 disk --state-dir /tmp/densevm-state
+```
+
+The live memory map reports allocation metadata from `/proc` without reading
+guest contents. Template collection is explicit. DenseVM can plan removal
+of an unreferenced leaf, check its artifacts and recover an interrupted
+deletion from a journal. External references and power-loss durability remain
+open questions. [Clone lifecycle](docs/clone-lifecycle.md) ·
+[Template generations and recovery](docs/template-tree.md)
+
+## Where behavior can differ
+
+| Area | Evidence and limits |
+| --- | --- |
+| CPU and interrupts | Two-vCPU runs checked separate register snapshots and independent writes to the local APIC task priority register and `IA32_TSC_AUX`. Other register writes, pending interrupts and precise delivery timing need further checks. |
+| Time and parking | QMP parking reduced idle CPU use in the measured runs and nearly stopped guest clock progress. In repeated seven-second pauses, RTC alarms missed delivery in `host` and `rt` clock modes and fired after resume in `vm` mode. |
+| Guest identity | The tested Alpine profile verified new SSH host keys and distinct BusyBox DHCP identities. Other clients, distributions and application secrets need separate validation. |
+| Process and network isolation | The Alpine range used 20 targets and a separate guest on an intentionally shared Ethernet segment. Guest OOM, process isolation and survival after a target was killed were observed. Shared networking permits communication between guests. |
+| Density | Synthetic runs cover 2, 4, 8 and 16 clones. A 32-clone request was refused by the memory guard. Available memory, workload, device state, page cache and host overhead determine the practical limit. |
+
+See the [semantic differences table](docs/semantic-differences.md) for
+individual claims and evidence. The [RTC experiments](docs/rtc-clock-experiment.md)
+and [vCPU probes](docs/vcpu-register-state.md) give the detailed methods.
+QEMU's software translator, TCG, has a separate baseline and
+[feasibility study](docs/tcg-sharing-feasibility.md) on translation sharing.
+
+## Repository guide
+
+- [Explanation](explanation.md) walks through the concepts in more depth.
+- [Architecture](architecture.md) maps the runtime and experiment components.
+- [Research reports](reports.md) index the saved results, methods and limitations.
+- [Progress](progress.md) and the [research diary](docs/progress.md) track open work.
+- [Rust runtime](src/) contains the CLI, QMP client, launcher, registry and metrics.
+- [Experiments](experiments/) contains guest code, runners, analysis and plots.
+- [Results](results/) contains machine-readable measurements and experiment notes.
+- [Contribution workflow](agents.md) describes how to extend the project.
