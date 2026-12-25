@@ -57,5 +57,5 @@ draw_panel(
 )
 mtext("Whiskers show observed min–max across completed pairs; they are not confidence intervals.",
       side = 1, outer = TRUE, line = 0.2, cex = 0.8)
-title("KSM divergence sweep: incomplete points remain marked", outer = TRUE, line = 0.5)
+title("KSM divergence sweep: medians and observed ranges", outer = TRUE, line = 0.5)
 dev.off()
