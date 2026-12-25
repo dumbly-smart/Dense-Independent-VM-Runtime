@@ -154,6 +154,18 @@ repeat harness preserves a streamed `runner.log` and every completed arm's raw
 result JSON when a pair fails, so a failed point can be diagnosed and rerun
 without repeating earlier points.
 
+Plot a partial sweep without treating failed or unrun percentages as zero:
+
+```sh
+experiments/ksm/plot_divergence_sweep.py \
+  results/2026-12-25/native-ksm/eight-clone-cgroup-divergence-6x6/sweep.json \
+  --out results/2026-12-25/native-ksm/eight-clone-cgroup-divergence-6x6/divergence.svg
+```
+
+The plotter uses base R via `Rscript` and writes a companion CSV. Pass multiple
+disjoint `sweep.json` files to combine an initial partial sweep with later
+percentage retries; overlapping points are rejected.
+
 The original six-point native sweep predates per-process `/proc/PID/ksm_stat`
 and smaps KSM collection. A repeated instrumented sweep now exists at
 [`divergence-six-point-post-instrumentation`](../results/2026-12-24/native-ksm/divergence-six-point-post-instrumentation/README.md).

@@ -32,7 +32,9 @@ The four completed points show positive cgroup `anon` differences, but no
 monotonic relationship with requested divergence. The sample does not yet
 cover 50% or 100%, uses one host and synthetic workload, and does not include
 all possible host/KVM allocations. Treat these as scoped measurements, not a
-general density guarantee.
+general density guarantee. [`divergence.svg`](divergence.svg) plots both the
+observed cgroup `anon` difference and RAM-mapping PSS difference; `divergence.csv`
+contains the plotted values. The failed and unrun points remain visibly marked.
 
 ## Resume the missing points
 
