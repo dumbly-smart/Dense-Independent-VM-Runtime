@@ -151,6 +151,8 @@ The Rust CLI provides a non-destructive `template gc-plan` that requires a
 fully verified catalog and protects starting/running clone generations and
 explicit keeps plus their ancestors. `template gc ... --apply` can remove one
 unreferenced leaf's manifest-listed artifacts after rechecking reachability;
-it preserves other files, uses locks shared with DenseVM clone startup, and
-cannot discover external QEMU references. An interrupted delete has no recovery
-journal. See [`docs/template-tree.md`](template-tree.md).
+it preserves other files and uses locks shared with DenseVM clone startup. A
+synced, hash-checked journal supports roll-forward after process interruption,
+and `template gc-recover ... --apply` completes a partially unlinked leaf.
+External QEMU references and host power-loss durability remain unverified. See
+[`docs/template-tree.md`](template-tree.md).
