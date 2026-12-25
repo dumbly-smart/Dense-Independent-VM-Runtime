@@ -152,17 +152,27 @@ def _count_process_ksm_flag(data: dict[str, Any], field: str) -> dict[str, int |
 
 def _cgroup_memory_summary(data: dict[str, Any]) -> dict[str, Any]:
     snapshots = data.get("snapshots", {})
-    result: dict[str, Any] = {"status": "unavailable", "before": None, "after": None, "growth": None}
+    result: dict[str, Any] = {
+        "status": "unavailable",
+        "baseline": None,
+        "clones_before_divergence": None,
+        "clones_after_divergence": None,
+        "baseline_to_clone_delta": None,
+        "divergence_phase_delta": None,
+    }
     parsed: dict[str, dict[str, Any]] = {}
-    for phase, label in (("before_divergence", "before"), ("after_divergence", "after")):
-        phase_data = snapshots.get(phase, {}) if isinstance(snapshots, dict) else {}
-        raw = phase_data.get("cgroup_memory") if isinstance(phase_data, dict) else None
+    raw_stages = (
+        ("baseline", data.get("baseline", {}).get("cgroup_memory_at_measurement")),
+        ("clones_before_divergence", snapshots.get("before_divergence", {}).get("cgroup_memory")),
+        ("clones_after_divergence", snapshots.get("after_divergence", {}).get("cgroup_memory")),
+    )
+    for label, raw in raw_stages:
         if not isinstance(raw, dict) or raw.get("status") != "measured":
             continue
         raw_stat = raw.get("memory_stat") if isinstance(raw.get("memory_stat"), dict) else {}
         raw_events = raw.get("memory_events") if isinstance(raw.get("memory_events"), dict) else {}
         current = raw.get("current_bytes")
-        parsed[label] = {
+        stage = {
             "current_bytes": current if type(current) is int else None,
             "memory_stat": {
                 key: raw_stat.get(key) if type(raw_stat.get(key)) is int else None
@@ -173,14 +183,19 @@ def _cgroup_memory_summary(data: dict[str, Any]) -> dict[str, Any]:
                 for key in CGROUP_EVENT_FIELDS
             },
         }
+        stage["status"] = "measured"
+        parsed[label] = stage
     if not parsed:
         return result
-    result["status"] = "measured" if len(parsed) == 2 else "partial"
-    result["before"] = parsed.get("before")
-    result["after"] = parsed.get("after")
-    if len(parsed) == 2:
-        before, after = parsed["before"], parsed["after"]
-        result["growth"] = {
+    result["status"] = "measured" if len(parsed) == 3 else "partial"
+    for stage, value in parsed.items():
+        result[stage] = value
+
+    def delta(earlier: str, later: str) -> dict[str, Any] | None:
+        if earlier not in parsed or later not in parsed:
+            return None
+        before, after = parsed[earlier], parsed[later]
+        return {
             "current_bytes": after["current_bytes"] - before["current_bytes"]
             if after["current_bytes"] is not None and before["current_bytes"] is not None else None,
             "memory_stat": {
@@ -194,12 +209,21 @@ def _cgroup_memory_summary(data: dict[str, Any]) -> dict[str, Any]:
                 for key in CGROUP_EVENT_FIELDS
             },
         }
+    result["baseline_to_clone_delta"] = delta("baseline", "clones_before_divergence")
+    result["divergence_phase_delta"] = delta("clones_before_divergence", "clones_after_divergence")
     return result
 
 
 def _paired_cgroup_differences(control: dict[str, Any], with_ksm: dict[str, Any]) -> dict[str, Any]:
-    result: dict[str, Any] = {}
-    for phase in ("before", "after", "growth"):
+    result: dict[str, Any] = {"status": "measured"}
+    cgroup_fields = (
+        "baseline",
+        "clones_before_divergence",
+        "clones_after_divergence",
+        "baseline_to_clone_delta",
+        "divergence_phase_delta",
+    )
+    for phase in cgroup_fields:
         control_phase = control.get("cgroup_memory", {}).get(phase)
         ksm_phase = with_ksm.get("cgroup_memory", {}).get(phase)
         if not isinstance(control_phase, dict) or not isinstance(ksm_phase, dict):
@@ -214,6 +238,10 @@ def _paired_cgroup_differences(control: dict[str, Any], with_ksm: dict[str, Any]
                 for key in CGROUP_MEMORY_STAT_FIELDS
             },
         }
+    if all(result[phase] is None for phase in cgroup_fields):
+        result["status"] = "unavailable"
+    elif any(result[phase] is None for phase in cgroup_fields):
+        result["status"] = "partial"
     return result
 
 

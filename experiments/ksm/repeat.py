@@ -77,12 +77,17 @@ def summarize_trials(trials: list[dict[str, Any]]) -> dict[str, Any]:
         "ksm_pages_shared_delta": lambda c: c["with_ksm"]["ksm_counter_deltas"]["pages_shared"],
         "ksm_pages_sharing_delta": lambda c: c["with_ksm"]["ksm_counter_deltas"]["pages_sharing"],
         "ksmd_cpu_ticks_delta": lambda c: c["with_ksm"]["ksmd_cpu_ticks_delta"],
-        "paired_after_cgroup_current_bytes": lambda c: cgroup_metric(c, "after", "current_bytes"),
-        "paired_cgroup_current_growth_bytes": lambda c: cgroup_metric(c, "growth", "current_bytes"),
-        "paired_cgroup_anon_growth_bytes": lambda c: cgroup_metric(c, "growth", "memory_stat", "anon"),
-        "paired_cgroup_file_growth_bytes": lambda c: cgroup_metric(c, "growth", "memory_stat", "file"),
-        "paired_cgroup_kernel_growth_bytes": lambda c: cgroup_metric(c, "growth", "memory_stat", "kernel"),
-        "paired_cgroup_pagetables_growth_bytes": lambda c: cgroup_metric(c, "growth", "memory_stat", "pagetables"),
+        "paired_baseline_cgroup_current_bytes": lambda c: cgroup_metric(c, "baseline", "current_bytes"),
+        "paired_clones_before_cgroup_current_bytes": lambda c: cgroup_metric(c, "clones_before_divergence", "current_bytes"),
+        "paired_clones_after_cgroup_current_bytes": lambda c: cgroup_metric(c, "clones_after_divergence", "current_bytes"),
+        "paired_cgroup_baseline_to_clone_current_delta_bytes": lambda c: cgroup_metric(c, "baseline_to_clone_delta", "current_bytes"),
+        "paired_cgroup_divergence_current_delta_bytes": lambda c: cgroup_metric(c, "divergence_phase_delta", "current_bytes"),
+        "paired_cgroup_baseline_to_clone_anon_delta_bytes": lambda c: cgroup_metric(c, "baseline_to_clone_delta", "memory_stat", "anon"),
+        "paired_cgroup_baseline_to_clone_file_delta_bytes": lambda c: cgroup_metric(c, "baseline_to_clone_delta", "memory_stat", "file"),
+        "paired_cgroup_divergence_anon_delta_bytes": lambda c: cgroup_metric(c, "divergence_phase_delta", "memory_stat", "anon"),
+        "paired_cgroup_divergence_file_delta_bytes": lambda c: cgroup_metric(c, "divergence_phase_delta", "memory_stat", "file"),
+        "paired_cgroup_divergence_kernel_delta_bytes": lambda c: cgroup_metric(c, "divergence_phase_delta", "memory_stat", "kernel"),
+        "paired_cgroup_divergence_pagetables_delta_bytes": lambda c: cgroup_metric(c, "divergence_phase_delta", "memory_stat", "pagetables"),
     }
     summary: dict[str, Any] = {}
     for name, getter in fields.items():

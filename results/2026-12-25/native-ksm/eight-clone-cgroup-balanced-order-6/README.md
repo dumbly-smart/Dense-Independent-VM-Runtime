@@ -45,6 +45,14 @@ KSM scan, so it does not measure the full memory cost or savings from creating
 and merging the clones. These small interval deltas cannot resolve the large
 between-arm snapshot-charge differences.
 
+The probe also captured cgroup usage while its conventional baseline QEMUs
+were alive. Across all pairs, the median control-minus-KSM baseline-to-clone
+`memory.current` delta was +10,715,136 bytes; `anon` delta was +15,431,680
+bytes and `file` delta was −290,816 bytes. These stage-to-stage comparisons
+still depend on separate cgroup cache charges, and the baseline snapshot's
+`memory.current` difference itself reversed substantially with arm order.
+They are descriptive accounting, not a causal estimate of KSM's net saving.
+
 The process PSS differences were positive in both order groups: their medians
 were 14,656 KiB for control-first and 16,707 KiB for KSM-first. Three pairs per
 order are descriptive only and do not establish causation or remove host
