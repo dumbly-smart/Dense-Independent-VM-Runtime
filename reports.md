@@ -247,3 +247,18 @@ Six fresh eight-clone runs dirtied 0%, 5%, 10%, 25%, 50%, or 100% of each clone'
 The first cgroup sweep reused a template created outside its scope, so its cgroup values omitted the shared template page-cache charge; its PSS/smaps values remain valid. A corrected repeat built seed, template, and clones in one cgroup. That full-scope run measured 1,167.7 MiB cgroup `memory.current` and 568.9 MiB QEMU PSS at 100% of each clone's 32 MiB test region; the shared template cache was about 583 MiB. A separate conventional eight-VM baseline measured 1,583.6 MiB cgroup `memory.current` and 1,580.8 MiB QEMU PSS at readiness. Both scopes used the 3 GiB cap. This single sequential comparison has different file-cache conditions and is not a general density bound. See [cgroup measurement notes](docs/cgroup-memory-accounting.md), [corrected sweep](results/kvm-recovery-2026-10-30/persistent-cgroup-divergence-sweep-fullscope/), [initial limited sweep](results/kvm-recovery-2026-10-30/persistent-cgroup-divergence-sweep/), and [baseline JSON](results/kvm-recovery-2026-10-30/baseline-cgroup-eight.json).
 
 The vCPU-state probe now records CR0, CR2, CR3, CR4, and EFER for each CPU index in addition to GPRs and the workload's user GS base. A live two-clone/two-vCPU test captured all five fields for CPU 0 and CPU 1 in both guests and passed the separate per-vCPU TPR mutation check. The control-register snapshots are not independent-write tests. See [method and caveats](docs/vcpu-register-state.md) and [raw result](results/kvm-recovery-2026-10-30/vcpu-control-register-state-2vcpu.json).
+
+## Configurable guest RAM and Alpine identity validation
+
+The 2026-12-26 Alpine runs exercised two clones at 128 MiB, 1,024 MiB, and
+2,048 MiB per guest, plus 4 clones at 1,024 MiB, 8 at 512 MiB, and 16 at
+128 MiB. Each completed run checked distinct MACs, machine IDs, SSH host keys,
+DHCP client identifiers, VMGenID-triggered guest RNG reseeding, RAM/disk
+isolation, and sibling survival after stopping clone A. At the 16-clone point,
+aggregate QEMU-process PSS was 758,676 KiB before and 791,408 KiB after A's
+32 MiB write, against 2,637,575 KiB for the conventional baseline. PSS excludes
+KVM and other kernel memory; these are single samples, not a whole-host density
+claim. The runs used the earlier preflight formula, recorded in each raw JSON;
+future runs include a measured per-VM overhead allowance. Full methods, all
+sample values, fixture hashes, commands, and limits are in the
+[configurable-RAM report](results/2026-12-26/configurable-ram/README.md).
