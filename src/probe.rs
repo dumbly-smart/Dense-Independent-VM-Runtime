@@ -1011,6 +1011,7 @@ mod login_tests {
     }
 
     #[test]
+    #[ignore = "requires modinfo data for modules matching the running host kernel release"]
     fn all_mismatched_kernel_candidates_fail_before_output_creation() {
         let nonce = SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
