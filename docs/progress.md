@@ -310,3 +310,14 @@ merging. Full Rust tests and all KSM Python tests passed.
   options. Template-tree Python tests (22), all Python experiment suites,
   Rust tests, formatting, and Clippy passed; GitHub Actions passed for the
   quota-guard commit.
+- Re-ran the ignored two-clone KVM integration test against the current source
+  on QEMU 11.1.4 / Linux 6.18.68-1-lts, with temporary output on the roomy
+  ext4 home filesystem. It passed RAM/disk isolation, template immutability,
+  qcow2 backing, unique identity/VMGenID, and guest OOM isolation. For this
+  single 256 MiB synthetic-guest sample, aggregate QEMU PSS was 407,738 KiB
+  for two conventional VMs, 253,831 KiB for two template clones before the
+  A-only test-region write, and 286,679 KiB after. A's template mapping gained
+  32,848 KiB private-dirty while B gained 16 KiB. This is process-level data,
+  without cgroup accounting or broader identity evidence. The checked-in raw
+  JSON and reproduction limits are in
+  [`results/2026-12-26/live-kvm-current/`](../results/2026-12-26/live-kvm-current/).
