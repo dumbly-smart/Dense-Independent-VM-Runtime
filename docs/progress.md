@@ -290,6 +290,7 @@ merging. Full Rust tests and all KSM Python tests passed.
   disk check could pass before QEMU later exhausted `/tmp` writing migration
   state. Replaced it with a budget for two guest-RAM-sized artifacts, the base
   disk, and a 1 GiB reserve. The rerun now refuses before QEMU: 3,242,917,888
-  bytes required versus 1,707,237,376 available. All 19 template-tree Python
-  tests pass. The blocked attempt is saved at
+  bytes required versus 1,707,237,376 available. All 20 template-tree Python
+  tests pass, including a mocked assertion that the disk gate runs before
+  output creation or QEMU launch. The blocked attempt is saved at
   [`disk-preflight-blocked.json`](../results/template-tree/2026-12-26/disk-preflight-blocked.json).

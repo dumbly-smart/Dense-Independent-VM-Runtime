@@ -9,6 +9,7 @@ from probe import (
     backing_chain,
     extend_backing_chain,
     _ensure_experiment_output,
+    _run_in_directory,
     load_template_artifacts,
     make_overlay,
     main,
@@ -28,6 +29,42 @@ class RamMappingTests(unittest.TestCase):
         )
         with self.assertRaisesRegex(ValueError, "RAM must be positive"):
             required_template_tree_disk_bytes(0, 1)
+
+    def test_template_tree_disk_gate_refuses_before_qemu_or_output_creation(self) -> None:
+        import tempfile
+        from types import SimpleNamespace
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            artifacts = {name: root / name for name in ("memory.img", "base.qcow2", "machine-state")}
+            for path in artifacts.values():
+                path.write_bytes(b"artifact")
+            output = root / "output"
+            source = {
+                "metadata": {},
+                "ram": artifacts["memory.img"],
+                "disk": artifacts["base.qcow2"],
+                "machine_state": artifacts["machine-state"],
+                "qemu_command": [],
+                "template_qemu_command": [],
+                "memory_size": "1G",
+                "memory_size_bytes": 1024**3,
+                "initial_ram": "RAM 0",
+                "initial_disk": "DISK 0",
+            }
+            with (
+                patch("probe.load_template_artifacts", return_value=source),
+                patch("probe.shutil.disk_usage", return_value=SimpleNamespace(free=2_000_000_000)),
+                patch("probe.launch") as launch,
+                patch("probe._ensure_experiment_output") as create_output,
+                self.assertRaisesRegex(ValueError, "two RAM-sized migration artifacts"),
+            ):
+                _run_in_directory(root, output)
+
+            launch.assert_not_called()
+            create_output.assert_not_called()
+            self.assertFalse(output.exists())
 
     def test_sums_matching_ram_vmas_and_ignores_unrelated_mappings(self) -> None:
         sample = """\
