@@ -1,0 +1,186 @@
+{
+  "kind": "debian-ext4-v1",
+  "version": "13.8",
+  "source_url": "https://cloud.debian.org/images/cloud/trixie/20261217-2695/debian-13-genericcloud-amd64-20261217-2695.tar.xz",
+  "source_is_pinned_image": true,
+  "source": "/home/xtrmn8/dvm-resources/debian-13-genericcloud-amd64-20261217-2695.tar.xz",
+  "source_sha512": "fa99a94c20404b39599616709aecb30b5fdc44097d140d81f1d69073b9d17dbf5ecc7118fbf546c5e9237e5f0a1626cd96ef8a4efbb07757393e8b35d0f6197e",
+  "source_size_bytes": 228467204,
+  "source_trust": "HTTPS download plus the pinned SHA-512 only; no signature file was found in the source directory",
+  "root_partition": {
+    "start_sector": 262144,
+    "sectors": 6027264,
+    "sector_size": 512,
+    "type": "4F68BCE3-E8CD-4DB1-96E7-FBCAF984B709"
+  },
+  "e2fsck_before_edits_exit": 0,
+  "edits": [
+    {
+      "path": "/etc/fstab",
+      "action": "replace",
+      "detail": "empty; stage 1 mounts the root and no other partition is attached"
+    },
+    {
+      "path": "/etc/cloud/cloud-init.disabled",
+      "action": "create",
+      "detail": "disables cloud-init"
+    },
+    {
+      "path": "/etc/systemd/system/serial-getty@ttyS0.service",
+      "action": "create",
+      "detail": "symlink to /dev/null; masked; ttyS0 carries the agent protocol"
+    },
+    {
+      "path": "/etc/systemd/system/getty.target.wants/serial-getty@ttyS1.service",
+      "action": "create",
+      "detail": "symlink to /usr/lib/systemd/system/serial-getty@.service; login console on ttyS1"
+    },
+    {
+      "path": "/etc/systemd/system.conf",
+      "action": "replace",
+      "detail": "ShowStatus=no; other settings kept"
+    },
+    {
+      "path": "/etc/systemd/system/serial-getty@ttyS1.service.d",
+      "action": "mkdir",
+      "detail": "root:root 0755"
+    },
+    {
+      "path": "/etc/systemd/system/serial-getty@ttyS1.service.d/10-densevm.conf",
+      "action": "create",
+      "detail": "start agetty without the idle delay"
+    },
+    {
+      "path": "/etc/systemd/system/systemd-firstboot.service",
+      "action": "create",
+      "detail": "symlink to /dev/null; masked as a precaution; on a first boot it prompts on the console, ttyS0"
+    },
+    {
+      "path": "/usr/sbin/densevm-agent",
+      "action": "create",
+      "detail": "guest agent built from experiments/cow-memory/guest-init.rs"
+    },
+    {
+      "path": "/etc/systemd/system/densevm-agent.service",
+      "action": "create",
+      "detail": "runs the agent, which opens ttyS0 itself"
+    },
+    {
+      "path": "/etc/systemd/system/multi-user.target.wants/densevm-agent.service",
+      "action": "create",
+      "detail": "symlink to /etc/systemd/system/densevm-agent.service; enables the agent"
+    },
+    {
+      "path": "/var/lib/densevm",
+      "action": "mkdir",
+      "detail": "root:root 0755"
+    },
+    {
+      "path": "/var/lib/densevm/disk-probe.bin",
+      "action": "create",
+      "detail": "4096 zero bytes; disk test target"
+    },
+    {
+      "path": "/etc/densevm-identity-validation",
+      "action": "create",
+      "detail": "identity-validation marker read by the agent"
+    },
+    {
+      "path": "/modules",
+      "action": "mkdir",
+      "detail": "root:root 0755"
+    },
+    {
+      "path": "/modules/failover.ko.zst",
+      "action": "create",
+      "detail": "from kernel 6.18.68-1-lts"
+    },
+    {
+      "path": "/modules/net_failover.ko.zst",
+      "action": "create",
+      "detail": "from kernel 6.18.68-1-lts"
+    },
+    {
+      "path": "/modules/virtio_net.ko.zst",
+      "action": "create",
+      "detail": "from kernel 6.18.68-1-lts"
+    },
+    {
+      "path": "/etc/systemd/network/10-densevm-eth0.link",
+      "action": "create",
+      "detail": "names the single en*/eth* adapter eth0"
+    },
+    {
+      "path": "/etc/systemd/network/10-densevm-eth0.network",
+      "action": "create",
+      "detail": "leaves eth0 to dhcpcd and the agent"
+    },
+    {
+      "path": "/etc/systemd/system/multi-user.target.wants/systemd-networkd.service",
+      "action": "replace",
+      "detail": "symlink to /usr/lib/systemd/system/systemd-networkd.service; enables systemd-networkd"
+    },
+    {
+      "path": "/usr/lib/densevm",
+      "action": "mkdir",
+      "detail": "root:root 0755"
+    },
+    {
+      "path": "/usr/lib/densevm/dhcp-eth0",
+      "action": "create",
+      "detail": "runs dhcpcd with option 61 = 00 + machine-id"
+    },
+    {
+      "path": "/etc/systemd/system/densevm-dhcp.service",
+      "action": "create",
+      "detail": "DHCPv4 on eth0"
+    },
+    {
+      "path": "/etc/systemd/system/sys-subsystem-net-devices-eth0.device.wants",
+      "action": "mkdir",
+      "detail": "root:root 0755"
+    },
+    {
+      "path": "/etc/systemd/system/sys-subsystem-net-devices-eth0.device.wants/densevm-dhcp.service",
+      "action": "create",
+      "detail": "symlink to /etc/systemd/system/densevm-dhcp.service; starts DHCP when eth0 appears"
+    },
+    {
+      "path": "/etc/systemd/system/multi-user.target.wants/ssh.service",
+      "action": "remove",
+      "detail": "sshd does not start at boot"
+    },
+    {
+      "path": "/etc/systemd/system/sockets.target.wants/ssh.socket",
+      "action": "create",
+      "detail": "symlink to /usr/lib/systemd/system/ssh.socket; starts sshd on the first connection"
+    },
+    {
+      "path": "/etc/systemd/system/sshd-keygen.service",
+      "action": "create",
+      "detail": "symlink to /dev/null; masked as a precaution; on a first boot it creates host keys"
+    }
+  ],
+  "stage1_initramfs": {
+    "decision": "reuse the Alpine stage-1 initramfs and its kernel; the Debian kernel and initramfs are not used",
+    "included": true
+  },
+  "kernel_release": "6.18.68-1-lts",
+  "kernel_sha256": "e1d8a4077ebd6920733e9e92110addf5cd2f37f383fc38295bff94f311b426e2",
+  "initramfs_sha256": "11520d2b2602c59fa0fa6a68eee4fee143b139e956adac92ae2c2dc7b46885d8",
+  "disk_sha256": "7fa34a1b903fb0d3cae4768f1926752c15d9784035f7bcb50e1c15c8724cfd16",
+  "agent_sha256": "38930e292bdac55f98ce5997645a4c98dd03afc3e7fd5b93d73207e626557778",
+  "boot_tested": false,
+  "identity_validation": false,
+  "identity_validation_reason": "the dhcpcd fallback in the agent has not been verified in a booted guest; see docs/debian-guest.md",
+  "services": [
+    "systemd",
+    "systemd-journald",
+    "systemd-networkd",
+    "serial-getty@ttyS1",
+    "densevm-agent"
+  ],
+  "ssh": "sshd starts on the first connection; host keys come only from the agent after identity-set; configured, unverified",
+  "dhcp": "dhcpcd on eth0 with client identifier 00 + machine-id; configured, unverified",
+  "network": "restricted user networking; no shared target LAN"
+}
