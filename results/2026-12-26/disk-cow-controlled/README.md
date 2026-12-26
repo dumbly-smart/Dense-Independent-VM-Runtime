@@ -32,6 +32,45 @@ tests. Do not combine these allocated-byte figures with PSS.
 
 Raw machine-readable data: [`result.json`](result.json).
 
+## Sparse writes and cluster amplification
+
+A second run used the `sparse-clusters` layout. Here the percentage means the
+fraction of the base's 64 KiB data clusters touched, **not** the fraction of
+logical disk bytes written. It writes one 4 KiB sector at the start of each
+selected cluster, distributing selected clusters across the whole 64 MiB
+image. Reads verified the written sector and the untouched remainder of every
+selected cluster; B retained the base pattern, and the base hash remained
+unchanged.
+
+| Clusters touched | 4 KiB bytes written | A overlay allocated bytes | B overlay allocated bytes |
+| ---: | ---: | ---: | ---: |
+| 0% | 0 | 200,704 | 200,704 |
+| 1% (10) | 40,960 | 921,600 | 200,704 |
+| 5% (51) | 208,896 | 3,608,576 | 200,704 |
+| 10% (102) | 417,792 | 6,955,008 | 200,704 |
+| 25% (256) | 1,048,576 | 17,047,552 | 200,704 |
+| 50% (512) | 2,097,152 | 33,824,768 | 200,704 |
+| 100% (1,024) | 4,194,304 | 67,379,200 | 200,704 |
+
+The overlay allocation grows by roughly one 64 KiB data cluster for every
+cluster receiving a 4 KiB write, plus qcow2 metadata. At 100% cluster coverage,
+the probe wrote only 4 MiB of sectors (6.25% of the virtual disk) while A's
+overlay allocated about as much space as the fully allocated base. This is
+allocation amplification caused by the selected qcow2 cluster layout. It is
+not a universal ratio: larger or clustered guest writes can use allocated
+clusters more fully, and different qcow2 options or host filesystems can
+change measured allocation. This is still a direct block-layer experiment,
+not a guest workload.
+
+Raw sparse-run data: [`sparse-result.json`](sparse-result.json).
+Reproduce it with:
+
+```sh
+python3 experiments/disk-cow/probe.py \
+  --layout sparse-clusters \
+  --out /path/to/new/sparse-disk-cow-output
+```
+
 Reproduce using installed QEMU image tools and a new output directory:
 
 ```sh
