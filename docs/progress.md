@@ -409,3 +409,10 @@ merging. Full Rust tests and all KSM Python tests passed.
   checks passed. This is a single synthetic process-level pair, not a
   whole-host density measurement. The raw JSON is indexed with the zero-
   divergence run above.
+- Completed the current-build eight-clone divergence curve at 5%, 10%, 25%,
+  and 50% between the previously recorded zero and 100% points. Clone A's
+  mapping `Private_Dirty` deltas were 1,668, 3,316, 8,236, 16,448, and 32,856
+  KiB at 5/10/25/50/100%; the seven siblings each changed by at most 48 KiB.
+  Added a reproducible CSV/SVG plot with process PSS delta and target mapping
+  divergence. Each point is one synthetic sequential sample; no confidence
+  intervals or whole-host memory totals are claimed.

@@ -32,15 +32,33 @@ whole-host density claim or a statistical result.
 
 ## 100% of the probe region
 
-The matching eight-clone run requested 100% divergence for the 32 MiB test
-region in clone A only. Before its write, aggregate clone PSS was 320,527 KiB
-and aggregate template-mapping `Private_Dirty` was 19,588 KiB. After the
-write, those values were 353,585 KiB and 52,524 KiB. Clone A's mapping gained
-32,856 KiB private-dirty; each of the seven siblings changed by at most 48
-KiB. Aggregate clone PSS rose 33,058 KiB. The baseline in this sequential run
-was 1,615,848 KiB aggregate PSS. This directly records the expected COW cost
-in the target mapping, while remaining one synthetic process-level sample.
-See [`eight-clones-100-percent-divergence.json`](eight-clones-100-percent-divergence.json).
+Each point requested a write to only clone A's portion of a 32 MiB test
+region. The table shows the measured aggregate PSS change and template-RAM
+mapping divergence. There is one sample per point and no confidence interval.
+
+| Requested divergence | Bytes written | Aggregate clone PSS change (KiB) | A `Private_Dirty` change (KiB) | Largest sibling change (KiB) |
+| ---: | ---: | ---: | ---: | ---: |
+| 0% | 0 | 124 | 20 | 28 |
+| 5% | 1,679,360 | 1,826 | 1,668 | 32 |
+| 10% | 3,354,624 | 3,442 | 3,316 | 48 |
+| 25% | 8,388,608 | 8,283 | 8,236 | 28 |
+| 50% | 16,777,216 | 16,617 | 16,448 | 28 |
+| 100% | 33,554,432 | 33,058 | 32,856 | 40 |
+
+At 100%, clone A gained 32,856 KiB private-dirty while each sibling changed
+by at most 40 KiB. Aggregate clone PSS rose 33,058 KiB. The zero-percent
+point has a small 124 KiB PSS increase from background/workload activity.
+These measurements show the expected COW cost in the target mapping, but
+remain synthetic process-level samples.
+
+The plotted values and source table are [`divergence-curve.svg`](divergence-curve.svg)
+and [`divergence-curve.csv`](divergence-curve.csv). Regenerate them with:
+
+```sh
+python3 experiments/live-kvm/plot_divergence.py \
+  results/2026-12-26/eight-clone-current \
+  --out results/2026-12-26/eight-clone-current/divergence-curve.svg
+```
 
 Reproduce from the repository root:
 
