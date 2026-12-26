@@ -402,6 +402,16 @@ in the seven survivors. Each point is a single sequential sample. The series
 shows the cost of the writes in this workload and does not establish a
 maximum VM count. [Persistent sweep and plot](results/kvm-recovery-2026-10-30/persistent-divergence-sweep/)
 
+A current QEMU 11.1.4 probe repeated a related sweep twice at each point, with
+only clone A writing the requested fraction of the same 32 MiB region. Median
+QEMU-process PSS growth was 148, 1,792, 3,416.5, 8,364, 16,564, and 32,971.5
+KiB at 0/5/10/25/50/100%; A's median template-mapping `Private_Dirty` growth
+was 88, 1,754, 3,366, 8,300, 16,510, and 32,916 KiB. All twelve runs passed
+RAM, disk, identity, template-integrity, and sibling-survival checks. The
+min–max ranges cover only two sequential observations; they are not confidence
+intervals, and process PSS excludes kernel/KVM allocations. See the
+[two-repeat report and raw results](results/2026-12-26/eight-clone-current/README.md).
+
 ### What KSM adds
 
 **Kernel Samepage Merging (KSM)** is an optional Linux scanner. It looks for
