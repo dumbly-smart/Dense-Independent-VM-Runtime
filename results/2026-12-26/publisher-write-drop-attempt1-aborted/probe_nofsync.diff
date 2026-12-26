@@ -1,0 +1,19 @@
+--- /home/xtrmn8/Dense-Independent-VM-Runtime/experiments/template-tree/probe.py
++++ /home/xtrmn8/dv26/control/probe_nofsync.py
+@@ -591,14 +591,14 @@
+ 
+ def _fsync_file(path: Path) -> None:
+     with path.open("rb") as file:
+-        os.fsync(file.fileno())
++        (lambda _fd: None)(file.fileno())
+ 
+ 
+ def _fsync_directory(path: Path) -> None:
+     flags = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0)
+     descriptor = os.open(path, flags)
+     try:
+-        os.fsync(descriptor)
++        (lambda _fd: None)(descriptor)
+     finally:
+         os.close(descriptor)
+ 

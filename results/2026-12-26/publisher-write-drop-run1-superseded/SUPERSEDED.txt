@@ -1,0 +1,14 @@
+Run 1 (40 trials, 20 control then 20 normal) is superseded and is not the result.
+
+Defect: run_trial took cut_ns after `dmsetup resume`, but the drop table takes effect at resume.
+Acks whose fsync returned in the window between resume and the timestamp were classified as
+pre-cut although their writes were being dropped. Evidence in this directory: in normal trials,
+all "acked_missing" entries completed 0.5-70 ms before cut_ns, while all verified pre-cut acks
+completed at least 50 ms before cut_ns (see state-files/ and trial-normal-*.json).
+
+Also: the first attempt aborted in control-t01 because the no-fsync control's trial directory was
+absent and check crashed on it; that abort is recorded in publisher-write-drop-attempt1-aborted/.
+
+Fix: the cut timestamp is now taken after loading the drop table and before resume. Run 2 is in
+publisher-write-drop/. Control-trial results in run 1 are not affected in direction but are not
+used.
