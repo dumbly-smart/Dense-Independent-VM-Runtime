@@ -143,6 +143,10 @@ checks guest-visible contents in both directions. The synthetic guest uses
 a 64 MiB virtual disk. The Alpine guest writes a file on its ext4 filesystem.
 For storage accounting, count the allocated base once and add each overlay's
 own allocation. Image metadata and allocation granularity also consume space.
+[A controlled qcow2 experiment](results/2026-12-26/disk-cow-controlled/README.md)
+measured how overlay allocation grows with writes while checking that the
+sibling and base retain their contents. It uses `qemu-io` and tests the disk
+block layer separately from full guest behavior.
 [Disk inspection](docs/disk-inspection.md)
 
 ### CPU, devices and identity

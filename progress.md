@@ -425,3 +425,12 @@ For a complete beginner-to-technical explanation, read
   `memory.events` max/OOM counters stayed zero. The headroom margin was about
   864 MiB, so this result remains a single sample. Scoped charges are not a
   host-capacity claim. See `results/2026-12-26/cgroup-density-32/README.md`.
+
+- Added and ran an independent qcow2 block-layer COW experiment using QEMU
+  11.1.4 `qemu-img`/`qemu-io`. Across 0/1/5/10/25/50/100% writes to A's
+  64 MiB overlay, A's allocation grew from 200,704 to 67,379,200 bytes; B
+  stayed at 200,704 bytes. Readback confirmed A's private prefix, A's
+  unchanged backing suffix, B's original data, and an unchanged base SHA-256.
+  This isolates overlay allocation from the VM probe's full-disk validation
+  write, but is not guest-device evidence. Details and raw JSON:
+  `results/2026-12-26/disk-cow-controlled/README.md`.

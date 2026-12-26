@@ -36,3 +36,9 @@ paths from the same template generation. Each overlay reported 200,704 bytes
 `actual-size` against a 64 MiB `virtual-size`, and both backing chains named
 the same parent overlay and base. This is one metadata sample, not a write
 divergence benchmark. Raw JSON: [`persistent-clone-disk-inspect.json`](../results/kvm-recovery-2026-10-30/persistent-clone-disk-inspect.json).
+
+The separate [controlled qcow2 COW experiment](../results/2026-12-26/disk-cow-controlled/README.md)
+measures overlay allocation as A writes 0–100% of a 64 MiB base. A's backing
+data stayed private to its overlay, B retained the base contents, and the base
+hash did not change. This uses `qemu-io`, not a running guest VM; it validates
+the block-layer mechanism and does not replace guest-level isolation probes.
