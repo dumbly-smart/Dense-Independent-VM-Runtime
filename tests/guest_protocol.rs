@@ -2,6 +2,81 @@
 #[path = "../experiments/cow-memory/guest-init.rs"]
 mod guest_init;
 
+struct GuestRoot(std::path::PathBuf);
+
+impl GuestRoot {
+    fn new(name: &str, files: &[&str]) -> Self {
+        let root = std::env::temp_dir().join(format!("densevm-{name}-{}", std::process::id()));
+        std::fs::create_dir(&root).unwrap();
+        for file in files {
+            let path = root.join(file.trim_start_matches('/'));
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, "").unwrap();
+        }
+        Self(root)
+    }
+}
+
+impl Drop for GuestRoot {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+#[test]
+fn disk_target_is_the_probe_file_for_every_prepared_guest() {
+    let alpine = GuestRoot::new(
+        "disk-alpine",
+        &["/etc/alpine-release", "/var/lib/densevm/disk-probe.bin"],
+    );
+    let debian = GuestRoot::new(
+        "disk-debian",
+        &["/etc/debian_version", "/var/lib/densevm/disk-probe.bin"],
+    );
+    for root in [&alpine, &debian] {
+        assert_eq!(
+            guest_init::disk_path(&root.0).unwrap(),
+            "/var/lib/densevm/disk-probe.bin"
+        );
+    }
+}
+
+#[test]
+fn disk_target_without_builder_evidence_is_an_error_not_the_raw_disk() {
+    for (name, files) in [
+        ("disk-no-files", &[][..]),
+        ("disk-bare-debian", &["/etc/debian_version"][..]),
+        ("disk-bare-alpine", &["/etc/alpine-release"][..]),
+    ] {
+        let root = GuestRoot::new(name, files);
+        let error = guest_init::disk_path(&root.0).unwrap_err();
+        assert!(error.to_string().contains("refusing to use /dev/vda"));
+    }
+
+    // A probe path that is a link to the disk must not be followed.
+    let root = GuestRoot::new("disk-linked", &["/var/lib/densevm/other"]);
+    std::os::unix::fs::symlink(
+        root.0.join("var/lib/densevm/other"),
+        root.0.join("var/lib/densevm/disk-probe.bin"),
+    )
+    .unwrap();
+    assert!(guest_init::disk_path(&root.0).is_err());
+}
+
+#[test]
+fn raw_disk_target_requires_the_synthetic_initramfs_marker() {
+    let synthetic = GuestRoot::new("disk-synthetic", &["/densevm-raw-disk"]);
+    assert_eq!(guest_init::disk_path(&synthetic.0).unwrap(), "/dev/vda");
+    let both = GuestRoot::new(
+        "disk-both",
+        &["/densevm-raw-disk", "/var/lib/densevm/disk-probe.bin"],
+    );
+    assert_eq!(
+        guest_init::disk_path(&both.0).unwrap(),
+        "/var/lib/densevm/disk-probe.bin"
+    );
+}
+
 #[test]
 fn identity_and_network_setup_require_entropy_preparation() {
     let error = guest_init::identity_preparation_allowed(false).unwrap_err();

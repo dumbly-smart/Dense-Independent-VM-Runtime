@@ -4,10 +4,18 @@ use std::fs::{self, File, OpenOptions};
 use std::io::{BufRead, BufReader, Read, Seek, SeekFrom, Write};
 use std::os::fd::AsRawFd;
 use std::os::raw::{c_char, c_int, c_long, c_ulong, c_void};
-use std::os::unix::fs::PermissionsExt;
+use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+use std::path::Path;
 use std::sync::atomic::{AtomicI32, AtomicU64, Ordering};
 use std::thread;
 use std::time::{Duration, Instant};
+
+/// Test file that a prepared-guest builder creates on the root filesystem.
+pub(crate) const DISK_PROBE_FILE: &str = "/var/lib/densevm/disk-probe.bin";
+/// Empty file that only `build_initramfs` in src/probe.rs creates. It states
+/// that the whole of /dev/vda is a scratch disk holding no filesystem.
+pub(crate) const RAW_DISK_MARKER: &str = "/densevm-raw-disk";
+pub(crate) const RAW_DISK: &str = "/dev/vda";
 
 static TIMER_PROBE_FD: AtomicI32 = AtomicI32::new(-1);
 static TIMER_PROBE_EXPIRATIONS: AtomicU64 = AtomicU64::new(0);
@@ -298,21 +306,33 @@ fn mount_fs(source: &str, target: &str, kind: &str) {
 }
 
 fn disk_byte() -> std::io::Result<u8> {
-    let mut file = File::open(disk_path())?;
+    let mut file = File::open(disk_path(Path::new("/"))?)?;
     let mut byte = [0u8; 1];
     file.read_exact(&mut byte)?;
     Ok(byte[0])
 }
 
+fn open_disk_for_write() -> std::io::Result<File> {
+    let path = disk_path(Path::new("/"))?;
+    let mut options = OpenOptions::new();
+    options.write(true);
+    if path == RAW_DISK {
+        // O_EXCL without O_CREAT makes Linux refuse a mounted block device
+        // with EBUSY, so a misplaced marker cannot expose a root filesystem.
+        options.custom_flags(0o200);
+    }
+    options.open(path)
+}
+
 fn write_disk(value: u8) -> std::io::Result<()> {
-    let mut file = OpenOptions::new().write(true).open(disk_path())?;
+    let mut file = open_disk_for_write()?;
     file.seek(SeekFrom::Start(0))?;
     file.write_all(&[value; 4096])?;
     file.sync_all()
 }
 
 fn fill_disk(value: u8) -> std::io::Result<()> {
-    let mut file = OpenOptions::new().write(true).open(disk_path())?;
+    let mut file = open_disk_for_write()?;
     let block = [value; 1024 * 1024];
     for _ in 0..64 {
         file.write_all(&block)?;
@@ -333,13 +353,14 @@ fn disk_bench(iterations: &str) -> std::io::Result<String> {
             "disk benchmark iterations must be 1..64",
         ));
     }
-    if disk_path() == "/dev/vda" {
+    let path = disk_path(Path::new("/"))?;
+    if path == RAW_DISK {
         return Err(std::io::Error::new(
             std::io::ErrorKind::Unsupported,
             "disk benchmark requires a filesystem-backed guest",
         ));
     }
-    let path = std::path::Path::new(disk_path()).with_file_name("disk-bench.bin");
+    let path = Path::new(path).with_file_name("disk-bench.bin");
     let mut file = OpenOptions::new()
         .create(true)
         .truncate(true)
@@ -364,11 +385,25 @@ fn disk_bench(iterations: &str) -> std::io::Result<String> {
     ))
 }
 
-fn disk_path() -> &'static str {
-    if std::path::Path::new("/etc/alpine-release").exists() {
-        "/var/lib/densevm/disk-probe.bin"
+/// Select the disk test target from files the builders create under `root`.
+/// The raw disk is never a default: a guest with neither file gets an error,
+/// because /dev/vda may hold its mounted root filesystem.
+pub(crate) fn disk_path(root: &Path) -> std::io::Result<&'static str> {
+    let is_file = |path: &str| {
+        fs::symlink_metadata(root.join(path.trim_start_matches('/')))
+            .is_ok_and(|metadata| metadata.is_file())
+    };
+    if is_file(DISK_PROBE_FILE) {
+        Ok(DISK_PROBE_FILE)
+    } else if is_file(RAW_DISK_MARKER) {
+        Ok(RAW_DISK)
     } else {
-        "/dev/vda"
+        Err(std::io::Error::new(
+            std::io::ErrorKind::NotFound,
+            format!(
+                "no disk test target: neither {DISK_PROBE_FILE} nor {RAW_DISK_MARKER} exists; refusing to use {RAW_DISK}"
+            ),
+        ))
     }
 }
 
@@ -1617,7 +1652,7 @@ fn main() {
         .expect("serial input");
     let mut reader = BufReader::new(serial_in);
     set_identity("00000000000000000000000000000000").expect("initialize template identity");
-    if std::path::Path::new("/etc/alpine-release").exists() {
+    if disk_path(Path::new("/")).is_ok_and(|path| path == DISK_PROBE_FILE) {
         let event_count = read_vmgenid_reseed_event_count().expect("read template VMGenID log");
         fs::write(
             "/var/lib/densevm/vmgenid-reseed-baseline",

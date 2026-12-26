@@ -40,14 +40,6 @@ BusyBox applets:
 | `dhcp_identity_probe` | `/bin/busybox udhcpc` | Same; the profile's DHCP client is `systemd-networkd`. |
 | `services` | Process names `init`, `syslogd`, `crond`, `getty` | systemd names itself `systemd`, the login process is `agetty`, and the image has no cron or rsyslog package. |
 
-`/etc/alpine-release` used as the test for a disk-backed guest:
-
-| Function | Debian consequence |
-|---|---|
-| `disk_path` | **Destructive.** Falls back to `/dev/vda`, so `write_disk` and `fill_disk` would overwrite the mounted root filesystem. Fix this before the agent runs on Debian. |
-| `disk_bench` | Returns an error, because the path is `/dev/vda`. |
-| `main` | Skips the VMGenID baseline, so `vmgenid_reaction_read` reports `UNKNOWN`. |
-
 Files that only the Alpine builder creates:
 
 | Path | Used by |
@@ -58,6 +50,23 @@ Files that only the Alpine builder creates:
 
 `/bin/sleep`, `ssh-keygen`, `/etc/ssh`, `/etc/machine-id`, and `/etc/hostname`
 are not BusyBox-specific.
+
+## Disk test target
+
+`disk_path` in the agent checks files, not the distribution:
+
+1. `/var/lib/densevm/disk-probe.bin` is a regular file: use that file.
+2. Otherwise `/densevm-raw-disk` is a regular file: use `/dev/vda`. Only
+   `build_initramfs` in `src/probe.rs` creates this marker, for the synthetic
+   guest whose 64 MiB disk holds no filesystem. Writes open the device with
+   `O_EXCL`, which Linux refuses with `EBUSY` while the device is mounted.
+3. Otherwise: return an error. Disk commands reply `ERROR ...` and write
+   nothing.
+
+The Debian builder creates neither file yet, so an agent started on its
+current image refuses every disk command. The VMGenID baseline is saved when
+rule 1 applies. Tests in `tests/guest_protocol.rs` cover the three rules; the
+`EBUSY` refusal is not covered by a test.
 
 ## What the next change must provide
 

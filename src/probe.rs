@@ -557,6 +557,8 @@ fn build_initramfs(out: &Path) -> Result<PathBuf, String> {
             .arg("-o")
             .arg(root.join("init")),
     )?;
+    // The agent uses /dev/vda as a raw scratch disk only when this file exists.
+    File::create(root.join("densevm-raw-disk")).map_err(|e| e.to_string())?;
     let archive = out.join("initramfs.cpio");
     let mut process = Command::new("cpio")
         .args(["-o", "-H", "newc", "--quiet"])
@@ -567,7 +569,7 @@ fn build_initramfs(out: &Path) -> Result<PathBuf, String> {
         ))
         .spawn()
         .map_err(|e| e.to_string())?;
-    process.stdin.take().unwrap().write_all(b"./dev\n./modules\n./modules/failover.ko.zst\n./modules/net_failover.ko.zst\n./modules/virtio_net.ko.zst\n./init\n").map_err(|e| e.to_string())?;
+    process.stdin.take().unwrap().write_all(b"./dev\n./modules\n./modules/failover.ko.zst\n./modules/net_failover.ko.zst\n./modules/virtio_net.ko.zst\n./densevm-raw-disk\n./init\n").map_err(|e| e.to_string())?;
     let status = process.wait().map_err(|e| e.to_string())?;
     if !status.success() {
         return Err(format!("cpio exited {status}"));
