@@ -1812,24 +1812,179 @@ mod login_tests {
         ]));
     }
 
+    fn guest_metadata(kind: &str, identity_validation: bool) -> Value {
+        json!({"kind":kind,"identity_validation":identity_validation})
+    }
+
     #[test]
-    fn identity_validation_is_null_unless_the_guest_declares_the_profile() {
-        // An undeclared profile was not checked, whatever the other steps found.
+    fn dhcp_identity_step_runs_for_a_declared_profile_or_the_flag() {
+        for kind in ["alpine-ext4-v1", "debian-ext4-v1"] {
+            assert!(!runs_dhcp_identity(&guest_metadata(kind, false), false));
+            assert!(runs_dhcp_identity(&guest_metadata(kind, false), true));
+            assert!(runs_dhcp_identity(&guest_metadata(kind, true), false));
+            assert!(runs_dhcp_identity(&guest_metadata(kind, true), true));
+        }
+        // The default Alpine and synthetic metadata have no such key.
+        assert!(!runs_dhcp_identity(
+            &json!({"kind":"alpine-ext4-v1"}),
+            false
+        ));
+        assert!(!runs_dhcp_identity(
+            &json!({"kind":"synthetic-initramfs"}),
+            false
+        ));
+    }
+
+    #[test]
+    fn dhcp_identity_flag_needs_a_prepared_guest_without_a_range() {
+        let guest = Path::new("/densevm-missing-guest");
+        let options = |guest_dir, range| ProbeOptions {
+            count: 3,
+            ram_mib: RAM_MIB,
+            vcpus: 1,
+            ksm: false,
+            divergence_pages: 0,
+            park_idle: false,
+            sibling_timer_isolation: false,
+            divergence_all: false,
+            divergence_content: DivergenceContent::Random,
+            settle_secs: 0,
+            guest_dir,
+            kernel: None,
+            range,
+            skip_guest_oom: true,
+            dhcp_identity: true,
+            vcpu_register_state: false,
+            lapic_tpr_state: false,
+            nmi_isolation: false,
+            maskable_interrupt_isolation: false,
+            tsc_aux_state: false,
+            rtc_alarm: false,
+            rtc_pause_diagnostic: false,
+            rtc_clock: None,
+        };
+        let out =
+            std::env::temp_dir().join(format!("densevm-dhcp-preflight-{}", std::process::id()));
+        let error = run_options(&out, options(None, false)).unwrap_err();
+        assert!(error.contains("requires a prepared guest"), "{error}");
+        let error = run_options(&out, options(Some(guest), true)).unwrap_err();
+        assert!(error.contains("cannot run with --range"), "{error}");
+        assert!(!out.exists());
+    }
+
+    #[test]
+    fn unrequested_dhcp_identity_report_keeps_the_alpine_text() {
+        let passive = ["IDENTITY a | SSH-IDENTITY ABSENT | DHCP-IDENTITY UNKNOWN idle".to_string()];
+        let alpine = json!({"kind":"alpine-ext4-v1"});
+        assert_eq!(
+            dhcp_identity_report(&alpine, false, &[], &passive),
+            json!({
+                "requested_by_flag":false,
+                "status":"UNKNOWN",
+                "unique":null,
+                "method":"not measured",
+                "guest_responses":["DHCP-IDENTITY UNKNOWN idle"],
+                "reason":"the tested guest does not run a DHCP client; unique MAC and static IP values do not prove DHCP client identity"
+            })
+        );
+        let debian = guest_metadata("debian-ext4-v1", false);
+        let report = dhcp_identity_report(&debian, false, &[], &passive);
+        assert_eq!(report["status"], "UNKNOWN");
+        assert!(
+            report["reason"]
+                .as_str()
+                .unwrap()
+                .contains("--dhcp-identity")
+        );
+    }
+
+    #[test]
+    fn dhcp_identity_report_separates_verified_failed_and_unsupported() {
+        let verified = [
+            "DHCP-IDENTITY VERIFIED 0000112233445566778899aabbccddeeff".to_string(),
+            "DHCP-IDENTITY VERIFIED 0000ffeeddccbbaa998877665544332211".to_string(),
+        ];
+        let debian = guest_metadata("debian-ext4-v1", false);
+        let report = dhcp_identity_report(&debian, true, &verified, &[]);
+        assert_eq!(report["requested_by_flag"], true);
+        assert_eq!(report["status"], "VERIFIED");
+        assert_eq!(report["unique"], true);
+        assert!(report["method"].as_str().unwrap().contains("dhcpcd"));
+
+        let failed = [
+            verified[0].clone(),
+            "DHCP-IDENTITY FAILED ERROR DHCP identity: dhcpcd did not obtain a lease".to_string(),
+        ];
+        let report = dhcp_identity_report(&debian, true, &failed, &[]);
+        assert_eq!(report["status"], "FAILED");
+        assert_eq!(report["unique"], false);
+        assert_eq!(report["guest_responses"], json!(failed));
+
+        let unsupported = [
+            "DHCP-IDENTITY UNKNOWN test profile is not installed".to_string(),
+            "DHCP-IDENTITY UNKNOWN test profile is not installed".to_string(),
+        ];
+        let alpine = json!({"kind":"alpine-ext4-v1"});
+        let report = dhcp_identity_report(&alpine, true, &unsupported, &[]);
+        assert_eq!(report["status"], "UNKNOWN");
+        assert_eq!(report["unique"], Value::Null);
+        assert_eq!(report["method"], "not measured");
+
+        // The profile declared by the Alpine identity fixture, without the flag.
+        let profile = guest_metadata("alpine-ext4-v1", true);
+        let report = dhcp_identity_report(&profile, false, &verified, &[]);
+        assert_eq!(report["requested_by_flag"], false);
+        assert_eq!(report["status"], "VERIFIED");
+        assert_eq!(
+            report["method"],
+            "BusyBox udhcpc lease plus AF_PACKET observation of DHCP option 61"
+        );
+    }
+
+    #[test]
+    fn recorded_dhcp_identity_failure_comes_from_the_agent_reply() {
+        let ask = |requested, reply: &'static str| {
+            let (host, mut agent) = UnixStream::pair().unwrap();
+            let mut serial = Serial::new(host).unwrap();
+            writeln!(agent, "DENSEVM {reply}").unwrap();
+            dhcp_identity_probe(&mut serial, requested)
+        };
+        let error = "ERROR DHCP identity: no lease";
+        assert_eq!(ask(false, error), Err(error.to_string()));
+        assert_eq!(
+            ask(true, error),
+            Ok(format!("DHCP-IDENTITY FAILED {error}"))
+        );
+        let unknown = "DHCP-IDENTITY UNKNOWN test profile is not installed";
+        assert_eq!(ask(true, unknown), Ok(unknown.to_string()));
+    }
+
+    #[test]
+    fn identity_validation_keys_say_whether_the_profile_was_checked() {
+        let fields = |declared, ssh, dhcp| {
+            let mut result = json!({});
+            let verified = identity_validation_verified(declared, ssh, dhcp);
+            record_identity_validation(&mut result, declared, verified);
+            result
+        };
+        // Without a declared profile the check did not run, whatever the other
+        // steps, including one started by --dhcp-identity, found.
         for (ssh, dhcp) in [(false, false), (true, false), (true, true)] {
             assert_eq!(
-                json!(identity_validation_verified(false, ssh, dhcp)),
-                Value::Null
+                fields(false, ssh, dhcp),
+                json!({"identity_validation":false,"identity_validation_verified":null})
             );
         }
-        assert_eq!(json!(identity_validation_verified(true, true, true)), true);
-        assert_eq!(
-            json!(identity_validation_verified(true, true, false)),
-            false
-        );
-        assert_eq!(
-            json!(identity_validation_verified(true, false, true)),
-            false
-        );
+        for (ssh, dhcp, verified) in [
+            (true, true, true),
+            (true, false, false),
+            (false, true, false),
+        ] {
+            assert_eq!(
+                fields(true, ssh, dhcp),
+                json!({"identity_validation":true,"identity_validation_verified":verified})
+            );
+        }
     }
 
     #[test]
@@ -5475,8 +5630,11 @@ fn run_two_clone(
         &dhcp_identity_responses,
         &all_ssh_identity_guests,
     );
-    result["identity_validation"] = json!(identity_validation);
-    result["identity_validation_verified"] = json!(identity_validation_verified);
+    record_identity_validation(
+        &mut result,
+        identity_validation,
+        identity_validation_verified,
+    );
     let vmgenid_guest_reaction_verified = vmgenid_reactions_verified(&clone_identity_guests);
     result["vmgenid_guest_reaction"] = json!({
         "status":if vmgenid_guest_reaction_verified {"VERIFIED"} else {"UNKNOWN"},
@@ -5746,6 +5904,13 @@ fn dhcp_identity_report(
         "guest_responses":guest_responses,
         "reason":reason
     })
+}
+
+/// Writes both top-level keys: whether the guest metadata declares the profile,
+/// and the result of its check.
+fn record_identity_validation(result: &mut Value, declared: bool, verified: Option<bool>) {
+    result["identity_validation"] = json!(declared);
+    result["identity_validation_verified"] = json!(verified);
 }
 
 /// Result of the identity-validation profile: `None` (JSON null) when the guest
