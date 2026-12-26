@@ -1,8 +1,9 @@
 # Debian 13 prepared guest
 
-Status: the image builder installs the DenseVM agent, its boot unit, and its
-other inputs. The guest has not been booted, so all of this is configured,
-unverified, and no identity or isolation result exists for it.
+Status: the image builder installs the DenseVM agent, its boot unit, and the
+DHCP and SSH configuration below. The guest has not been booted. Everything
+here that depends on a running guest is configured, unverified, and no
+identity or isolation result exists for it.
 
 ## Preparation
 
@@ -92,31 +93,46 @@ The Debian builder creates the first file, so rule 1 applies. The VMGenID
 baseline is then saved too. Tests in `tests/guest_protocol.rs` cover the three
 rules; the `EBUSY` refusal is not covered by a test.
 
-## DHCP identity: open question
+## DHCP identity
 
-The agent and the host both require DHCP option 61 to be `00` followed by the
-16 machine-id bytes. In systemd v257, `systemd-networkd` cannot send that:
+The agent and the host require DHCP option 61 to be `00` followed by the 16
+machine-id bytes. systemd-networkd v257 cannot send that:
 
-- `ClientIdentifier=mac` sends `01` and the MAC address.
-- `ClientIdentifier=duid`, the default, sends `ff`, a 4-byte IAID, and a DUID.
-  The default DUID holds a hash of the machine ID, not the ID itself.
+- `ClientIdentifier=` takes only `mac` or `duid` (`man/systemd.network.xml`,
+  line 2350; `src/network/networkd-dhcp4.c`, line 2048).
+- `mac` sends `01` and the MAC address. `duid` always sends `ff`, a 4-byte
+  IAID, and a DUID (`src/libsystemd-network/sd-dhcp-client-id.c`,
+  `sd_dhcp_client_id_set_iaid_duid`).
 - `SendOption=61:...` adds a second option 61 after the first; the agent's
   parser reads the first.
 
-So no `.network` setting makes networkd pass the current check, and the
-builder keeps networkd's default. Without `udhcpc`, `dhcp-identity-probe`
-replies `ERROR` when `/etc/densevm-identity-validation` exists. Installing
-Debian's `udhcpc` would test that client, not networkd. Testing networkd needs
-a separate expected identifier in both the agent and `src/probe.rs`, whose
-result text also names BusyBox `udhcpc`.
+The image contains `dhcpcd-base` 10.1.0, which can. A `clientid` in the form
+`01:02:03` is sent as those exact bytes (`src/dhcpcd.conf.5.in`, line 205;
+`src/if-options.c`, line 1065). So:
 
-`sd_id128_get_machine` keeps the first valid machine ID for the life of the
-thread. If networkd reads one before cloning, clones that keep its DUID share
-it until networkd restarts. Whether it does so before the clone's NIC is added
-is unknown. The hostname networkd sends is read when it configures the link.
+- networkd still runs, but `Unmanaged=yes` makes it ignore eth0. This also
+  keeps it from removing the address that `network_set` adds.
+- `densevm-dhcp.service` starts when eth0 appears and runs
+  `/usr/lib/densevm/dhcp-eth0`. That script reads the current machine ID and
+  passes it to dhcpcd as `--clientid=VALUE`. Without the `=`, dhcpcd ignores
+  the value and sends `01` and the MAC address.
+- The script fails, and systemd retries every second, until the machine ID is
+  not zero and the hostname is the one the agent derives from it. No DHCP
+  request should therefore carry the template's identity.
 
-`network_set` may also conflict with networkd, which removes addresses it does
-not manage when it starts configuring a link.
+This is configured, unverified in a guest. Outside a guest, the script was run
+once with the packaged binary (1:10.1.0-11+deb13u5) on a veth pair in a host
+network namespace, and its DHCPDISCOVER carried `00` and the machine ID. No
+server answered, so no lease was tested.
+
+The probe cannot check this yet:
+`dhcp_identity_probe` runs only `udhcpc`, which this image lacks, so it replies
+`ERROR`. The metadata therefore keeps `identity_validation` false, and the host
+reports DHCP identity as `UNKNOWN`. Closing this gap means teaching the agent
+to observe dhcpcd and changing the result text in `src/probe.rs`, which names
+BusyBox `udhcpc`. That changes the agent binary in the Alpine image too, so it
+was left for a separate change. A program named `udhcpc` that calls dhcpcd
+would make that result text false.
 
 ## Identity steps
 
@@ -137,7 +153,8 @@ not start sshd. Fix this before treating the SSH check as valid on Debian.
 - Whether the process names and tool output match what the agent expects.
 - Whether the agent unit starts, and whether systemd reaches `READY` within
   the probe's 60 seconds.
-- Which DHCP client identifier networkd sends in each clone.
+- Which DHCP client identifier dhcpcd sends in each clone, and whether it gets
+  a lease.
 - Whether the image boots with the reused host kernel, whose modules are not
   in the image, and with the probe's default 256 MiB of RAM.
 - Whether the image's APT and maintenance timers fire in clones and disturb

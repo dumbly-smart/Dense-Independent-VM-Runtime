@@ -129,7 +129,7 @@ if ! grep -Eq '^ID="?debian"?$' work/os-release || ! grep -Eq '^VERSION_ID="?13"
     die 'root partition is not Debian 13'
 fi
 version=$(dfs 'cat /etc/debian_version')
-for path in /usr/bin/ssh-keygen /usr/lib/systemd/system/serial-getty@.service \
+for path in /usr/bin/ssh-keygen /usr/sbin/dhcpcd /usr/lib/systemd/system/serial-getty@.service \
     /usr/lib/systemd/system/systemd-networkd.service; do
     inode_of "$path" || die "image lacks $path"
 done
@@ -274,11 +274,15 @@ cat >work/eth0.network <<'UNIT'
 [Match]
 Name=eth0
 
-[Network]
-DHCP=ipv4
+[Link]
+Unmanaged=yes
 UNIT
-install_file work/eth0.network /etc/systemd/network/10-densevm-eth0.network 'DHCPv4 on eth0'
+install_file work/eth0.network /etc/systemd/network/10-densevm-eth0.network 'leaves eth0 to dhcpcd and the agent'
 install_symlink /usr/lib/systemd/system/systemd-networkd.service "$units/multi-user.target.wants/systemd-networkd.service" 'enables systemd-networkd'
+# networkd cannot send the client identifier the probe requires; dhcpcd can.
+install_file "$script/dhcp-eth0" /usr/lib/densevm/dhcp-eth0 'runs dhcpcd with option 61 = 00 + machine-id' 0755
+install_file "$script/densevm-dhcp.service" "$units/densevm-dhcp.service" 'DHCPv4 on eth0'
+install_symlink "$units/densevm-dhcp.service" "$units/sys-subsystem-net-devices-eth0.device.wants/densevm-dhcp.service" 'starts DHCP when eth0 appears'
 
 # cloud-init normally creates the host keys. It is disabled, so a unit does it
 # in the guest. Any key shipped in the image would be shared by every guest.
@@ -358,7 +362,7 @@ jq -n --slurpfile edits work/edits.jsonl \
         identity_validation_reason: "the agent probes DHCP identity only through udhcpc, which this image lacks; see docs/debian-guest.md",
         services: ["systemd", "systemd-journald", "systemd-networkd", "serial-getty@ttyS1", "densevm-agent"],
         ssh: "host keys generated in the guest at boot; none stored in the image",
-        dhcp: "systemd-networkd DHCPv4 on eth0; client identifier not verified",
+        dhcp: "dhcpcd on eth0 with client identifier 00 + machine-id; configured, unverified",
         network: "restricted user networking; no shared target LAN"
     }' >metadata.json
 rm -r work

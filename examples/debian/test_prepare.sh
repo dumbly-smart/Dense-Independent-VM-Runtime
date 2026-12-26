@@ -1,6 +1,6 @@
 #!/bin/sh
-# Test prepare.sh on a tiny fake Debian tree, without root, a
-# network, or the real image. sfdisk, rustc, and modinfo are shims;
+# Test prepare.sh and dhcp-eth0 on a tiny fake Debian tree, without root, a
+# network, or the real image. sfdisk, rustc, modinfo, and dhcpcd are shims;
 # debugfs is the real program behind a shim that can drop writes.
 set -eu
 PATH="$PATH:/usr/sbin:/sbin"
@@ -51,6 +51,10 @@ cat >"$top/bin/modinfo" <<'SHIM'
 printf 'fake %s\n' "$5" >"$SHIM_LOG/$5.ko.zst"
 printf '%s\n' "$SHIM_LOG/$5.ko.zst"
 SHIM
+cat >"$top/bin/dhcpcd" <<'SHIM'
+#!/bin/sh
+printf '%s\n' "$*"
+SHIM
 chmod 755 "$top"/bin/*
 PATH="$top/bin:$PATH"
 
@@ -61,7 +65,7 @@ wants="$tree/etc/systemd/system/multi-user.target.wants"
 mkdir -p "$tree/usr/bin" "$tree/usr/sbin" "$tree/etc/ssh" "$tree/var/lib" "$units" "$wants"
 printf 'ID=debian\nVERSION_ID="13"\n' >"$tree/usr/lib/os-release"
 echo 13.2 >"$tree/etc/debian_version"
-touch "$tree/usr/bin/ssh-keygen" "$units/ssh.socket" "$units/ssh.service" \
+touch "$tree/usr/bin/ssh-keygen" "$tree/usr/sbin/dhcpcd" "$units/ssh.socket" "$units/ssh.service" \
     "$units/serial-getty@.service" "$units/systemd-networkd.service"
 echo secret >"$tree/etc/ssh/ssh_host_ed25519_key"
 echo public >"$tree/etc/ssh/ssh_host_ed25519_key.pub"
@@ -112,6 +116,10 @@ for module in failover net_failover virtio_net; do
 done
 check 'ttyS0 getty is masked' links_to "$etc_units/serial-getty@ttyS0.service" /dev/null
 check 'first-boot prompt is masked' links_to "$etc_units/systemd-firstboot.service" /dev/null
+fs 'cat /etc/systemd/network/10-densevm-eth0.network' >"$top/network"
+check 'networkd leaves eth0 alone' grep -qx 'Unmanaged=yes' "$top/network"
+check 'DHCP script is executable' has_mode /usr/lib/densevm/dhcp-eth0 0755
+check 'DHCP unit follows eth0' links_to "$etc_units/sys-subsystem-net-devices-eth0.device.wants/densevm-dhcp.service" "$etc_units/densevm-dhcp.service"
 check 'private host key is removed' absent /etc/ssh/ssh_host_ed25519_key
 check 'public host key is removed' absent /etc/ssh/ssh_host_ed25519_key.pub
 check 'other ssh files are kept' exists /etc/ssh/sshd_config
@@ -131,5 +139,22 @@ jq 'del(.kernel_release)' "$stage1/metadata.json" >"$top/metadata.old"
 cp "$top/metadata.old" "$stage1/metadata.json"
 if prepare "$top/old" >/dev/null; then fail 'a stage-1 guest without kernel_release is refused'; fi
 check 'a stage-1 guest without kernel_release is refused' grep -q 'no kernel_release' "$top/stderr"
+
+# --- DHCP identifier
+mkdir "$top/etc"
+identity() { printf '%s\n' "$1" >"$top/etc/machine-id"; printf '%s\n' "$2" >"$top/etc/hostname"; }
+dhcp() { sh "$here/dhcp-eth0" "$top/etc" 2>/dev/null; }
+refuses() { ! dhcp; }
+identity 0123456789abcdef0123456789abcdef densevm-0123456789ab
+want='--nobackground --ipv4only --noipv4ll --clientid=00:01:23:45:67:89:ab:cd:ef:01:23:45:67:89:ab:cd:ef eth0'
+check 'client identifier is 00 plus the machine ID' test "$(dhcp)" = "$want"
+identity 00000000000000000000000000000000 densevm-000000000000
+check 'the template identity is refused' refuses
+identity 0123456789abcdef0123456789abcdef debian
+check 'a machine ID the agent did not set is refused' refuses
+identity 0123456789abcdef densevm-0123456789ab
+check 'a short machine ID is refused' refuses
+identity '0123456789abcdef0123456789abcdeg' densevm-0123456789ab
+check 'a machine ID that is not hexadecimal is refused' refuses
 
 printf '%s tests passed\n' "$passed"

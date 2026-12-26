@@ -1,0 +1,21 @@
+#!/bin/sh
+# Run dhcpcd on eth0 with DHCP option 61 set to 00 followed by the 16
+# machine-id bytes, the value machine_id_client_identifier in
+# experiments/cow-memory/guest-init.rs expects. It fails until the agent has
+# set the guest's identity; densevm-dhcp.service then retries.
+set -eu
+etc=${1:-/etc}
+read -r id <"$etc/machine-id"
+read -r name <"$etc/hostname"
+case "$id" in
+    00000000000000000000000000000000 | *[!0-9a-fA-F]*) id= ;;
+esac
+# The agent writes this hostname after the machine ID, in the same step.
+if [ "${#id}" -ne 32 ] || [ "$name" != "densevm-${id%????????????????????}" ]; then
+    printf '%s\n' 'dhcp-eth0: guest identity is not set yet' >&2
+    exit 1
+fi
+# --clientid takes an optional argument: without "=" dhcpcd ignores the value
+# and sends its default identifier, 01 and the MAC address.
+exec dhcpcd --nobackground --ipv4only --noipv4ll \
+    "--clientid=00$(printf '%s' "$id" | sed 's/../:&/g')" eth0
