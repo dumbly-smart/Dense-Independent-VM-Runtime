@@ -352,7 +352,7 @@ jq -n --slurpfile edits work/edits.jsonl \
         agent_sha256: $agent_sha256,
         boot_tested: false,
         identity_validation: false,
-        identity_validation_reason: "the agent probes DHCP identity only through udhcpc, which this image lacks; see docs/debian-guest.md",
+        identity_validation_reason: "the dhcpcd fallback in the agent has not been verified in a booted guest; see docs/debian-guest.md",
         services: ["systemd", "systemd-journald", "systemd-networkd", "serial-getty@ttyS1", "densevm-agent"],
         ssh: "sshd starts on the first connection; host keys come only from the agent after identity-set; configured, unverified",
         dhcp: "dhcpcd on eth0 with client identifier 00 + machine-id; configured, unverified",

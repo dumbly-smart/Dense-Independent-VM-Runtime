@@ -46,7 +46,7 @@ Debian guest.
 |---|---|---|
 | `network_set` | `/bin/busybox ip` | `ip` from `iproute2` |
 | `read_vmgenid_reseed_event_count` | `/bin/busybox dmesg` | `dmesg` from `util-linux` |
-| `dhcp_identity_probe` | `/bin/busybox udhcpc` | No `udhcpc` in the image, so the reply is `ERROR`; see below. |
+| `dhcp_identity_probe` | `/bin/busybox udhcpc` | `dhcpcd`, because the image has no `udhcpc`; see below. |
 | `services` | `SERVICES init= syslogd= crond= getty=` | `SERVICES systemd= journald= networkd= getty=`, chosen when `/etc/debian_version` exists |
 
 `guest_tool_argv` uses BusyBox whenever `/bin/busybox` exists. Otherwise it
@@ -60,7 +60,7 @@ Files that the builder installs for the agent, as the Alpine builder does:
 | `/usr/sbin/densevm-agent` | The agent, root-owned, mode 0755. |
 | `/modules/{failover,net_failover,virtio_net}.ko.zst` | Host modules for the `kernel_release` in the Alpine metadata. The agent panics at startup without them. |
 | `/var/lib/densevm/disk-probe.bin` | 4096 zero bytes, root-owned. |
-| `/etc/densevm-identity-validation` | Empty marker. With it, `dhcp-identity-probe` tries `udhcpc` instead of replying `UNKNOWN`. |
+| `/etc/densevm-identity-validation` | Empty marker. With it, `dhcp-identity-probe` runs a DHCP client instead of replying `UNKNOWN`. |
 
 `densevm-agent.service` starts the agent at boot and restarts it if it exits.
 The agent opens ttyS0 itself, as on Alpine. Three settings differ from a plain
@@ -125,14 +125,52 @@ once with the packaged binary (1:10.1.0-11+deb13u5) on a veth pair in a host
 network namespace, and its DHCPDISCOVER carried `00` and the machine ID. No
 server answered, so no lease was tested.
 
-The probe cannot check this yet:
-`dhcp_identity_probe` runs only `udhcpc`, which this image lacks, so it replies
-`ERROR`. The metadata therefore keeps `identity_validation` false, and the host
-reports DHCP identity as `UNKNOWN`. Closing this gap means teaching the agent
-to observe dhcpcd and changing the result text in `src/probe.rs`, which names
-BusyBox `udhcpc`. That changes the agent binary in the Alpine image too, so it
-was left for a separate change. A program named `udhcpc` that calls dhcpcd
-would make that result text false.
+### Identity probe
+
+Status: dhcpcd branch implemented; lease and identifier unverified until a
+boot.
+
+`dhcp_client_argv` (`experiments/cow-memory/guest-init.rs:1427`) runs `udhcpc`
+whenever `guest_tool_argv` finds it, so the Alpine command does not change. Only
+without `udhcpc` does it look for `dhcpcd`, and then runs, with the clone's
+machine ID in place of `01:23:...`:
+
+```sh
+/usr/sbin/dhcpcd --oneshot --noipv6 --noipv4ll --noarp --timeout 8 \
+  --script /var/lib/densevm/dhcp-noop.sh \
+  --clientid=00:01:23:45:67:89:ab:cd:ef:01:23:45:67:89:ab:cd:ef eth0
+```
+
+Three choices are deliberate:
+
+- `--noipv6`, not `--ipv4only`. `densevm-dhcp.service` already runs dhcpcd with
+  `--ipv4only`. A second dhcpcd with that flag passes its arguments to the
+  first and exits 0 without a lease. `--noipv6` selects another control socket.
+- No `--nobackground`. dhcpcd 10.1.0 ignores `--timeout` with it, so the probe
+  would hang without a server. The host waits 12 seconds for a reply
+  (`src/probe.rs:293`); the agent needs at most about 10.
+- No `--noconfigure`. With it, dhcpcd 10.1.0 gets a lease but never leaves
+  one-shot mode. Unlike the `udhcpc` run, this one therefore sets the leased
+  address and routes on eth0, as the service does.
+
+Lines that decide the result:
+
+| Line | Read by |
+|---|---|
+| `eth0: leased ADDRESS for N seconds`, on dhcpcd's stderr with exit status 0 | `dhcp_identity_reply`, `guest-init.rs:1490`. Without it the reply is `ERROR DHCP identity: dhcpcd did not obtain a lease: ...`. |
+| `DENSEVM DHCP-IDENTITY VERIFIED 00MACHINE_ID` (34 hex digits), on ttyS0 | `src/probe.rs:4840`, then `dhcp_identities_are_unique`, `src/probe.rs:5617`. The agent sends it (`guest-init.rs:1504`) only if it also captured a DHCP packet with that option 61. |
+
+Outside a guest, the agent's probe function was run once with the packaged
+dhcpcd on a veth pair in an unprivileged network namespace, against a small
+test DHCP server. It got a lease, and the server received the expected option
+61. The same command also got a lease while a dhcpcd started like the service
+was running, and exited 1 when no server answered. dhcpcd ran without its
+privilege separation there, so that part is untested.
+
+The metadata keeps `identity_validation` false, so the host does not run the
+probe and reports DHCP identity as `UNKNOWN`. Before a boot result can set it to
+true, the result text at `src/probe.rs:5442` must change: it always names
+BusyBox `udhcpc`.
 
 ## Identity steps
 
@@ -170,7 +208,7 @@ offered key needs a connection to each clone.
 - Whether the agent unit starts, and whether systemd reaches `READY` within
   the probe's 60 seconds.
 - Which DHCP client identifier dhcpcd sends in each clone, and whether it gets
-  a lease.
+  a lease, both from the service and from the agent's probe.
 - Whether the first SSH connection to each clone offers that clone's new key.
 - Whether the image boots with the reused host kernel, whose modules are not
   in the image, and with the probe's default 256 MiB of RAM.
