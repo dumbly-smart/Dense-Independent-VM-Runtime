@@ -394,6 +394,13 @@ PSS excludes kernel/KVM memory. The disk-isolation probe writes a full 64 MiB
 test region, so its allocated overlays do not measure idle storage savings.
 See the [repeated density report and raw results](results/2026-12-26/density-repeat-recovered/README.md).
 
+Two fresh cgroup-v2 scopes repeated the 16-guest comparison. Median
+`memory.current` was 2.73 GB for ordinary VMs and 762 MB for clones; the clone
+scope included 148 MB of charged file cache and 28 MB of charged kernel memory.
+These are scoped cgroup charges from one host, not whole-host accounting.
+`memory.peak` is cumulative over each scope's lifetime. See the
+[cgroup result and limits](results/2026-12-26/cgroup-density-16/README.md).
+
 ### Eight guests as they diverge
 
 In a persistent-clone sweep, each of eight guests wrote independently to

@@ -179,3 +179,20 @@ their own RAM and disk markers after clone 1 stopped, and cleanup left no QEMU
 processes. This is one run on one host; the cap and zero event counters do not
 establish host-wide memory headroom. Raw data and summary:
 [`persistent cgroup pressure run`](../results/kvm-recovery-2026-10-30/persistent-cgroup-pressure-eight/).
+
+## Current 16-clone comparison
+
+Two current QEMU 11.1.4 / Linux 6.18.68-1-lts probes measured sixteen 128 MiB
+ordinary baseline guests and sixteen template clones inside separate fresh
+delegated cgroup-v2 scopes. Median `memory.current` was 2,734,350,336 bytes at
+baseline readiness and 762,462,208 bytes at clone readiness. The clone scope
+included median charges of 584,945,664 bytes `anon`, 147,755,008 bytes `file`,
+28,049,408 bytes `kernel`, and 3,440,640 bytes `sec_pagetables`. Both samples
+had zero `memory.events` max/OOM counters. The observed baseline-minus-clone
+current differences were 1,974,452,224 and 1,969,324,032 bytes.
+
+These scopes had no `memory.max` limit and were sequential samples on one
+host. The baseline and clone file-cache charges differed, and `memory.peak`
+retains the earlier baseline high-water mark throughout a probe. Do not
+interpret the cgroup difference as a universal host-memory saving or use the
+peak as a clone-stage measurement. See the [raw current-host report and CSV](../results/2026-12-26/cgroup-density-16/README.md).

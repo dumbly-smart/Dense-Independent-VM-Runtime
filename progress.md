@@ -407,3 +407,13 @@ For a complete beginner-to-technical explanation, read
   writes a full 64 MiB region, so overlay allocation is not an idle-storage
   comparison. See `results/2026-12-26/density-repeat-recovered/README.md` and
   the generated `density-summary.csv`.
+
+- Repeated the 16-clone 128 MiB baseline-versus-template probe twice inside
+  fresh delegated cgroup-v2 scopes. Median `memory.current` was 2,734,350,336
+  bytes at ordinary-VM readiness and 762,462,208 bytes at clone readiness;
+  clone `anon`, `file`, `kernel`, and `sec_pagetables` medians were
+  584,945,664, 147,755,008, 28,049,408, and 3,440,640 bytes. Both scopes
+  recorded zero OOM/max events. `memory.peak` is a cgroup-lifetime high-water
+  mark, and cache charge differs between phases. This remains one-host,
+  cgroup-scoped evidence, not complete host-memory accounting. Raw results:
+  `results/2026-12-26/cgroup-density-16/README.md`.
