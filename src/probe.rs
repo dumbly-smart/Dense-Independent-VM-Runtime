@@ -622,8 +622,7 @@ impl PreparedGuestKind {
     }
 
     /// The exact `services-read` reply that marks the distribution as ready.
-    /// The Debian reply is a contract the guest agent does not implement yet;
-    /// see docs/debian-guest.md.
+    /// The agent's side is `services_reply` in experiments/cow-memory/guest-init.rs.
     fn expected_services(self) -> &'static str {
         match self {
             Self::Alpine => "SERVICES init=true syslogd=true crond=true getty=true",

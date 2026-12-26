@@ -415,13 +415,59 @@ fn services() -> std::io::Result<String> {
         }
     }
     let init = fs::read_to_string("/proc/1/comm")?;
-    Ok(format!(
-        "SERVICES init={} syslogd={} crond={} getty={}",
-        init.trim() == "init",
-        names.contains("syslogd"),
-        names.contains("crond"),
-        names.contains("getty")
-    ))
+    let debian = Path::new("/etc/debian_version").exists();
+    Ok(services_reply(debian, init.trim(), &names))
+}
+
+/// `names` holds `/proc/<pid>/comm` values, which Linux cuts to 15 bytes.
+pub(crate) fn services_reply(
+    debian: bool,
+    init: &str,
+    names: &std::collections::HashSet<String>,
+) -> String {
+    if debian {
+        format!(
+            "SERVICES systemd={} journald={} networkd={} getty={}",
+            init == "systemd",
+            names.contains("systemd-journal"),
+            names.contains("systemd-network"),
+            names.contains("agetty")
+        )
+    } else {
+        format!(
+            "SERVICES init={} syslogd={} crond={} getty={}",
+            init == "init",
+            names.contains("syslogd"),
+            names.contains("crond"),
+            names.contains("getty")
+        )
+    }
+}
+
+/// Program and leading arguments that run `name` in the guest at `root`: the
+/// BusyBox applet when BusyBox is installed, otherwise a standalone program.
+pub(crate) fn guest_tool_argv(root: &Path, name: &str) -> std::io::Result<Vec<String>> {
+    if root.join("bin/busybox").exists() {
+        return Ok(vec!["/bin/busybox".to_owned(), name.to_owned()]);
+    }
+    ["usr/sbin", "usr/bin", "sbin", "bin"]
+        .iter()
+        .map(|directory| format!("{directory}/{name}"))
+        .find(|path| root.join(path).exists())
+        .map(|path| vec![format!("/{path}")])
+        .ok_or_else(|| {
+            std::io::Error::new(
+                std::io::ErrorKind::NotFound,
+                format!("guest has neither /bin/busybox nor a standalone {name}"),
+            )
+        })
+}
+
+fn guest_tool(name: &str) -> std::io::Result<std::process::Command> {
+    let argv = guest_tool_argv(Path::new("/"), name)?;
+    let mut command = std::process::Command::new(&argv[0]);
+    command.args(&argv[1..]);
+    Ok(command)
 }
 
 fn range_ip(value: &str) -> std::io::Result<std::net::Ipv4Addr> {
@@ -442,7 +488,6 @@ fn network_set(value: &str) -> std::io::Result<String> {
     let ip = range_ip(value)?;
     for args in [
         vec![
-            "ip".to_owned(),
             "addr".to_owned(),
             "add".to_owned(),
             format!("{ip}/24"),
@@ -450,16 +495,13 @@ fn network_set(value: &str) -> std::io::Result<String> {
             "eth0".to_owned(),
         ],
         vec![
-            "ip".to_owned(),
             "link".to_owned(),
             "set".to_owned(),
             "eth0".to_owned(),
             "up".to_owned(),
         ],
     ] {
-        let output = std::process::Command::new("/bin/busybox")
-            .args(args)
-            .output()?;
+        let output = guest_tool("ip")?.args(args).output()?;
         if !output.status.success() {
             return Err(std::io::Error::other(
                 String::from_utf8_lossy(&output.stderr).to_string(),
@@ -1253,9 +1295,7 @@ pub(crate) fn vmgenid_reseed_event_count(kernel_log: &str) -> usize {
 }
 
 fn read_vmgenid_reseed_event_count() -> std::io::Result<usize> {
-    let output = std::process::Command::new("/bin/busybox")
-        .arg("dmesg")
-        .output()?;
+    let output = guest_tool("dmesg")?.output()?;
     if !output.status.success() {
         return Err(std::io::Error::other(format!(
             "dmesg failed: {}",
@@ -1385,10 +1425,11 @@ fn dhcp_identity_probe() -> std::io::Result<String> {
     fs::write(script, "#!/bin/sh\nexit 0\n")?;
     fs::set_permissions(script, fs::Permissions::from_mode(0o700))?;
     let option = format!("0x3d:{client_id_hex}");
-    let output = std::process::Command::new("/bin/busybox")
+    // systemd-networkd is no substitute here: it cannot send this identifier.
+    // See docs/debian-guest.md.
+    let output = guest_tool("udhcpc")?
         .args([
-            "udhcpc", "-i", "eth0", "-f", "-n", "-q", "-t", "1", "-T", "2", "-x", &option, "-s",
-            script,
+            "-i", "eth0", "-f", "-n", "-q", "-t", "1", "-T", "2", "-x", &option, "-s", script,
         ])
         .output()?;
     let captured = capture_dhcp_client_identifier(socket, &client_id, Duration::from_secs(2));

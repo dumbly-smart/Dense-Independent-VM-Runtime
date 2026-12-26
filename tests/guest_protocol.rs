@@ -334,6 +334,61 @@ fn parses_rtc_interrupt_counts_and_keeps_missing_counter_unknown() {
     );
 }
 
+fn process_names(names: &[&str]) -> std::collections::HashSet<String> {
+    names.iter().map(|name| (*name).to_owned()).collect()
+}
+
+#[test]
+fn alpine_services_reply_keeps_its_exact_format() {
+    assert_eq!(
+        guest_init::services_reply(
+            false,
+            "init",
+            &process_names(&["init", "syslogd", "crond", "getty"])
+        ),
+        "SERVICES init=true syslogd=true crond=true getty=true"
+    );
+    assert_eq!(
+        guest_init::services_reply(false, "systemd", &process_names(&["agetty", "crond"])),
+        "SERVICES init=false syslogd=false crond=true getty=false"
+    );
+}
+
+#[test]
+fn debian_services_reply_matches_the_host_contract() {
+    let running = ["systemd", "systemd-journal", "systemd-network", "agetty"];
+    assert_eq!(
+        guest_init::services_reply(true, "systemd", &process_names(&running)),
+        "SERVICES systemd=true journald=true networkd=true getty=true"
+    );
+    assert_eq!(
+        guest_init::services_reply(true, "init", &process_names(&["getty"])),
+        "SERVICES systemd=false journald=false networkd=false getty=false"
+    );
+}
+
+#[test]
+fn guest_tools_prefer_busybox_and_fall_back_to_standalone_programs() {
+    let alpine = GuestRoot::new("tools-alpine", &["/bin/busybox", "/sbin/ip"]);
+    let debian = GuestRoot::new("tools-debian", &["/usr/bin/ip", "/usr/bin/dmesg"]);
+    for tool in ["ip", "dmesg", "udhcpc"] {
+        assert_eq!(
+            guest_init::guest_tool_argv(&alpine.0, tool).unwrap(),
+            ["/bin/busybox", tool]
+        );
+    }
+    assert_eq!(
+        guest_init::guest_tool_argv(&debian.0, "ip").unwrap(),
+        ["/usr/bin/ip"]
+    );
+    assert_eq!(
+        guest_init::guest_tool_argv(&debian.0, "dmesg").unwrap(),
+        ["/usr/bin/dmesg"]
+    );
+    let error = guest_init::guest_tool_argv(&debian.0, "udhcpc").unwrap_err();
+    assert_eq!(error.kind(), std::io::ErrorKind::NotFound);
+}
+
 fn dhcp_frame(source_port: u16, destination_port: u16, client_id: Option<&[u8]>) -> Vec<u8> {
     let mut dhcp = vec![0u8; 240];
     dhcp[0] = 1;
