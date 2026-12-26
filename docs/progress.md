@@ -466,6 +466,13 @@ merging. Full Rust tests and all KSM Python tests passed.
 - `result.json` now has a top-level `identity_validation` key, and
   `identity_validation_verified` is `null` instead of `true` when that check
   did not run. Earlier results are unchanged. See `debian-guest.md`.
+- The first Debian run with the flag failed with `serial timeout waiting for
+  PROCESS-COUNT 1`; the same run without it passed. The agent could announce
+  `PROCESS-STARTED` before the process was countable: with the same spawn and
+  scan code on the host, pinned to one CPU, 26 to 159 of 300 scans found 0. The
+  agent now waits for the command line. That this race caused the failed run is
+  an inference, because the probe does not record the reply it discarded. No VM
+  run has used the changed agent.
 
 ## Entries consolidated from root progress.md
 

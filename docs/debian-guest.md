@@ -77,6 +77,13 @@ service:
 `/bin/sleep`, `ssh-keygen`, `/etc/ssh`, `/etc/machine-id`, and `/etc/hostname`
 are not BusyBox-specific.
 
+`process-start` replies `PROCESS-STARTED` only once `/proc/PID/cmdline` of the
+new `/bin/sleep 137` is filled in. Spawning can return a few milliseconds
+earlier, while exec is still setting up the program. The host asks for the
+count once, so a count of 0 in that gap ends in `serial timeout waiting for
+PROCESS-COUNT 1`. dhcpcd does not affect the count, which matches only that
+exact command line. An image prepared before this change still has the old agent.
+
 ## Disk test target
 
 `disk_path` in the agent checks files, not the distribution:
@@ -130,7 +137,7 @@ server answered, so no lease was tested.
 Status: dhcpcd branch implemented; lease and identifier unverified until a
 boot.
 
-`dhcp_client_argv` (`experiments/cow-memory/guest-init.rs:1427`) runs `udhcpc`
+`dhcp_client_argv` (`experiments/cow-memory/guest-init.rs:1467`) runs `udhcpc`
 whenever `guest_tool_argv` finds it, so the Alpine command does not change. Only
 without `udhcpc` does it look for `dhcpcd`, and then runs, with the clone's
 machine ID in place of `01:23:...`:
@@ -157,8 +164,8 @@ Lines that decide the result:
 
 | Line | Read by |
 |---|---|
-| `eth0: leased ADDRESS for N seconds`, on dhcpcd's stderr with exit status 0 | `dhcp_identity_reply`, `guest-init.rs:1490`. Without it the reply is `ERROR DHCP identity: dhcpcd did not obtain a lease: ...`. |
-| `DENSEVM DHCP-IDENTITY VERIFIED 00MACHINE_ID` (34 hex digits), on ttyS0 | `dhcp_identity_probe`, then `dhcp_identities_are_unique`, both in `src/probe.rs`. The agent sends it (`guest-init.rs:1504`) only if it also captured a DHCP packet with that option 61. |
+| `eth0: leased ADDRESS for N seconds`, on dhcpcd's stderr with exit status 0 | `dhcp_identity_reply`, `guest-init.rs:1530`. Without it the reply is `ERROR DHCP identity: dhcpcd did not obtain a lease: ...`. |
+| `DENSEVM DHCP-IDENTITY VERIFIED 00MACHINE_ID` (34 hex digits), on ttyS0 | `dhcp_identity_probe`, then `dhcp_identities_are_unique`, both in `src/probe.rs`. The agent sends it (`guest-init.rs:1544`) only if it also captured a DHCP packet with that option 61. |
 
 Outside a guest, the agent's probe function was run once with the packaged
 dhcpcd on a veth pair in an unprivileged network namespace, against a small
