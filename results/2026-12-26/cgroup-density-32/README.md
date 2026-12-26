@@ -29,8 +29,15 @@ not an idle-storage measurement. PSS and cgroup values overlap and must not be
 added together.
 
 Raw JSON is [`run-01.json`](run-01.json); the three measured stages are in
-[`cgroup-summary.csv`](cgroup-summary.csv). The tested 16-clone two-run sample
-is [here](../cgroup-density-16/README.md).
+[`cgroup-summary.csv`](cgroup-summary.csv). Regenerate the CSV with:
+
+```sh
+python3 experiments/cgroup/summarize_probe.py \
+  results/2026-12-26/cgroup-density-32/run-01.json \
+  --out results/2026-12-26/cgroup-density-32/cgroup-summary.csv
+```
+
+The tested 16-clone two-run sample is [here](../cgroup-density-16/README.md).
 
 Reproduce only when the runner's memory-availability preflight passes and a
 delegated writable memory-controller parent already exists:
