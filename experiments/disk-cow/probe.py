@@ -21,6 +21,14 @@ def written_bytes(size_mib: int, percentage: int) -> int:
     return (total_pages * percentage // 100) * SECTOR_SIZE
 
 
+def sparse_cluster_indexes(size_mib: int, percentage: int) -> tuple[int, ...]:
+    total_clusters = size_mib * 1024 * 1024 // CLUSTER_SIZE
+    touched_clusters = total_clusters * percentage // 100
+    if touched_clusters == 0:
+        return ()
+    return tuple(index * total_clusters // touched_clusters for index in range(touched_clusters))
+
+
 def _run(command: list[str]) -> str:
     completed = subprocess.run(command, capture_output=True, text=True, check=False)
     if completed.returncode:
@@ -48,6 +56,14 @@ def _io(qemu_io: str, image: Path, operation: str) -> str:
     return _run([qemu_io, "-f", "qcow2", "-c", operation, str(image)])
 
 
+def _io_many(qemu_io: str, image: Path, operations: list[str]) -> str:
+    command = [qemu_io, "-f", "qcow2"]
+    for operation in operations:
+        command.extend(("-c", operation))
+    command.append(str(image))
+    return _run(command)
+
+
 def _verify_read(qemu_io: str, image: Path, pattern: str, offset: int, length: int) -> None:
     if length:
         _io(qemu_io, image, f"read -P {pattern} {offset} {length}")
@@ -66,11 +82,14 @@ def run_probe(
     *,
     size_mib: int = 64,
     points: tuple[int, ...] = DEFAULT_POINTS,
+    layout: str = "contiguous",
     qemu_img: str = "qemu-img",
     qemu_io: str = "qemu-io",
 ) -> dict[str, Any]:
     if size_mib < 1:
         raise ValueError("disk size must be positive")
+    if layout not in ("contiguous", "sparse-clusters"):
+        raise ValueError("layout must be contiguous or sparse-clusters")
     if not points or any(type(value) is not int or not 0 <= value <= 100 for value in points):
         raise ValueError("write percentages must be from 0 through 100")
     if tuple(sorted(set(points))) != points:
@@ -120,20 +139,43 @@ def run_probe(
                     f"{size_mib}M",
                 ]
             )
-        bytes_to_write = written_bytes(size_mib, percentage)
+        cluster_indexes = sparse_cluster_indexes(size_mib, percentage)
+        if layout == "contiguous":
+            bytes_to_write = written_bytes(size_mib, percentage)
+            write_operations = (
+                [f"write -P 0xa5 0 {bytes_to_write}"] if bytes_to_write else []
+            )
+        else:
+            bytes_to_write = len(cluster_indexes) * SECTOR_SIZE
+            write_operations = [
+                f"write -P 0xa5 {index * CLUSTER_SIZE} {SECTOR_SIZE}"
+                for index in cluster_indexes
+            ]
         base_content = "0x5a"
         _verify_read(qemu_io, a, base_content, 0, size_mib * 1024 * 1024)
         _verify_read(qemu_io, b, base_content, 0, size_mib * 1024 * 1024)
-        if bytes_to_write:
-            _io(qemu_io, a, f"write -P 0xa5 0 {bytes_to_write}")
-        _verify_read(qemu_io, a, "0xa5", 0, bytes_to_write)
-        _verify_read(
-            qemu_io,
-            a,
-            base_content,
-            bytes_to_write,
-            size_mib * 1024 * 1024 - bytes_to_write,
-        )
+        if write_operations:
+            _io_many(qemu_io, a, write_operations)
+        if layout == "contiguous":
+            _verify_read(qemu_io, a, "0xa5", 0, bytes_to_write)
+            _verify_read(
+                qemu_io,
+                a,
+                base_content,
+                bytes_to_write,
+                size_mib * 1024 * 1024 - bytes_to_write,
+            )
+        else:
+            verification = []
+            for index in cluster_indexes:
+                offset = index * CLUSTER_SIZE
+                verification.append(f"read -P 0xa5 {offset} {SECTOR_SIZE}")
+                verification.append(
+                    f"read -P {base_content} {offset + SECTOR_SIZE} "
+                    f"{CLUSTER_SIZE - SECTOR_SIZE}"
+                )
+            if verification:
+                _io_many(qemu_io, a, verification)
         _verify_read(qemu_io, b, base_content, 0, size_mib * 1024 * 1024)
         a_info = _info(qemu_img, a)
         b_info = _info(qemu_img, b)
@@ -144,7 +186,14 @@ def run_probe(
         results.append(
             {
                 "requested_write_percent": percentage,
+                "write_layout": layout,
+                "percentage_basis": "logical disk bytes" if layout == "contiguous" else "clusters touched",
                 "effective_write_bytes": bytes_to_write,
+                "clusters_touched": (
+                    len(cluster_indexes)
+                    if layout == "sparse-clusters"
+                    else (bytes_to_write + CLUSTER_SIZE - 1) // CLUSTER_SIZE
+                ),
                 "overlay_a_actual_size_bytes": a_info["actual-size"],
                 "overlay_a_allocated_bytes": _allocated_bytes(a),
                 "overlay_b_actual_size_bytes": b_info["actual-size"],
@@ -165,6 +214,7 @@ def run_probe(
         "disk_size_mib": size_mib,
         "sector_size_bytes": SECTOR_SIZE,
         "cluster_size_bytes": CLUSTER_SIZE,
+        "write_layout": layout,
         "base": {
             "path": base.name,
             "actual_size_bytes": base_initial["actual-size"],
@@ -183,6 +233,12 @@ def main() -> int:
     parser.add_argument("--out", type=Path, required=True, help="new output directory")
     parser.add_argument("--size-mib", type=int, default=64)
     parser.add_argument("--percentages", type=int, nargs="+", default=DEFAULT_POINTS)
+    parser.add_argument(
+        "--layout",
+        choices=("contiguous", "sparse-clusters"),
+        default="contiguous",
+        help="write a contiguous prefix or one sector in the selected qcow2 clusters",
+    )
     parser.add_argument("--qemu-img", default="qemu-img")
     parser.add_argument("--qemu-io", default="qemu-io")
     args = parser.parse_args()
@@ -191,6 +247,7 @@ def main() -> int:
             args.out,
             size_mib=args.size_mib,
             points=tuple(args.percentages),
+            layout=args.layout,
             qemu_img=args.qemu_img,
             qemu_io=args.qemu_io,
         )
