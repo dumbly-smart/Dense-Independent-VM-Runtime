@@ -28,6 +28,7 @@ fn parses_probe_with_count_and_output() {
             kernel: None,
             range: false,
             skip_guest_oom: false,
+            dhcp_identity: false,
             vcpu_register_state: false,
             lapic_tpr_state: false,
             nmi_isolation: false,
@@ -64,6 +65,7 @@ fn parses_probe_with_count_and_output() {
             kernel: None,
             range: false,
             skip_guest_oom: false,
+            dhcp_identity: false,
             vcpu_register_state: false,
             lapic_tpr_state: false,
             nmi_isolation: false,
@@ -389,6 +391,25 @@ fn supports_skipping_the_guest_oom_workload_for_targeted_identity_validation() {
         result,
         Ok(Command::Probe {
             skip_guest_oom: true,
+            ..
+        })
+    ));
+}
+
+#[test]
+fn dhcp_identity_step_is_off_by_default_and_opt_in() {
+    let guest = ["densevm", "probe", "--out", "/tmp/run", "--guest", "/guest"];
+    assert!(matches!(
+        parse_args(guest),
+        Ok(Command::Probe {
+            dhcp_identity: false,
+            ..
+        })
+    ));
+    assert!(matches!(
+        parse_args(guest.into_iter().chain(["--dhcp-identity"])),
+        Ok(Command::Probe {
+            dhcp_identity: true,
             ..
         })
     ));

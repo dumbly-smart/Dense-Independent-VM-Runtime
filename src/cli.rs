@@ -113,6 +113,7 @@ pub enum Command {
         kernel: Option<PathBuf>,
         range: bool,
         skip_guest_oom: bool,
+        dhcp_identity: bool,
         vcpu_register_state: bool,
         lapic_tpr_state: bool,
         nmi_isolation: bool,
@@ -276,6 +277,7 @@ where
     let mut kernel = None;
     let mut range = false;
     let mut skip_guest_oom = false;
+    let mut dhcp_identity = false;
     let mut vcpu_register_state = false;
     let mut lapic_tpr_state = false;
     let mut nmi_isolation = false;
@@ -322,6 +324,7 @@ where
             "--kernel" => kernel = Some(PathBuf::from(value(args, "--kernel")?)),
             "--range" => range = true,
             "--skip-guest-oom" => skip_guest_oom = true,
+            "--dhcp-identity" => dhcp_identity = true,
             "--vcpu-register-state" => vcpu_register_state = true,
             "--lapic-tpr-state" => {
                 lapic_tpr_state = true;
@@ -388,6 +391,7 @@ where
         kernel,
         range,
         skip_guest_oom,
+        dhcp_identity,
         vcpu_register_state,
         lapic_tpr_state,
         nmi_isolation,

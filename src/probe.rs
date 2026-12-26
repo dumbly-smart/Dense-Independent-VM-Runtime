@@ -1190,6 +1190,7 @@ mod login_tests {
             kernel: Some(&kernel),
             range: false,
             skip_guest_oom: true,
+            dhcp_identity: false,
             vcpu_register_state: false,
             lapic_tpr_state: false,
             nmi_isolation: false,
@@ -3966,6 +3967,7 @@ pub fn run_experiment(
             kernel: None,
             range: false,
             skip_guest_oom: false,
+            dhcp_identity: false,
             vcpu_register_state: false,
             lapic_tpr_state: false,
             nmi_isolation: false,
@@ -3994,6 +3996,9 @@ pub struct ProbeOptions<'a> {
     pub kernel: Option<&'a Path>,
     pub range: bool,
     pub skip_guest_oom: bool,
+    /// Run the DHCP identity step even if the guest metadata does not declare
+    /// the identity-validation profile.
+    pub dhcp_identity: bool,
     pub vcpu_register_state: bool,
     pub lapic_tpr_state: bool,
     pub nmi_isolation: bool,
@@ -4030,6 +4035,12 @@ pub fn run_options(out: &Path, options: ProbeOptions<'_>) -> Result<(), String> 
     crate::cli::validate_settle_secs(options.settle_secs).map_err(|error| error.to_string())?;
     if options.range && (options.guest_dir.is_none() || count < 3) {
         return Err("--range requires a prepared Alpine guest and at least 3 clones".into());
+    }
+    if options.dhcp_identity && options.guest_dir.is_none() {
+        return Err("--dhcp-identity requires a prepared guest; pass --guest".into());
+    }
+    if options.dhcp_identity && options.range {
+        return Err("--dhcp-identity uses QEMU user-mode DHCP and cannot run with --range".into());
     }
     if options.lapic_tpr_state && !options.vcpu_register_state {
         return Err("LAPIC TPR sampling requires vCPU register sampling".into());
@@ -4091,6 +4102,7 @@ fn run_two_clone(
         kernel,
         range,
         skip_guest_oom,
+        dhcp_identity: dhcp_identity_requested,
         vcpu_register_state: capture_vcpu_register_state,
         lapic_tpr_state: capture_lapic_tpr_state,
         nmi_isolation: capture_nmi_isolation,
@@ -4157,6 +4169,7 @@ fn run_two_clone(
                 .into(),
         );
     }
+    let run_dhcp_identity = runs_dhcp_identity(&guest.metadata, dhcp_identity_requested);
     let base = out.join("base.qcow2");
     create_base(&base, &guest)?;
 
@@ -4848,25 +4861,22 @@ fn run_two_clone(
     let mut dhcp_identity_responses = Vec::new();
     let mut range_before_verified = !range;
     let mut range_network_benchmark = None;
-    if range || identity_validation {
+    if range || run_dhcp_identity {
         aserial.command("network-set 10.77.0.10", "NETWORK ")?;
         bserial.command("network-set 10.77.0.11", "NETWORK ")?;
         for (_, _, serial, index, _, _, _) in &mut extra_clones {
             serial.command(&format!("network-set 10.77.0.{}", *index + 10), "NETWORK ")?;
         }
     }
-    if identity_validation {
-        dhcp_identity_responses
-            .push(aserial.command("dhcp-identity-probe", "DHCP-IDENTITY VERIFIED ")?);
-        dhcp_identity_responses
-            .push(bserial.command("dhcp-identity-probe", "DHCP-IDENTITY VERIFIED ")?);
+    if run_dhcp_identity {
+        dhcp_identity_responses.push(dhcp_identity_probe(&mut aserial, dhcp_identity_requested)?);
+        dhcp_identity_responses.push(dhcp_identity_probe(&mut bserial, dhcp_identity_requested)?);
         for (_, _, serial, _, _, _, _) in &mut extra_clones {
-            dhcp_identity_responses
-                .push(serial.command("dhcp-identity-probe", "DHCP-IDENTITY VERIFIED ")?);
+            dhcp_identity_responses.push(dhcp_identity_probe(serial, dhcp_identity_requested)?);
         }
     }
     let dhcp_identity_unique =
-        identity_validation && dhcp_identities_are_unique(&dhcp_identity_responses);
+        run_dhcp_identity && dhcp_identities_are_unique(&dhcp_identity_responses);
     let identity_validation_verified = identity_validation_verified(
         identity_validation,
         ssh_host_keys_present && ssh_host_keys_unique,
@@ -5459,13 +5469,12 @@ fn run_two_clone(
         "unique":ssh_host_keys_unique,
         "identity_responses":all_ssh_identity_guests
     });
-    result["dhcp_identity"] = json!({
-        "status":if identity_validation {if dhcp_identity_unique {"VERIFIED"} else {"FAILED"}} else {"UNKNOWN"},
-        "unique":identity_validation.then_some(dhcp_identity_unique),
-        "method":if identity_validation {"BusyBox udhcpc lease plus AF_PACKET observation of DHCP option 61"} else {"not measured"},
-        "guest_responses":if identity_validation {dhcp_identity_responses} else {all_ssh_identity_guests.iter().filter_map(|reply| dhcp_identity_value(reply)).map(str::to_string).collect()},
-        "reason":if identity_validation {"each clone sent its machine-id-derived option 61 and received a DHCP lease"} else {"the tested guest does not run a DHCP client; unique MAC and static IP values do not prove DHCP client identity"}
-    });
+    result["dhcp_identity"] = dhcp_identity_report(
+        &guest.metadata,
+        dhcp_identity_requested,
+        &dhcp_identity_responses,
+        &all_ssh_identity_guests,
+    );
     result["identity_validation"] = json!(identity_validation);
     result["identity_validation_verified"] = json!(identity_validation_verified);
     let vmgenid_guest_reaction_verified = vmgenid_reactions_verified(&clone_identity_guests);
@@ -5491,6 +5500,7 @@ fn run_two_clone(
         && identity_unique
         && ssh_host_keys_unique
         && identity_validation_verified != Some(false)
+        && (!run_dhcp_identity || dhcp_identity_unique)
         && vmgenid_unique
         && extra_guest_isolation
         && full_disk_isolation
@@ -5649,6 +5659,93 @@ fn dhcp_identities_are_unique(replies: &[String]) -> bool {
                 && identifier.bytes().all(|byte| byte.is_ascii_hexdigit())
                 && identifiers.insert(identifier.to_ascii_lowercase())
         })
+}
+
+/// Whether the probe asks each clone's agent for `dhcp-identity-probe`: the guest
+/// metadata declares the identity-validation profile, or `--dhcp-identity` was
+/// given. The guest kind does not matter; an agent without support says so.
+fn runs_dhcp_identity(metadata: &Value, requested: bool) -> bool {
+    requested || metadata["identity_validation"] == true
+}
+
+/// One clone's reply. With `--dhcp-identity` the guest's DHCP client may be
+/// untested, so a failure becomes a reply and still reaches result.json.
+fn dhcp_identity_probe(serial: &mut Serial, requested: bool) -> Result<String, String> {
+    if !requested {
+        return serial.command("dhcp-identity-probe", "DHCP-IDENTITY VERIFIED ");
+    }
+    Ok(serial
+        .command("dhcp-identity-probe", "DHCP-IDENTITY ")
+        .unwrap_or_else(|error| format!("DHCP-IDENTITY FAILED {error}")))
+}
+
+/// The `dhcp_identity` object of result.json. `probe_replies` come from the DHCP
+/// identity step; `identity_replies` are reported instead when it did not run.
+fn dhcp_identity_report(
+    metadata: &Value,
+    requested: bool,
+    probe_replies: &[String],
+    identity_replies: &[String],
+) -> Value {
+    let debian = matches!(
+        PreparedGuestKind::from_metadata(metadata),
+        Ok(PreparedGuestKind::Debian)
+    );
+    let client_method = if debian {
+        "lease from the DHCP client chosen by the guest agent (dhcpcd when the guest has no udhcpc) plus AF_PACKET observation of DHCP option 61"
+    } else {
+        "BusyBox udhcpc lease plus AF_PACKET observation of DHCP option 61"
+    };
+    let ran = runs_dhcp_identity(metadata, requested);
+    let unsupported = !probe_replies.is_empty()
+        && probe_replies
+            .iter()
+            .all(|reply| reply.starts_with("DHCP-IDENTITY UNKNOWN"));
+    let (status, unique, method, reason) = if !ran {
+        let reason = if debian {
+            "the DHCP identity step was not requested; --dhcp-identity runs it. Unique MAC and static IP values do not prove DHCP client identity"
+        } else {
+            "the tested guest does not run a DHCP client; unique MAC and static IP values do not prove DHCP client identity"
+        };
+        ("UNKNOWN", None, "not measured", reason)
+    } else if unsupported {
+        (
+            "UNKNOWN",
+            None,
+            "not measured",
+            "the guest agent did not run a DHCP client; see guest_responses",
+        )
+    } else if dhcp_identities_are_unique(probe_replies) {
+        (
+            "VERIFIED",
+            Some(true),
+            client_method,
+            "each clone sent its machine-id-derived option 61 and received a DHCP lease",
+        )
+    } else {
+        (
+            "FAILED",
+            Some(false),
+            client_method,
+            "the clones did not all report a lease and a distinct option 61; see guest_responses",
+        )
+    };
+    let guest_responses: Vec<&str> = if ran {
+        probe_replies.iter().map(String::as_str).collect()
+    } else {
+        identity_replies
+            .iter()
+            .filter_map(|reply| dhcp_identity_value(reply))
+            .collect()
+    };
+    json!({
+        "requested_by_flag":requested,
+        "status":status,
+        "unique":unique,
+        "method":method,
+        "guest_responses":guest_responses,
+        "reason":reason
+    })
 }
 
 /// Result of the identity-validation profile: `None` (JSON null) when the guest
