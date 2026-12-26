@@ -1812,6 +1812,26 @@ mod login_tests {
     }
 
     #[test]
+    fn identity_validation_is_null_unless_the_guest_declares_the_profile() {
+        // An undeclared profile was not checked, whatever the other steps found.
+        for (ssh, dhcp) in [(false, false), (true, false), (true, true)] {
+            assert_eq!(
+                json!(identity_validation_verified(false, ssh, dhcp)),
+                Value::Null
+            );
+        }
+        assert_eq!(json!(identity_validation_verified(true, true, true)), true);
+        assert_eq!(
+            json!(identity_validation_verified(true, true, false)),
+            false
+        );
+        assert_eq!(
+            json!(identity_validation_verified(true, false, true)),
+            false
+        );
+    }
+
+    #[test]
     fn recognizes_vmgenid_rng_reactions_only_with_a_positive_event_delta() {
         assert!(vmgenid_reactions_verified(&[
             "IDENTITY a densevm-a RNG-RESEEDED | SSH-IDENTITY ABSENT | DHCP-IDENTITY UNKNOWN | VMGENID-REACTION VERIFIED event_delta=1".to_string(),
@@ -4847,8 +4867,11 @@ fn run_two_clone(
     }
     let dhcp_identity_unique =
         identity_validation && dhcp_identities_are_unique(&dhcp_identity_responses);
-    let identity_validation_verified = !identity_validation
-        || (ssh_host_keys_present && ssh_host_keys_unique && dhcp_identity_unique);
+    let identity_validation_verified = identity_validation_verified(
+        identity_validation,
+        ssh_host_keys_present && ssh_host_keys_unique,
+        dhcp_identity_unique,
+    );
     if range {
         let attacker = &mut extra_clones.last_mut().ok_or("missing attacker")?.2;
         range_before_verified = true;
@@ -5443,6 +5466,7 @@ fn run_two_clone(
         "guest_responses":if identity_validation {dhcp_identity_responses} else {all_ssh_identity_guests.iter().filter_map(|reply| dhcp_identity_value(reply)).map(str::to_string).collect()},
         "reason":if identity_validation {"each clone sent its machine-id-derived option 61 and received a DHCP lease"} else {"the tested guest does not run a DHCP client; unique MAC and static IP values do not prove DHCP client identity"}
     });
+    result["identity_validation"] = json!(identity_validation);
     result["identity_validation_verified"] = json!(identity_validation_verified);
     let vmgenid_guest_reaction_verified = vmgenid_reactions_verified(&clone_identity_guests);
     result["vmgenid_guest_reaction"] = json!({
@@ -5466,7 +5490,7 @@ fn run_two_clone(
         && all_macs_unique
         && identity_unique
         && ssh_host_keys_unique
-        && identity_validation_verified
+        && identity_validation_verified != Some(false)
         && vmgenid_unique
         && extra_guest_isolation
         && full_disk_isolation
@@ -5625,6 +5649,17 @@ fn dhcp_identities_are_unique(replies: &[String]) -> bool {
                 && identifier.bytes().all(|byte| byte.is_ascii_hexdigit())
                 && identifiers.insert(identifier.to_ascii_lowercase())
         })
+}
+
+/// Result of the identity-validation profile: `None` (JSON null) when the guest
+/// metadata does not declare the profile, because the combined SSH and DHCP
+/// check then did not run.
+fn identity_validation_verified(
+    profile_declared: bool,
+    ssh_host_keys_verified: bool,
+    dhcp_identity_unique: bool,
+) -> Option<bool> {
+    profile_declared.then_some(ssh_host_keys_verified && dhcp_identity_unique)
 }
 
 fn vmgenid_reactions_verified(replies: &[String]) -> bool {
