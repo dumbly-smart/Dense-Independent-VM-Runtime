@@ -3,10 +3,11 @@ set -euo pipefail
 
 usage() {
   cat <<'USAGE'
-Usage: experiments/live-kvm/run-suite.sh --out DIR --tmp-root SHORT_NOQUOTA_DIR
+Usage: experiments/live-kvm/run-suite.sh --out DIR --tmp-root SHORT_NOQUOTA_DIR [--only TEST]
 
-Runs every ignored live KVM integration test in tests/probe.rs sequentially.
-The output path must be new. The temporary root must already exist, must be
+Runs ignored live KVM integration tests in tests/probe.rs sequentially. By
+default it runs all tests; --only selects one test. The output path must be
+new. The temporary root must already exist, must be
 short enough for QEMU Unix sockets, and should be on a filesystem without
 caller-specific quota. Passing tests have their result.json copied into DIR;
 only newly created densevm-* temporary directories are then removed. A failed
@@ -17,6 +18,7 @@ USAGE
 
 out=
 tmp_root=
+only_test=
 while (($#)); do
   case "$1" in
     --out)
@@ -27,6 +29,11 @@ while (($#)); do
     --tmp-root)
       (($# >= 2)) || { usage >&2; exit 2; }
       tmp_root=$2
+      shift 2
+      ;;
+    --only)
+      (($# >= 2)) || { usage >&2; exit 2; }
+      only_test=$2
       shift 2
       ;;
     --help|-h)
@@ -82,12 +89,22 @@ tests=(
   guest_kernel_crash_does_not_kill_sibling_clones
   interruption_reaps_owned_qemu_processes
 )
+if [[ -n "$only_test" ]]; then
+  found=false
+  for test_name in "${tests[@]}"; do
+    if [[ "$test_name" == "$only_test" ]]; then found=true; break; fi
+  done
+  if [[ "$found" != true ]]; then
+    printf 'unknown live KVM test: %s\n' "$only_test" >&2
+    exit 2
+  fi
+  tests=("$only_test")
+fi
 
 statuses="$out/status.tsv"
 failed=0
 for test_name in "${tests[@]}"; do
   printf '[live-kvm] %s\n' "$test_name"
-  before=$(find "$tmp_root" -mindepth 1 -maxdepth 1 -type d -name 'densevm-*' -printf '%f\n' | sort)
   log="$out/$test_name.log"
   if (cd "$repo_root" && TMPDIR="$tmp_root" cargo test --test probe "$test_name" -- --ignored --exact --nocapture) >"$log" 2>&1; then
     result_path=$(awk '/^\/.*\/result\.json$/ { path = $0 } END { print path }' "$log")
@@ -119,25 +136,37 @@ for test_name in "${tests[@]}"; do
       break
     fi
     printf '%s\tpassed\t%s\n' "$test_name" "$result_name" >>"$statuses"
-    after=$(find "$tmp_root" -mindepth 1 -maxdepth 1 -type d -name 'densevm-*' -printf '%f\n' | sort)
-    while IFS= read -r temp_name; do
-      [[ -n "$temp_name" ]] || continue
-      if ! grep -Fxq "$temp_name" <<<"$before"; then
-        TMP_ROOT=$tmp_root TEMP_NAME=$temp_name python3 - <<'PY'
+    if [[ -n "$result_path" ]]; then
+      run_dir=$(dirname "$result_path")
+    else
+      base_path=$(sed -n "s/^Formatting '\(.*\)\/base\.qcow2',.*/\1\/base.qcow2/p" "$log" | head -n 1)
+      run_dir=$(dirname "$base_path")
+    fi
+    case "$run_dir" in
+      "$tmp_root"/densevm-*) ;;
+      *)
+        printf 'cannot safely identify the passing test temporary directory: %s\n' "$run_dir" >&2
+        failed=1
+        break
+        ;;
+    esac
+    if [[ ! -d "$run_dir" ]]; then
+      printf 'passing test temporary directory is missing: %s\n' "$run_dir" >&2
+      failed=1
+      break
+    fi
+    TMP_ROOT=$tmp_root RUN_DIR=$run_dir python3 - <<'PY'
 import os
 import shutil
 from pathlib import Path
 
 root = Path(os.environ["TMP_ROOT"]).resolve()
-name = os.environ["TEMP_NAME"]
-candidate = (root / name).resolve()
-if candidate.parent != root or not name.startswith("densevm-"):
+candidate = Path(os.environ["RUN_DIR"]).resolve()
+if candidate.parent != root or not candidate.name.startswith("densevm-"):
     raise SystemExit(f"refusing to remove unexpected temporary path: {candidate}")
 if candidate.exists():
     shutil.rmtree(candidate)
 PY
-      fi
-    done < <(comm -13 <(printf '%s\n' "$before") <(printf '%s\n' "$after"))
     printf '[live-kvm] PASS %s\n' "$test_name"
   else
     printf '%s\tfailed\tnone\n' "$test_name" >>"$statuses"
