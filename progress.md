@@ -452,3 +452,12 @@ For a complete beginner-to-technical explanation, read
   repeat harness now accepts a quota-free `--scratch-root` and retains failure
   JSON/artifacts for diagnosis. See `docs/rtc-clock-experiment.md` and
   `results/2026-12-26/rtc-pause-current/README.md`.
+
+- Extended the sibling-timer probe's guest `LOCAL-TIMER-INTERRUPTS` response
+  with per-CPU `LOC` counts while preserving the aggregate count. In six
+  current-build trials, the running sibling's CPU 0 `LOC` counter increased by
+  259–266 over the approximately 1.2-second pause interval, alongside 120–121
+  timerfd expirations. RAM/disk isolation, QMP states, and PONG responsiveness
+  passed. This records guest-visible local-timer counters; exact APIC pending
+  state and paused-guest interrupt delivery remain unmeasured. Evidence:
+  `results/2026-12-26/sibling-timer-percpu-current/README.md`.

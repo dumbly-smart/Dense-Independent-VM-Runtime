@@ -124,7 +124,10 @@ QMP captures distinct general-purpose register snapshots for two clones and
 records CR0/CR2/CR3/CR4/EFER for each vCPU. The control-register values are
 snapshots only; independent writes, other MSRs, detailed APIC state, and
 pending-interrupt checks remain open. Remaining gates are broader distribution
-coverage, exact timer interrupt delivery, and complete kernel-memory accounting.
+coverage, exact APIC timer delivery/pending state, and complete kernel-memory accounting.
+The current sibling-pause probe also records guest `LOC` interrupt counters per
+CPU; a one-vCPU run observed CPU 0 counter growth in the running sibling. This
+does not sample APIC pending state or the paused guest during the pause.
 The RTC alarm pause behavior is now repeated on the current QEMU 11.1.4 host:
 host/rt alarms missed after a seven-second QMP stop while vm-clock alarms
 delivered, with the precise host/rt loss point still unknown. Native-host KSM
