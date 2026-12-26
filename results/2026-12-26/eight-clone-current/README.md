@@ -60,6 +60,44 @@ python3 experiments/live-kvm/plot_divergence.py \
   --out results/2026-12-26/eight-clone-current/divergence-curve.svg
 ```
 
+## Two-repeat sweep
+
+To check whether the one-shot curve was stable, the same six points were run
+twice each, sequentially, with fresh conventional baselines. Every run used
+eight 256 MiB clones, dirtied only clone A's requested fraction of the 32 MiB
+test region, kept KSM off, and passed the RAM/disk/identity/sibling checks.
+Guest OOM was skipped. The compact summaries and logs are under
+[`repeats/`](repeats/).
+
+| A-only requested divergence | Clone PSS change, median (min–max) KiB | A `Private_Dirty` change, median (min–max) KiB |
+| ---: | ---: | ---: |
+| 0% | 148 (139–157) | 88 (88–88) |
+| 5% | 1,792 (1,779–1,805) | 1,754 (1,740–1,768) |
+| 10% | 3,416.5 (3,408–3,425) | 3,366 (3,360–3,372) |
+| 25% | 8,364 (8,363–8,365) | 8,300 (8,288–8,312) |
+| 50% | 16,564 (16,543–16,585) | 16,510 (16,504–16,516) |
+| 100% | 32,971.5 (32,949–32,994) | 32,916 (32,916–32,916) |
+
+These are ranges across only two sequential samples, not confidence intervals.
+At the 100% point the measured `Private_Dirty` increase is close to the
+requested 32 MiB write; aggregate QEMU process PSS also rises by about 32.2
+MiB. This characterizes the tested RAM region and QEMU process accounting, not
+whole-host memory savings. Kernel/KVM allocations and cgroup totals were not
+included in these two-repeat measurements. The fresh baseline medians vary
+between points, so they should not be interpreted as a controlled baseline
+trend.
+
+The repeated-range plot and machine-readable source table are
+[`divergence-curve-repeated.svg`](divergence-curve-repeated.svg) and
+[`divergence-curve-repeated.csv`](divergence-curve-repeated.csv). Regenerate:
+
+```sh
+python3 experiments/live-kvm/plot_divergence.py \
+  results/2026-12-26/eight-clone-current \
+  --repeats results/2026-12-26/eight-clone-current/repeats \
+  --out results/2026-12-26/eight-clone-current/divergence-curve-repeated.svg
+```
+
 Reproduce from the repository root:
 
 ```sh

@@ -384,3 +384,14 @@ For a complete beginner-to-technical explanation, read
   before creating output or launching QEMU; see
   `results/2026-12-26/configurable-ram/quota-preflight-refusal.json`. Quota-free
   filesystems can still fill later or be affected by concurrent writers.
+
+- Repeated the current-build eight-clone RAM COW divergence sweep twice at
+  each A-only write level (0/5/10/25/50/100% of a 32 MiB test region), with
+  KSM off and guest OOM skipped. All twelve runs passed the guest RAM/disk,
+  template-integrity, identity, and sibling-survival checks. Median clone PSS
+  deltas were 148, 1,792, 3,416.5, 8,364, 16,564, and 32,971.5 KiB; median
+  clone A `Private_Dirty` deltas were 88, 1,754, 3,366, 8,300, 16,510, and
+  32,916 KiB. The plotted min–max ranges are only two sequential observations,
+  not confidence intervals, and PSS excludes KVM/kernel memory. Raw compact
+  summaries and reproduction commands are in
+  `results/2026-12-26/eight-clone-current/README.md`.
