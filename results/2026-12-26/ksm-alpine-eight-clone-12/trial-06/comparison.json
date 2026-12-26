@@ -1,0 +1,430 @@
+{
+  "schema_version": 1,
+  "experiment": "template-cow-versus-template-cow-plus-ksm",
+  "status": "paired",
+  "comparison_mode": "host-toggled",
+  "configuration": {
+    "clone_count": 8,
+    "guest_ram_mib": 256,
+    "divergence_pages": 0,
+    "divergence_scope": "clone A only",
+    "divergence_all": false,
+    "divergence_content": "random",
+    "settle_secs": 0,
+    "guest": {
+      "agent_sha256": "1ba0110c33a0638dc586e238dec77ddc1dc627712f3bf9a93aed7ba3efed6088",
+      "apk_static_sha256": "",
+      "apk_static_version": null,
+      "archive_sha256": "c5ca053cfe1d85c5b96dff8b9bc57045f7f184a30ffb6b65776409ca90388677",
+      "dhcp": "not installed or exercised",
+      "disk_sha256": "913a4fe99bb8b4d4b53b936d32e7d77e7ccb58b361c86bea0d1482329fe865c1",
+      "identity_validation": false,
+      "identity_validation_packages": [],
+      "initramfs_sha256": "f85c47fbf87abc7c3c19b8b4e819359b152443d49a89bf834fd50a19354c5c20",
+      "kernel_release": "6.18.68-1-lts",
+      "kernel_sha256": "e1d8a4077ebd6920733e9e92110addf5cd2f37f383fc38295bff94f311b426e2",
+      "kind": "alpine-ext4-v1",
+      "network": "restricted user networking; no shared target LAN",
+      "package_db_sha256": "",
+      "services": [
+        "busybox-init",
+        "syslogd",
+        "crond",
+        "serial-getty",
+        "densevm-agent"
+      ],
+      "source": "/home/xtrmn8/dv-scratch/alpine.tgz",
+      "ssh": "not installed; no SSH host keys",
+      "version": "3.24.2"
+    },
+    "qemu_version": "QEMU emulator version 11.1.4",
+    "kernel_version": "6.18.68-1-lts",
+    "page_size_bytes": 4096,
+    "kvm_accessible": true
+  },
+  "counter_scope_warning": "KSM counters and ksmd CPU ticks are host-global; concurrent host workloads can affect these deltas and they cannot be attributed solely to DenseVM.",
+  "control": {
+    "source_result": "/home/xtrmn8/dv-scratch/tmp/densevm-ksm-06-y69spvf9/pair/template-cow/result.json",
+    "ksm_requested": false,
+    "clone_pss_kib": {
+      "before": 341051,
+      "after": 341302
+    },
+    "ram_mapping_pss_kib": {
+      "before": 62892,
+      "after": 63143
+    },
+    "clone_ksm_kib": {
+      "before": 0,
+      "after": 0
+    },
+    "ram_mapping_ksm_kib": {
+      "before": 0,
+      "after": 0
+    },
+    "process_ksm_merging_pages": {
+      "before": 0,
+      "after": 0
+    },
+    "process_ksm_rmap_items": {
+      "before": 0,
+      "after": 0
+    },
+    "process_ksm_zero_pages": {
+      "before": 0,
+      "after": 0
+    },
+    "process_ksm_profit_bytes": {
+      "before": 0,
+      "after": 0
+    },
+    "process_ksm_mergeable_clones": {
+      "before": 0,
+      "after": 0
+    },
+    "process_ksm_merge_any_clones": {
+      "before": 0,
+      "after": 0
+    },
+    "cgroup_memory": {
+      "status": "measured",
+      "baseline": {
+        "current_bytes": 1729253376,
+        "memory_peak_bytes": 1730056192,
+        "memory_limit": "max",
+        "memory_max_bytes": null,
+        "memory_stat": {
+          "anon": 1619951616,
+          "file": 85602304,
+          "kernel": 16572416,
+          "pagetables": 5742592,
+          "sec_pagetables": 1961984
+        },
+        "memory_events": {
+          "high": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0,
+          "oom_group_kill": 0
+        },
+        "status": "measured"
+      },
+      "clones_before_divergence": {
+        "current_bytes": 667361280,
+        "memory_peak_bytes": 1730056192,
+        "memory_limit": "max",
+        "memory_max_bytes": null,
+        "memory_stat": {
+          "anon": 298561536,
+          "file": 346558464,
+          "kernel": 18726912,
+          "pagetables": 4354048,
+          "sec_pagetables": 1671168
+        },
+        "memory_events": {
+          "high": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0,
+          "oom_group_kill": 0
+        },
+        "status": "measured"
+      },
+      "clones_after_divergence": {
+        "current_bytes": 667627520,
+        "memory_peak_bytes": 1730056192,
+        "memory_limit": "max",
+        "memory_max_bytes": null,
+        "memory_stat": {
+          "anon": 298868736,
+          "file": 346558464,
+          "kernel": 18636800,
+          "pagetables": 4288512,
+          "sec_pagetables": 1671168
+        },
+        "memory_events": {
+          "high": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0,
+          "oom_group_kill": 0
+        },
+        "status": "measured"
+      },
+      "baseline_to_clone_delta": {
+        "current_bytes": -1061892096,
+        "memory_peak_bytes": 0,
+        "memory_stat": {
+          "anon": -1321390080,
+          "file": 260956160,
+          "kernel": 2154496,
+          "pagetables": -1388544,
+          "sec_pagetables": -290816
+        },
+        "memory_events": {
+          "high": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0,
+          "oom_group_kill": 0
+        }
+      },
+      "divergence_phase_delta": {
+        "current_bytes": 266240,
+        "memory_peak_bytes": 0,
+        "memory_stat": {
+          "anon": 307200,
+          "file": 0,
+          "kernel": -90112,
+          "pagetables": -65536,
+          "sec_pagetables": 0
+        },
+        "memory_events": {
+          "high": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0,
+          "oom_group_kill": 0
+        }
+      }
+    },
+    "ksm_counter_deltas": {
+      "pages_shared": 0,
+      "pages_sharing": 0,
+      "pages_unshared": 0,
+      "pages_volatile": 0
+    },
+    "ksmd_cpu_ticks_delta": 0,
+    "ksm_telemetry_scope": "host-global counters; other KSM workloads may affect deltas",
+    "ksm_run_at_result": 0,
+    "baseline_process_pss_kib": 1601861,
+    "baseline_process_ksm_kib": 0,
+    "baseline_process_ksm_rmap_items": 0,
+    "baseline_process_ksm_merging_pages": 0,
+    "baseline_process_ksm_zero_pages": 0,
+    "baseline_process_ksm_profit_bytes": 0,
+    "baseline_process_ksm_mergeable_vms": 0,
+    "baseline_process_ksm_merge_any_vms": 0
+  },
+  "with_ksm": {
+    "source_result": "/home/xtrmn8/dv-scratch/tmp/densevm-ksm-06-y69spvf9/pair/template-cow-plus-ksm/result.json",
+    "ksm_requested": true,
+    "clone_pss_kib": {
+      "before": 320986,
+      "after": 319176
+    },
+    "ram_mapping_pss_kib": {
+      "before": 56593,
+      "after": 55103
+    },
+    "clone_ksm_kib": {
+      "before": 9524,
+      "after": 11556
+    },
+    "ram_mapping_ksm_kib": {
+      "before": 7692,
+      "after": 9404
+    },
+    "process_ksm_merging_pages": {
+      "before": 2470,
+      "after": 2968
+    },
+    "process_ksm_rmap_items": {
+      "before": 9134,
+      "after": 9203
+    },
+    "process_ksm_zero_pages": {
+      "before": 0,
+      "after": 0
+    },
+    "process_ksm_profit_bytes": {
+      "before": 9532544,
+      "after": 11567936
+    },
+    "process_ksm_mergeable_clones": {
+      "before": 8,
+      "after": 8
+    },
+    "process_ksm_merge_any_clones": {
+      "before": 0,
+      "after": 0
+    },
+    "cgroup_memory": {
+      "status": "measured",
+      "baseline": {
+        "current_bytes": 1723965440,
+        "memory_peak_bytes": 1724497920,
+        "memory_limit": "max",
+        "memory_max_bytes": null,
+        "memory_stat": {
+          "anon": 1625911296,
+          "file": 75644928,
+          "kernel": 16568320,
+          "pagetables": 5771264,
+          "sec_pagetables": 1568768
+        },
+        "memory_events": {
+          "high": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0,
+          "oom_group_kill": 0
+        },
+        "status": "measured"
+      },
+      "clones_before_divergence": {
+        "current_bytes": 635092992,
+        "memory_peak_bytes": 1724497920,
+        "memory_limit": "max",
+        "memory_max_bytes": null,
+        "memory_stat": {
+          "anon": 277893120,
+          "file": 336580608,
+          "kernel": 18251776,
+          "pagetables": 4427776,
+          "sec_pagetables": 1703936
+        },
+        "memory_events": {
+          "high": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0,
+          "oom_group_kill": 0
+        },
+        "status": "measured"
+      },
+      "clones_after_divergence": {
+        "current_bytes": 633888768,
+        "memory_peak_bytes": 1724497920,
+        "memory_limit": "max",
+        "memory_max_bytes": null,
+        "memory_stat": {
+          "anon": 276393984,
+          "file": 336580608,
+          "kernel": 18247680,
+          "pagetables": 4423680,
+          "sec_pagetables": 1703936
+        },
+        "memory_events": {
+          "high": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0,
+          "oom_group_kill": 0
+        },
+        "status": "measured"
+      },
+      "baseline_to_clone_delta": {
+        "current_bytes": -1088872448,
+        "memory_peak_bytes": 0,
+        "memory_stat": {
+          "anon": -1348018176,
+          "file": 260935680,
+          "kernel": 1683456,
+          "pagetables": -1343488,
+          "sec_pagetables": 135168
+        },
+        "memory_events": {
+          "high": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0,
+          "oom_group_kill": 0
+        }
+      },
+      "divergence_phase_delta": {
+        "current_bytes": -1204224,
+        "memory_peak_bytes": 0,
+        "memory_stat": {
+          "anon": -1499136,
+          "file": 0,
+          "kernel": -4096,
+          "pagetables": -4096,
+          "sec_pagetables": 0
+        },
+        "memory_events": {
+          "high": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_kill": 0,
+          "oom_group_kill": 0
+        }
+      }
+    },
+    "ksm_counter_deltas": {
+      "pages_shared": 589,
+      "pages_sharing": 2839,
+      "pages_unshared": 1392,
+      "pages_volatile": 2478
+    },
+    "ksmd_cpu_ticks_delta": 13,
+    "ksm_telemetry_scope": "host-global counters; other KSM workloads may affect deltas",
+    "ksm_run_at_result": 1,
+    "baseline_process_pss_kib": 1607672,
+    "baseline_process_ksm_kib": 0,
+    "baseline_process_ksm_rmap_items": 40600,
+    "baseline_process_ksm_merging_pages": 0,
+    "baseline_process_ksm_zero_pages": 0,
+    "baseline_process_ksm_profit_bytes": -2598400,
+    "baseline_process_ksm_mergeable_vms": 8,
+    "baseline_process_ksm_merge_any_vms": 0
+  },
+  "paired_cgroup_memory_differences_bytes": {
+    "status": "measured",
+    "baseline": {
+      "current_bytes": 5287936,
+      "memory_peak_bytes": 5558272,
+      "memory_stat": {
+        "anon": -5959680,
+        "file": 9957376,
+        "kernel": 4096,
+        "pagetables": -28672,
+        "sec_pagetables": 393216
+      }
+    },
+    "clones_before_divergence": {
+      "current_bytes": 32268288,
+      "memory_peak_bytes": 5558272,
+      "memory_stat": {
+        "anon": 20668416,
+        "file": 9977856,
+        "kernel": 475136,
+        "pagetables": -73728,
+        "sec_pagetables": -32768
+      }
+    },
+    "clones_after_divergence": {
+      "current_bytes": 33738752,
+      "memory_peak_bytes": 5558272,
+      "memory_stat": {
+        "anon": 22474752,
+        "file": 9977856,
+        "kernel": 389120,
+        "pagetables": -135168,
+        "sec_pagetables": -32768
+      }
+    },
+    "baseline_to_clone_delta": {
+      "current_bytes": 26980352,
+      "memory_peak_bytes": 0,
+      "memory_stat": {
+        "anon": 26628096,
+        "file": 20480,
+        "kernel": 471040,
+        "pagetables": -45056,
+        "sec_pagetables": -425984
+      }
+    },
+    "divergence_phase_delta": {
+      "current_bytes": 1470464,
+      "memory_peak_bytes": 0,
+      "memory_stat": {
+        "anon": 1806336,
+        "file": 0,
+        "kernel": -86016,
+        "pagetables": -61440,
+        "sec_pagetables": 0
+      }
+    }
+  }
+}
