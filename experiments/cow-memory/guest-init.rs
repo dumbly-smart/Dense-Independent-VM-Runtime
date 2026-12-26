@@ -1549,6 +1549,42 @@ fn random_ram_pages(region: &mut [u8], pages: usize, value: u8) -> std::io::Resu
     Ok(())
 }
 
+/// Fill one page for the `ram-shared-pages N MARKER` serial command.
+///
+/// Bytes 1.. depend only on `index`, so every clone writes the same bytes at the
+/// same page index while different indexes differ. Byte 0 holds `marker`, which
+/// `ram-read` reports for the first page. Whole pages match across clones only
+/// when the clones also use the same marker.
+pub(crate) fn fill_shared_page(page: &mut [u8], index: usize, marker: u8) {
+    // SplitMix64: a fixed, seedable generator; this is test data, not entropy.
+    let mut state = index as u64;
+    for chunk in page.chunks_mut(8) {
+        state = state.wrapping_add(0x9e37_79b9_7f4a_7c15);
+        let mut word = state;
+        word = (word ^ (word >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+        word = (word ^ (word >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+        word ^= word >> 31;
+        chunk.copy_from_slice(&word.to_le_bytes()[..chunk.len()]);
+    }
+    if let Some(first) = page.first_mut() {
+        *first = marker;
+    }
+}
+
+pub(crate) fn shared_ram_pages(
+    region: &mut [u8],
+    pages: usize,
+    marker: u8,
+) -> Result<(), &'static str> {
+    if pages > region.len() / 4096 {
+        return Err("requested RAM divergence exceeds probe region");
+    }
+    for (index, page) in region[..pages * 4096].chunks_mut(4096).enumerate() {
+        fill_shared_page(page, index, marker);
+    }
+    Ok(())
+}
+
 fn main() {
     if std::env::args().nth(1).as_deref() == Some("--memory-pressure-worker") {
         memory_pressure_worker();
@@ -1839,6 +1875,15 @@ fn main() {
                 match (pages.parse::<usize>(), value.parse::<u8>()) {
                     (Ok(pages), Ok(value)) => match random_ram_pages(&mut region, pages, value) {
                         Ok(()) => format!("RAM-WROTE-PAGES {pages} {value}"),
+                        Err(error) => format!("ERROR {error}"),
+                    },
+                    _ => "ERROR invalid RAM write arguments".to_string(),
+                }
+            }
+            ["ram-shared-pages", pages, marker] => {
+                match (pages.parse::<usize>(), marker.parse::<u8>()) {
+                    (Ok(pages), Ok(marker)) => match shared_ram_pages(&mut region, pages, marker) {
+                        Ok(()) => format!("RAM-WROTE-PAGES {pages} {marker}"),
                         Err(error) => format!("ERROR {error}"),
                     },
                     _ => "ERROR invalid RAM write arguments".to_string(),

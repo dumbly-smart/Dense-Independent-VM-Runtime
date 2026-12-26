@@ -10,6 +10,46 @@ fn identity_and_network_setup_require_entropy_preparation() {
 }
 
 #[test]
+fn shared_divergence_pages_are_deterministic_and_distinct_per_index() {
+    const PAGES: usize = 32 * 256;
+    let mut first = vec![0u8; PAGES * 4096];
+    let mut second = vec![0xffu8; PAGES * 4096];
+    guest_init::shared_ram_pages(&mut first, PAGES, 165).unwrap();
+    guest_init::shared_ram_pages(&mut second, PAGES, 165).unwrap();
+    assert!(first == second, "content must not depend on prior contents");
+
+    let bodies: std::collections::HashSet<_> =
+        first.chunks(4096).map(|page| page[1..].to_vec()).collect();
+    assert_eq!(bodies.len(), PAGES);
+    assert!(first.chunks(4096).all(|page| page[0] == 165));
+}
+
+#[test]
+fn shared_divergence_marker_changes_only_byte_zero_of_each_page() {
+    let mut a = vec![0u8; 4 * 4096];
+    let mut b = a.clone();
+    guest_init::shared_ram_pages(&mut a, 4, 165).unwrap();
+    guest_init::shared_ram_pages(&mut b, 4, 166).unwrap();
+    for (a, b) in a.chunks(4096).zip(b.chunks(4096)) {
+        assert_eq!((a[0], b[0]), (165, 166));
+        assert_eq!(a[1..], b[1..]);
+    }
+}
+
+#[test]
+fn shared_divergence_stays_inside_the_requested_pages() {
+    let mut region = vec![0x5au8; 4 * 4096];
+    guest_init::shared_ram_pages(&mut region, 0, 165).unwrap();
+    assert!(region.iter().all(|byte| *byte == 0x5a));
+    guest_init::shared_ram_pages(&mut region, 2, 165).unwrap();
+    assert!(region[2 * 4096..].iter().all(|byte| *byte == 0x5a));
+    let before = region.clone();
+    assert!(guest_init::shared_ram_pages(&mut region, 5, 165).is_err());
+    assert!(guest_init::shared_ram_pages(&mut region, usize::MAX, 165).is_err());
+    assert!(region == before);
+}
+
+#[test]
 fn extracts_dhcp_client_identifier_only_from_client_discover_packets() {
     let identifier = [0x00, 0x91, 0x82, 0x73, 0x64];
     let frame = dhcp_frame(68, 67, Some(&identifier));
