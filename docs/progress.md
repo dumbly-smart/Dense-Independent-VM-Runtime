@@ -417,6 +417,30 @@ merging. Full Rust tests and all KSM Python tests passed.
   divergence. Each point is one synthetic sequential sample; no confidence
   intervals or whole-host memory totals are claimed.
 
+## 2026-12-26 final verification and summary pass
+
+- Live KVM suite rerun on the current build: 11 of 11 passed on QEMU 11.1.4 /
+  Linux 6.18.68-1-lts. KSM stayed at run 0 and no QEMU process remained. See
+  [final live suite](../results/2026-12-26/final-live-suite/README.md).
+- A repeat of the 32-clone cgroup sample was stopped after its acceptance
+  check failed. The probe created 32 clones with KSM at run 0, but the check
+  expected `clones` to be a list and `ksm_run` to be an integer; the saved
+  result stores `clones` as an object with `count` 32 and `ksm_run` as the
+  string `'0'`. No repeat result was saved, and the raw probe output stayed
+  outside the repository.
+- Baseline gates before the documentation changes: fmt, clippy, `cargo test`
+  (191 passed, 12 ignored), `cargo build`, ShellCheck, the KSM control helper
+  tests, eight Python experiment suites (94 tests), and `doctor` all passed.
+- Diary entries moved from the root status page into this file; the root page
+  keeps the current status and completion criterion.
+- Stale claims about template deletion, KSM, vCPU register coverage, density,
+  and RTC alarms were corrected to match the recorded evidence. The
+  `rtc-pause-diagnostic/repeated-3` erratum is recorded in
+  [results/README.md](../results/README.md).
+- The CI `shell` job now runs the KSM control helper tests.
+- New [project summary](project-summary.md) with measured results, limits,
+  and verification commands.
+
 ## Entries consolidated from root progress.md
 
 ### Latest focused increment

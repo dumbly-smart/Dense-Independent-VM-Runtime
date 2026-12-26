@@ -516,6 +516,7 @@ QEMU's software translator, TCG, has a separate baseline and
 
 ## Repository guide
 
+- [Project summary](docs/project-summary.md) gives the status, measured results, and limits on one page.
 - [Explanation](explanation.md) walks through the concepts in more depth.
 - [Architecture](architecture.md) maps the runtime and experiment components.
 - [Research reports](reports.md) index the saved results, methods and limitations.
