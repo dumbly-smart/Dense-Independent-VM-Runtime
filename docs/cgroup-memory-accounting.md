@@ -191,6 +191,16 @@ included median charges of 584,945,664 bytes `anon`, 147,755,008 bytes `file`,
 had zero `memory.events` max/OOM counters. The observed baseline-minus-clone
 current differences were 1,974,452,224 and 1,969,324,032 bytes.
 
+The full raw `memory.stat` maps are preserved, and the regenerated CSV now
+shows additional kernel subfields. In the clone stage, median `kernel_stack`
+was 1,646,592 bytes, `pagetables` 8,353,792, `percpu` 7,488, `slab`
+10,018,772 (`slab_reclaimable` 5,661,616 and `slab_unreclaimable` 4,357,156),
+`vmalloc` 1,835,008, and `sock` 0. The corresponding baseline medians are in
+the [current report](../results/2026-12-26/cgroup-density-16/README.md). These
+fields overlap with the aggregate `kernel` and `memory.current` categories;
+they must not be summed as independent allocations. Missing fields remain
+unknown in the CSV.
+
 These scopes had no `memory.max` limit and were sequential samples on one
 host. The baseline and clone file-cache charges differed, and `memory.peak`
 retains the earlier baseline high-water mark throughout a probe. Do not

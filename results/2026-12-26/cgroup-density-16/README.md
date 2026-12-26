@@ -30,6 +30,21 @@ memory visible in this cgroup. They do not prove that all KVM or host-kernel
 allocations are charged here, and the cgroup does not contain unrelated host
 tasks.
 
+The raw `memory.stat` dictionaries retain every field exposed by the kernel.
+The regenerated CSV also exposes selected kernel subfields so that the
+`kernel` total does not hide page-table, stack, slab, per-CPU, or vmalloc
+charges:
+
+| Stage | `kernel_stack` median | `pagetables` median | `percpu` median | `slab` median | `slab_reclaimable` median | `slab_unreclaimable` median | `vmalloc` median | `sock` median |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 16 ordinary VMs at readiness | 1,466,368 | 9,940,992 | 7,072 | 6,085,372 | 1,751,928 | 4,333,444 | 2,359,296 | 0 |
+| 16 clones before divergence | 1,646,592 | 8,353,792 | 7,488 | 10,018,772 | 5,661,616 | 4,357,156 | 1,835,008 | 0 |
+
+These `memory.stat` fields describe overlapping cgroup accounting categories;
+do not add them to each other or to `memory.current`. Fields missing on a
+different kernel remain empty in the CSV. This is a more detailed view of
+charged memory inside these scopes, not a complete host-kernel inventory.
+
 Each run also performed the probe's full 64 MiB disk-isolation write. Its
 clone overlay was approximately 72.4 MB allocated, so this is not an idle
 storage comparison. The PSS and cgroup memory values overlap and must not be

@@ -476,3 +476,12 @@ For a complete beginner-to-technical explanation, read
   by clone in this sample, so it is recorded without a scheduling explanation.
   Exact APIC timing and paused-guest pending state remain unknown. Evidence:
   `results/2026-12-26/sibling-timer-percpu-2vcpu/README.md`.
+
+- Expanded the cgroup probe CSV to expose additional `memory.stat` kernel
+  subfields (`kernel_stack`, `pagetables`, `percpu`, slab subdivisions,
+  `sock`, and `vmalloc`) and regenerated the 16-clone repeated summary from
+  its two raw runs. Missing fields remain blank and overlapping counters are
+  documented as non-additive. The raw JSON already preserves all fields
+  supplied by the kernel; complete host-kernel accounting remains outside the
+  cgroup scope. The cgroup unit suite passes; details:
+  `results/2026-12-26/cgroup-density-16/README.md`.
