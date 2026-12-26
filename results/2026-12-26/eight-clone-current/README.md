@@ -87,6 +87,26 @@ included in these two-repeat measurements. The fresh baseline medians vary
 between points, so they should not be interpreted as a controlled baseline
 trend.
 
+Run the same six points again from the repository root by choosing a
+quota-free `OUT_ROOT` that does not already exist. Each point creates a fresh
+output directory and runs two probes in sequence:
+
+```sh
+OUT_ROOT=/path/on/a/quota-free/filesystem/densevm-eight-cow-repeats
+for percent in 0 5 10 25 50 100; do
+  python3 experiments/configurable_ram/repeat.py \
+    --count 8 --ram-mib 256 --repeats 2 \
+    --divergence-percent "$percent" \
+    --skip-guest-oom --discard-run-artifacts \
+    --out "$OUT_ROOT/percent-$(printf '%03d' "$percent")"
+done
+```
+
+The runner writes each point's `summary.json`, per-run result JSON, and logs
+under its output directory. The checked-in `repeats/` tree is those compact
+artifacts copied into this result bundle after the temporary VM images were
+removed.
+
 The repeated-range plot and machine-readable source table are
 [`divergence-curve-repeated.svg`](divergence-curve-repeated.svg) and
 [`divergence-curve-repeated.csv`](divergence-curve-repeated.csv). Regenerate:
