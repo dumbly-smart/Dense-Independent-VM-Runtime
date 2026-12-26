@@ -402,3 +402,10 @@ merging. Full Rust tests and all KSM Python tests passed.
   KSM was off. One process-level synthetic sample excludes full host/KVM
   accounting and is not a density claim. The raw JSON and analysis are in
   [`results/2026-12-26/eight-clone-current/`](../results/2026-12-26/eight-clone-current/).
+- Ran the matching eight-clone probe at 100% of the 32 MiB test-region
+  divergence, targeting clone A only. Aggregate clone PSS rose 33,058 KiB;
+  A's template-RAM mapping gained 32,856 KiB private-dirty while each of
+  seven siblings changed by at most 48 KiB. RAM/disk isolation and identity
+  checks passed. This is a single synthetic process-level pair, not a
+  whole-host density measurement. The raw JSON is indexed with the zero-
+  divergence run above.
