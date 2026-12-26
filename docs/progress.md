@@ -449,6 +449,14 @@ merging. Full Rust tests and all KSM Python tests passed.
   differ. Stub-probe tests cover the forwarding; no VM run has used the option
   through this harness yet. See `ksm-experiment.md`.
 
+## 2026-12-26 Debian 13 prepared-guest builder
+
+- Added a Debian 13 genericcloud image builder and a `debian-ext4-v1` guest
+  kind with its own service check. The builder ran only on small synthetic
+  disk images; the pinned Debian archive was not prepared or booted, and the
+  agent is not installed in the guest. The agent's Alpine-only paths, one of
+  which would overwrite the Debian root disk, are listed in `debian-guest.md`.
+
 ## Entries consolidated from root progress.md
 
 ### Latest focused increment
