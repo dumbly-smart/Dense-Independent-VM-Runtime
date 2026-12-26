@@ -389,6 +389,112 @@ fn guest_tools_prefer_busybox_and_fall_back_to_standalone_programs() {
     assert_eq!(error.kind(), std::io::ErrorKind::NotFound);
 }
 
+const CLIENT_ID_HEX: &str = "000123456789abcdef0123456789abcdef";
+const DHCP_SCRIPT: &str = "/var/lib/densevm/dhcp-noop.sh";
+
+fn client_id() -> Vec<u8> {
+    guest_init::machine_id_client_identifier(&CLIENT_ID_HEX[2..]).unwrap()
+}
+
+// The literals in this test are the udhcpc command and replies of commit
+// 124dc0f, before the dhcpcd fallback existed. Alpine guests must keep them.
+#[test]
+fn alpine_udhcpc_command_and_replies_are_pinned() {
+    // dhcpcd is present too: it must not displace udhcpc.
+    let alpine = GuestRoot::new("dhcp-alpine", &["/bin/busybox", "/sbin/dhcpcd"]);
+    let (client, argv) =
+        guest_init::dhcp_client_argv(&alpine.0, &client_id(), DHCP_SCRIPT).unwrap();
+    assert_eq!(client, guest_init::DhcpClient::Udhcpc);
+    assert_eq!(
+        argv.join(" "),
+        "/bin/busybox udhcpc -i eth0 -f -n -q -t 1 -T 2 \
+         -x 0x3d:000123456789abcdef0123456789abcdef -s /var/lib/densevm/dhcp-noop.sh"
+    );
+    assert_eq!(argv.len(), 15);
+
+    let reply = |success, stderr, captured| {
+        guest_init::dhcp_identity_reply(client, success, stderr, captured, CLIENT_ID_HEX)
+            .map_err(|error| error.to_string())
+    };
+    assert_eq!(
+        reply(true, "", Ok(true)).unwrap(),
+        "DHCP-IDENTITY VERIFIED 000123456789abcdef0123456789abcdef"
+    );
+    assert_eq!(
+        reply(
+            false,
+            "udhcpc: started\nudhcpc: no lease, failing\n",
+            Ok(true)
+        )
+        .unwrap_err(),
+        "BusyBox udhcpc did not obtain a lease: udhcpc: started\nudhcpc: no lease, failing\n"
+    );
+    assert_eq!(
+        reply(true, "", Ok(false)).unwrap_err(),
+        "DHCP packet did not contain the clone machine-id client identifier"
+    );
+    assert_eq!(
+        reply(true, "", Err(std::io::Error::other("recv"))).unwrap_err(),
+        "recv"
+    );
+}
+
+#[test]
+fn dhcpcd_is_used_only_without_udhcpc() {
+    let debian = GuestRoot::new("dhcp-debian", &["/usr/sbin/dhcpcd"]);
+    let (client, argv) =
+        guest_init::dhcp_client_argv(&debian.0, &client_id(), DHCP_SCRIPT).unwrap();
+    assert_eq!(client, guest_init::DhcpClient::Dhcpcd);
+    assert_eq!(
+        argv.join(" "),
+        "/usr/sbin/dhcpcd --oneshot --noipv6 --noipv4ll --noarp --timeout 8 \
+         --script /var/lib/densevm/dhcp-noop.sh \
+         --clientid=00:01:23:45:67:89:ab:cd:ef:01:23:45:67:89:ab:cd:ef eth0"
+    );
+
+    let both = GuestRoot::new("dhcp-both", &["/usr/sbin/dhcpcd", "/usr/sbin/udhcpc"]);
+    let (client, argv) = guest_init::dhcp_client_argv(&both.0, &client_id(), DHCP_SCRIPT).unwrap();
+    assert_eq!(client, guest_init::DhcpClient::Udhcpc);
+    assert_eq!(argv[0], "/usr/sbin/udhcpc");
+
+    let neither = GuestRoot::new("dhcp-neither", &[]);
+    let error = guest_init::dhcp_client_argv(&neither.0, &client_id(), DHCP_SCRIPT).unwrap_err();
+    assert_eq!(error.kind(), std::io::ErrorKind::NotFound);
+    assert!(error.to_string().contains("udhcpc"));
+}
+
+#[test]
+fn dhcpcd_reply_needs_a_lease_line_and_the_captured_identifier() {
+    let reply = |success, stderr, captured| {
+        let client = guest_init::DhcpClient::Dhcpcd;
+        guest_init::dhcp_identity_reply(client, success, stderr, captured, CLIENT_ID_HEX)
+            .map_err(|error| error.to_string())
+    };
+    let leased = "dhcpcd-10.1.0 starting\neth0: leased 10.0.2.15 for 86400 seconds\n";
+    assert_eq!(
+        reply(true, leased, Ok(true)).unwrap(),
+        "DHCP-IDENTITY VERIFIED 000123456789abcdef0123456789abcdef"
+    );
+    assert_eq!(
+        reply(true, leased, Ok(false)).unwrap_err(),
+        "DHCP packet did not contain the clone machine-id client identifier"
+    );
+    // A dhcpcd that hands its arguments to a running one exits 0, no lease.
+    assert_eq!(
+        reply(true, "sending commands to dhcpcd process\n", Ok(true)).unwrap_err(),
+        "dhcpcd did not obtain a lease: sending commands to dhcpcd process"
+    );
+    assert_eq!(
+        reply(
+            false,
+            "eth0: soliciting a DHCP lease\ntimed out\n",
+            Ok(true)
+        )
+        .unwrap_err(),
+        "dhcpcd did not obtain a lease: eth0: soliciting a DHCP lease; timed out"
+    );
+}
+
 fn dhcp_frame(source_port: u16, destination_port: u16, client_id: Option<&[u8]>) -> Vec<u8> {
     let mut dhcp = vec![0u8; 240];
     dhcp[0] = 1;
