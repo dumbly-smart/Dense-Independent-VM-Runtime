@@ -394,3 +394,11 @@ merging. Full Rust tests and all KSM Python tests passed.
   runner does not change host KSM or call sudo. Its end-to-end run passed
   11/11; ShellCheck and `bash -n` passed. See
   [`results/2026-12-26/live-suite-runner/`](../results/2026-12-26/live-suite-runner/).
+- Ran a current-build eight-clone probe with 256 MiB per clone, requested zero
+  divergence, and guest OOM disabled. Eight conventional VMs reached ready in
+  12,280 ms with 1,605,231 KiB aggregate PSS; eight template clones resumed
+  in 2,613 ms with 319,633 KiB aggregate PSS before the divergence phase.
+  Full 64 MiB test-region disk isolation and clone identity checks passed.
+  KSM was off. One process-level synthetic sample excludes full host/KVM
+  accounting and is not a density claim. The raw JSON and analysis are in
+  [`results/2026-12-26/eight-clone-current/`](../results/2026-12-26/eight-clone-current/).
