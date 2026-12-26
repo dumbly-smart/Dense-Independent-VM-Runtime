@@ -378,3 +378,8 @@ merging. Full Rust tests and all KSM Python tests passed.
   synthetic-guest sample in one clock mode, not exact interrupt-timing
   evidence. Raw output and reproduction details are in
   [`results/2026-12-26/rtc-alarm-current/`](../results/2026-12-26/rtc-alarm-current/).
+- Re-ran the interrupted-probe cleanup test. After SIGTERM to its own DenseVM
+  supervisor, it observed cleanup and confirmed no QEMU process remained with
+  the test output path in its command line. This covers the supervised
+  SIGTERM path only, not SIGKILL or host-crash recovery. See
+  [`results/2026-12-26/process-interrupt-current/`](../results/2026-12-26/process-interrupt-current/).
