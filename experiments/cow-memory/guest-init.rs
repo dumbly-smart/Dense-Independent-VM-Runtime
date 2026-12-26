@@ -602,11 +602,51 @@ fn udp_bench(value: &str, packet_count: &str) -> std::io::Result<String> {
     ))
 }
 
+/// `/proc/PID/cmdline` of the process that `process-count` counts.
+pub(crate) const COUNTED_CMDLINE: &[u8] = b"/bin/sleep\x00137\x00";
+
+/// Wait until `cmdline` holds `expected`. `spawn` can return while exec is still
+/// setting up the new program; its /proc cmdline is empty until that is done.
+pub(crate) fn wait_for_cmdline(
+    cmdline: &Path,
+    expected: &[u8],
+    timeout: Duration,
+) -> std::io::Result<()> {
+    let deadline = Instant::now() + timeout;
+    while fs::read(cmdline)? != expected {
+        if Instant::now() >= deadline {
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::TimedOut,
+                "started process did not show its command line",
+            ));
+        }
+        thread::sleep(Duration::from_millis(1));
+    }
+    Ok(())
+}
+
+/// Start the process that `process-count` counts. When this returns, a scan of
+/// /proc finds it, so `PROCESS-STARTED` means that it is countable.
+pub(crate) fn start_counted_process() -> std::io::Result<std::process::Child> {
+    let mut child = std::process::Command::new("/bin/sleep")
+        .arg("137")
+        .spawn()?;
+    let cmdline = format!("/proc/{}/cmdline", child.id());
+    if let Err(error) =
+        wait_for_cmdline(Path::new(&cmdline), COUNTED_CMDLINE, Duration::from_secs(5))
+    {
+        let _ = child.kill();
+        let _ = child.wait();
+        return Err(error);
+    }
+    Ok(child)
+}
+
 fn process_count() -> std::io::Result<usize> {
     Ok(fs::read_dir("/proc")?
         .flatten()
         .filter(|entry| {
-            fs::read(entry.path().join("cmdline")).is_ok_and(|cmd| cmd == b"/bin/sleep\x00137\x00")
+            fs::read(entry.path().join("cmdline")).is_ok_and(|cmd| cmd == COUNTED_CMDLINE)
         })
         .count())
 }
@@ -1875,15 +1915,13 @@ fn main() {
                 Ok(value) => value,
                 Err(e) => format!("ERROR UDP benchmark: {e}"),
             },
-            ["process-start"] => {
-                match std::process::Command::new("/bin/sleep").arg("137").spawn() {
-                    Ok(child) => {
-                        processes.push(child);
-                        "PROCESS-STARTED".to_string()
-                    }
-                    Err(e) => format!("ERROR process: {e}"),
+            ["process-start"] => match start_counted_process() {
+                Ok(child) => {
+                    processes.push(child);
+                    "PROCESS-STARTED".to_string()
                 }
-            }
+                Err(e) => format!("ERROR process: {e}"),
+            },
             ["process-count"] => match process_count() {
                 Ok(n) => format!("PROCESS-COUNT {n}"),
                 Err(e) => format!("ERROR process: {e}"),

@@ -78,6 +78,42 @@ fn raw_disk_target_requires_the_synthetic_initramfs_marker() {
 }
 
 #[test]
+fn process_start_waits_until_the_command_line_is_visible() {
+    use std::time::Duration;
+    let root = GuestRoot::new("cmdline", &["cmdline"]);
+    let cmdline = root.0.join("cmdline");
+    let expected = guest_init::COUNTED_CMDLINE;
+    // An empty file is what /proc shows while exec is still in progress.
+    let error = guest_init::wait_for_cmdline(&cmdline, expected, Duration::from_millis(20))
+        .expect_err("an empty command line must not count as started");
+    assert_eq!(error.kind(), std::io::ErrorKind::TimedOut);
+
+    let writer = std::thread::spawn({
+        let cmdline = cmdline.clone();
+        move || {
+            std::thread::sleep(Duration::from_millis(50));
+            let staged = cmdline.with_extension("new");
+            std::fs::write(&staged, expected).unwrap();
+            std::fs::rename(staged, cmdline).unwrap();
+        }
+    });
+    guest_init::wait_for_cmdline(&cmdline, expected, Duration::from_secs(10)).unwrap();
+    assert_eq!(std::fs::read(&cmdline).unwrap(), expected);
+    writer.join().unwrap();
+}
+
+#[test]
+fn started_process_is_countable_at_once() {
+    for _ in 0..20 {
+        let mut child = guest_init::start_counted_process().unwrap();
+        let cmdline = std::fs::read(format!("/proc/{}/cmdline", child.id()));
+        child.kill().unwrap();
+        child.wait().unwrap();
+        assert_eq!(cmdline.unwrap(), guest_init::COUNTED_CMDLINE);
+    }
+}
+
+#[test]
 fn identity_and_network_setup_require_entropy_preparation() {
     let error = guest_init::identity_preparation_allowed(false).unwrap_err();
     assert!(error.contains("reseeded"));
