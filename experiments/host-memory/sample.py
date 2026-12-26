@@ -1,17 +1,23 @@
 #!/usr/bin/env python3
-"""Sample host memory that is not charged to the user slice while probe VMs run.
+"""Sample host memory that no top-level cgroup is charged for while probe VMs run.
 
 At 5 Hz this records, in kB:
 
   H = MemTotal - MemFree from /proc/meminfo
-  C = sum of memory.current over the direct children of /sys/fs/cgroup/user.slice
-  U = H - C
+  C = sum of memory.current over every direct child of /sys/fs/cgroup
+  U_uncharged_to_top_level_cgroups = H - C
 
-U also contains charges held by other top-level cgroups (system.slice,
-init.scope, ...), because C covers only the user slice. Those charges are
-recorded separately as `other_top_level_kb` so their movement can be checked.
-If any user-slice child cannot be read, its error is recorded and C and U are
-null for that sample; a partial sum is never reported as C.
+memory.current includes descendants, so C covers every non-root cgroup. U is not
+"charged to no cgroup": it still holds memory charged to the root cgroup, which
+has no memory.current, as well as memory the kernel never charges. The two parts
+of C are also recorded separately: `user_slice_kb`, which contains the probe, and
+`other_top_level_kb` for all other top-level cgroups. Each sample lists every
+cgroup it read. If any of them cannot be read, its error is recorded and C and U
+are null for that sample; a partial sum is never reported as C.
+
+U is summarized over the time all N VMs of a role were alive, minus the trims in
+TRIM_SECS. --settle-secs lengthens only the clone window; the probe has no such
+hold for baseline VMs. A window without samples is reported as unmeasured.
 
 Without --execute the tool prints its plan and launches nothing.
 """
@@ -35,9 +41,23 @@ from typing import Any, Callable
 ROOT = Path(__file__).resolve().parents[2]
 RUN_PROBE = ROOT / "experiments/cgroup/run-probe.sh"
 CGROUP_ROOT = Path("/sys/fs/cgroup")
-USER_SLICE = CGROUP_ROOT / "user.slice"
+USER_SLICE_KEY = str(CGROUP_ROOT / "user.slice/memory.current")
+U = "U_uncharged_to_top_level_cgroups_kb"
 INTERVAL_SECS = 0.2
-TRIM_SECS = 2.0
+# Seconds dropped from the (start, end) of each window.
+#
+# baseline: after the last VM starts, src/probe.rs waits for its boot, samples idle
+# CPU for 1 s, runs a 1.5 s CPU burn, reads smaps, and kills the VMs. That lasted
+# 3.3-3.9 s in retained two-guest runs, so 2 s per end could leave nothing.
+# 1.5 s skips the last boot (at most 1.2 s in those runs); one sampling interval is
+# enough at the end because every sample already requires all N VMs to be alive.
+#
+# clone: the 2 s per end needs the --settle-secs holds; see DEFAULT_SETTLE_SECS.
+TRIM_SECS = {"idle": (2.0, 2.0), "baseline": (1.5, INTERVAL_SECS), "clone": (2.0, 2.0)}
+# The probe sleeps this long before each of its two clone snapshots. Without it all
+# clones were alive for at most about 4-6 s in retained runs, so trimming could
+# leave nothing. 10 s adds a 20 s hold, which then supplies most clone samples.
+DEFAULT_SETTLE_SECS = 10
 MIN_AVAILABLE_KB = 6_291_456
 MAX_SETTLE_SECS = 300
 STOP_TIMEOUT_SECS = 120
@@ -79,12 +99,6 @@ def read_children(parent: Path) -> dict[str, int | str]:
     return values
 
 
-def read_cgroups() -> dict[str, dict[str, int | str]]:
-    top_level = read_children(CGROUP_ROOT)
-    top_level.pop(str(USER_SLICE / "memory.current"), None)
-    return {"user_slice": read_children(USER_SLICE), "other": top_level}
-
-
 def read_qemu_processes() -> dict[int, str]:
     """Return the command line of every running qemu-system process."""
     found = {}
@@ -120,7 +134,7 @@ class Host:
 
     meminfo: Callable[[], str] = lambda: Path("/proc/meminfo").read_text()
     ksm_run: Callable[[], str] = lambda: Path("/sys/kernel/mm/ksm/run").read_text()
-    cgroups: Callable[[], dict[str, dict[str, int | str]]] = read_cgroups
+    cgroups: Callable[[], dict[str, int | str]] = lambda: read_children(CGROUP_ROOT)
     qemu_processes: Callable[[], dict[int, str]] = read_qemu_processes
     launch: Callable[[list[str], Path], Any] = launch_process
     stop: Callable[[Any], None] = stop_process
@@ -163,7 +177,9 @@ def take_sample(host: Host, scratch: Path | None = None) -> dict[str, Any]:
     memory = parse_meminfo(host.meminfo())
     cgroups = host.cgroups()
     used = memory["MemTotal"] - memory["MemFree"]
-    charged = _sum_kb(cgroups["user_slice"])
+    charged = _sum_kb(cgroups)
+    user_slice = {key: value for key, value in cgroups.items() if key == USER_SLICE_KEY}
+    other = {key: value for key, value in cgroups.items() if key != USER_SLICE_KEY}
     vms = dict.fromkeys(VM_ROLES, 0)
     foreign = 0
     for command in host.qemu_processes().values():
@@ -179,8 +195,9 @@ def take_sample(host: Host, scratch: Path | None = None) -> dict[str, Any]:
         "mem_available_kb": memory["MemAvailable"],
         "h_kb": used,
         "c_kb": charged,
-        "u_kb": None if charged is None else used - charged,
-        "other_top_level_kb": _sum_kb(cgroups["other"]),
+        U: None if charged is None else used - charged,
+        "user_slice_kb": _sum_kb(user_slice),
+        "other_top_level_kb": _sum_kb(other),
         "cgroup_bytes": cgroups,
         "vms": vms,
         "foreign_qemu": foreign,
@@ -215,14 +232,15 @@ def vm_window(samples: list[dict[str, Any]], role: str, count: int) -> tuple[flo
 
 
 def window_stats(
-    samples: list[dict[str, Any]], window: tuple[float, float] | None, trim: float = TRIM_SECS
+    samples: list[dict[str, Any]], window: tuple[float, float] | None,
+    trim: tuple[float, float] = TRIM_SECS["idle"],
 ) -> dict[str, Any]:
-    """Return the median and range of U in `window` after trimming both ends."""
+    """Return the median and range of U in `window` after trimming its (start, end)."""
     if window is None:
         return {"status": "unmeasured", "reason": "the requested VM count was never observed"}
     start, end = window
-    inside = [s for s in samples if start + trim <= s["t"] <= end - trim]
-    values = [s["u_kb"] for s in inside if s["u_kb"] is not None]
+    inside = [s for s in samples if start + trim[0] <= s["t"] <= end - trim[1]]
+    values = [s[U] for s in inside if s[U] is not None]
     stats: dict[str, Any] = {
         "start": start,
         "end": end,
@@ -232,22 +250,23 @@ def window_stats(
     }
     if not values:
         reason = (
-            "no sample in the window has a readable user-slice sum" if inside
-            else f"{end - start:.1f} s window has no samples after trimming {trim:g} s per end"
+            "no sample in the window has a readable sum over the top-level cgroups" if inside
+            else f"{end - start:.1f} s window has no samples after trimming {trim[0]:g} s "
+            f"from the start and {trim[1]:g} s from the end"
         )
         return {"status": "unmeasured", "reason": reason, **stats}
     others = [s["other_top_level_kb"] for s in inside if s["other_top_level_kb"] is not None]
     return {
         "status": "measured",
-        "median_u_kb": statistics.median(values),
-        "min_u_kb": min(values),
-        "max_u_kb": max(values),
+        f"median_{U}": statistics.median(values),
+        f"min_{U}": min(values),
+        f"max_{U}": max(values),
         "median_other_top_level_kb": statistics.median(others) if others else None,
         **stats,
     }
 
 
-def delta(after: dict[str, Any], before: dict[str, Any], key: str = "median_u_kb") -> float | None:
+def delta(after: dict[str, Any], before: dict[str, Any], key: str = f"median_{U}") -> float | None:
     if after.get(key) is None or before.get(key) is None:
         return None
     return after[key] - before[key]
@@ -271,7 +290,7 @@ def summarize(idles: list[dict[str, Any]], probes: list[dict[str, Any]]) -> dict
             change = delta(stats, before)
             row["windows"][role] = {
                 **stats,
-                "delta_u_kb": change,
+                f"delta_{U}": change,
                 "delta_other_top_level_kb": delta(stats, before, "median_other_top_level_kb"),
                 "exceeds_detection_limit": (
                     None if change is None or limit is None else abs(change) > limit
@@ -280,7 +299,7 @@ def summarize(idles: list[dict[str, Any]], probes: list[dict[str, Any]]) -> dict
         rows.append(row)
     return {
         "detection_limit_kb": limit,
-        "idle_to_idle_delta_u_kb": [delta(b, a) for a, b in zip(idles, idles[1:])],
+        f"idle_to_idle_delta_{U}": [delta(b, a) for a, b in zip(idles, idles[1:])],
         "idle_windows": idles,
         "probes": rows,
     }
@@ -309,7 +328,7 @@ def _number(value: float | None) -> str:
 
 def render_text(summary: dict[str, Any]) -> str:
     lines = [
-        "# Host memory outside the user slice",
+        "# Host memory not charged to a top-level cgroup",
         "",
         f"Status: **{summary['status']}**; {summary['probes_completed']}/"
         f"{summary['probes_requested']} probes completed.",
@@ -318,10 +337,15 @@ def render_text(summary: dict[str, Any]) -> str:
         lines.append(f"Stopped early: {summary['error']}")
     lines += [
         "",
-        "`U = (MemTotal - MemFree) - C`, where `C` sums `memory.current` over the direct",
-        "children of `/sys/fs/cgroup/user.slice`. Delta U is the median U while all N VMs",
-        "were alive minus the median U in the idle window before that probe, with 2 s",
-        "trimmed from each end of both windows.",
+        "`U_uncharged_to_top_level_cgroups = (MemTotal - MemFree) - C`, shortened to U below,",
+        "where `C` sums `memory.current` over these direct children of `/sys/fs/cgroup`:",
+        "",
+        *(f"- `{path}`" for path in summary["top_level_cgroups"]),
+        "",
+        "Delta U is the median U while all N VMs were alive minus the median U in the idle",
+        "window before that probe. Seconds trimmed from the start and end of each window: "
+        + "; ".join(f"{name} {a:g} and {b:g}" for name, (a, b) in summary["trim_secs"].items())
+        + ".",
         "",
         "Detection limit (largest absolute idle-to-idle delta U): "
         f"**{_number(summary['detection_limit_kb'])} kB**.",
@@ -335,12 +359,12 @@ def render_text(summary: dict[str, Any]) -> str:
         for role, stats in probe["windows"].items():
             exceeds = {None: "UNKNOWN", True: "yes", False: "no"}[stats["exceeds_detection_limit"]]
             measured = stats["status"] == "measured"
-            low, high = _number(stats.get("min_u_kb")), _number(stats.get("max_u_kb"))
+            low, high = _number(stats.get(f"min_{U}")), _number(stats.get(f"max_{U}"))
             lines.append(
                 f"| {probe['block']} | {probe['count']} | {VM_ROLES[role]} "
-                f"| {stats.get('samples', 0)} | {_number(stats.get('median_u_kb'))} "
+                f"| {stats.get('samples', 0)} | {_number(stats.get(f'median_{U}'))} "
                 f"| {f'{low} to {high}' if measured else 'UNKNOWN'} "
-                f"| {_number(stats['delta_u_kb'])} "
+                f"| {_number(stats[f'delta_{U}'])} "
                 f"| {_number(stats['delta_other_top_level_kb'])} | {exceeds} |"
             )
             if not measured:
@@ -352,10 +376,9 @@ def render_text(summary: dict[str, Any]) -> str:
         lines += ["", "Unmeasured windows:", "", *unmeasured]
     lines += [
         "",
-        "Limits: U includes charges in other top-level cgroups such as `system.slice`,",
-        "so a delta U is uncharged memory only as far as the other-cgroup delta is near",
-        "zero. Unrelated host activity also moves U. A delta below the detection limit is",
-        "inconclusive, not evidence of zero cost.",
+        "Limits: U includes memory charged to the root cgroup, which has no `memory.current`,",
+        "so it is not memory charged to no cgroup. Unrelated host activity also moves U. A",
+        "delta below the detection limit is inconclusive, not evidence of zero cost.",
         "",
     ]
     return "\n".join(lines)
@@ -366,6 +389,7 @@ def execute(args: argparse.Namespace, host: Host) -> dict[str, Any]:
     steps = schedule(args.counts, args.blocks)
     idles: list[dict[str, Any]] = []
     probes: list[dict[str, Any]] = []
+    cgroups_read: set[str] = set()
     error = None
 
     with (args.out / "samples.jsonl").open("x") as stream:
@@ -377,6 +401,7 @@ def execute(args: argparse.Namespace, host: Host) -> dict[str, Any]:
 
             def record(sample: dict[str, Any]) -> None:
                 samples.append(sample)
+                cgroups_read.update(sample["cgroup_bytes"])
                 stream.write(json.dumps({"phase": label, **sample}) + "\n")
                 stream.flush()
 
@@ -410,8 +435,8 @@ def execute(args: argparse.Namespace, host: Host) -> dict[str, Any]:
                     "command": command,
                     "exit_code": exit_code,
                     "windows": {
-                        role: window_stats(samples, vm_window(samples, role, count))
-                        for role in VM_ROLES
+                        role: window_stats(samples, vm_window(samples, role, count), trim)
+                        for role, trim in TRIM_SECS.items() if role in VM_ROLES
                     },
                 })
                 if exit_code != 0:
@@ -428,7 +453,7 @@ def execute(args: argparse.Namespace, host: Host) -> dict[str, Any]:
 
     completed = sum(probe["exit_code"] == 0 for probe in probes)
     return {
-        "schema_version": 1,
+        "schema_version": 2,
         "status": "complete" if error is None and completed == len(steps) else "incomplete",
         "error": error,
         "counts": args.counts,
@@ -438,7 +463,7 @@ def execute(args: argparse.Namespace, host: Host) -> dict[str, Any]:
         "sample_interval_secs": INTERVAL_SECS,
         "trim_secs": TRIM_SECS,
         "kernel": os.uname().release,
-        "charged_cgroups": f"{USER_SLICE}/*/memory.current",
+        "top_level_cgroups": sorted(cgroups_read),
         "probes_requested": len(steps),
         "probes_completed": completed,
         **summarize(idles, probes),
@@ -453,10 +478,10 @@ def print_plan(args: argparse.Namespace, host: Host) -> None:
     for block, count in steps:
         scratch = args.scratch_root / f"densevm-host-memory-PID-block-{block:02d}-count-{count:02d}"
         print(f"  block {block}: {' '.join(probe_command(scratch, count, args.settle_secs))}")
-    if args.settle_secs <= TRIM_SECS:
+    if 2 * args.settle_secs <= sum(TRIM_SECS["clone"]):
         print(
-            "Warning: the clone window may be shorter than the 4 s that trimming removes; "
-            "--settle-secs N holds the clones for about 2N s longer."
+            f"Warning: the clone window may be shorter than the {sum(TRIM_SECS['clone']):g} s "
+            "that trimming removes; --settle-secs N holds the clones for about 2N s longer."
         )
     try:
         check_preconditions(host)
@@ -485,8 +510,9 @@ def main(argv: list[str] | None = None, host: Host | None = None) -> int:
     parser.add_argument("--blocks", type=int, default=6)
     parser.add_argument("--null-secs", type=int, default=60, help="length of each idle window")
     parser.add_argument(
-        "--settle-secs", type=int, default=0,
-        help="forwarded to the probe when nonzero; holds clones before each of two snapshots",
+        "--settle-secs", type=int, default=DEFAULT_SETTLE_SECS,
+        help="seconds the probe holds all clones before each of its two snapshots; near 0 the "
+        "clone window may be unmeasured (default: %(default)s)",
     )
     parser.add_argument(
         "--scratch-root", type=Path, default=Path.home(),
@@ -501,8 +527,8 @@ def main(argv: list[str] | None = None, host: Host | None = None) -> int:
         parser.error(f"output path already exists: {args.out}")
     if args.blocks < 1:
         parser.error("--blocks must be at least 1")
-    if args.null_secs <= 2 * TRIM_SECS:
-        parser.error(f"--null-secs must exceed the {2 * TRIM_SECS:g} s removed by trimming")
+    if args.null_secs <= sum(TRIM_SECS["idle"]):
+        parser.error(f"--null-secs must exceed the {sum(TRIM_SECS['idle']):g} s trimmed")
     if not 0 <= args.settle_secs <= MAX_SETTLE_SECS:
         parser.error(f"--settle-secs must be 0..{MAX_SETTLE_SECS}")
     if not args.scratch_root.is_dir():

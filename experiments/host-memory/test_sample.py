@@ -21,13 +21,13 @@ HugePages_Total:       0
 
 def synthetic(t, u, baseline=0, clone=0, foreign=0):
     return {
-        "t": t, "u_kb": u, "other_top_level_kb": 10.0, "foreign_qemu": foreign,
+        "t": t, sample.U: u, "other_top_level_kb": 10.0, "foreign_qemu": foreign,
         "vms": {"baseline": baseline, "clone": clone},
     }
 
 
 def measured(u):
-    return {"status": "measured", "median_u_kb": u, "median_other_top_level_kb": 0}
+    return {"status": "measured", f"median_{sample.U}": u, "median_other_top_level_kb": 0}
 
 
 class FakeProcess:
@@ -39,7 +39,11 @@ class FakeProcess:
 
 
 class FakeHost:
-    """A virtual-time host whose probe uses 5,000 kB of uncharged memory."""
+    """A virtual-time host whose probe uses 5,000 kB of uncharged memory.
+
+    The probe follows the shortest retained synthetic-guest run: all baseline VMs
+    alive for 3.3 s, 2 s without them, then all clones for 3.5 s plus two holds.
+    """
 
     def __init__(self, available=8_000_000, ksm="0\n", qemu=None, exit_code=0):
         self.now = 100.0
@@ -64,21 +68,27 @@ class FakeHost:
         return MEMINFO.format(free=free, available=self.available)
 
     def cgroups(self):
-        return {"user_slice": {"a": 4_000_000 * 1024}, "other": {"b": 1024}}
+        return {sample.USER_SLICE_KEY: 3_000_000 * 1024, "b": 1_000_000 * 1024}
 
     def qemu_processes(self):
         if not self.probing():
             return self.qemu
         command = self.launched[-1]
         scratch, count = command[command.index("--out") + 1], int(command[command.index("--count") + 1])
+        elapsed = self.now - self.started
+        if 3.3 <= elapsed < 5.3:
+            return {}
+        role = "baseline" if elapsed < 3.3 else "clone"
         return {
-            pid: f"qemu-system-x86_64 path={scratch}/clone-{pid:03}.serial.sock,server=on"
+            pid: f"qemu-system-x86_64 path={scratch}/{role}-{pid:03}.serial.sock,server=on"
             for pid in range(count)
         }
 
     def launch(self, command, log):
         self.launched.append(command)
-        self.process = FakeProcess(self, 10, self.exit_code)
+        settle = int(command[command.index("--settle-secs") + 1]) if "--settle-secs" in command else 0
+        self.started = self.now
+        self.process = FakeProcess(self, 8.8 + 2 * settle, self.exit_code)
         return self.process
 
     def stop(self, process):
@@ -104,17 +114,21 @@ class SamplingTests(unittest.TestCase):
         taken = sample.take_sample(FakeHost().functions())
         self.assertEqual(taken["h_kb"], 10_000_000)
         self.assertEqual(taken["c_kb"], 4_000_000)
-        self.assertEqual(taken["u_kb"], 6_000_000)
-        self.assertEqual(taken["other_top_level_kb"], 1)
+        self.assertEqual(taken["U_uncharged_to_top_level_cgroups_kb"], 6_000_000)
 
-    def test_unreadable_child_is_recorded_and_leaves_u_null(self):
+    def test_user_slice_and_other_top_level_cgroups_are_separate_series(self):
+        taken = sample.take_sample(FakeHost().functions())
+        self.assertEqual(taken["user_slice_kb"], 3_000_000)
+        self.assertEqual(taken["other_top_level_kb"], 1_000_000)
+
+    def test_unreadable_cgroup_is_recorded_and_leaves_u_null(self):
         host = FakeHost().functions()
-        groups = {"user_slice": {"a": 1024, "b": "error: denied"}, "other": {}}
-        host.cgroups = lambda: groups
+        host.cgroups = lambda: {sample.USER_SLICE_KEY: 1024, "b": "error: denied"}
         taken = sample.take_sample(host)
         self.assertIsNone(taken["c_kb"])
-        self.assertIsNone(taken["u_kb"])
-        self.assertEqual(taken["cgroup_bytes"]["user_slice"]["b"], "error: denied")
+        self.assertIsNone(taken[sample.U])
+        self.assertEqual(taken["user_slice_kb"], 1)
+        self.assertEqual(taken["cgroup_bytes"]["b"], "error: denied")
 
     def test_read_children_sums_only_direct_children_and_reports_errors(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -154,16 +168,26 @@ class AnalysisTests(unittest.TestCase):
         samples = [synthetic(float(t), 1000.0 if t < 2 or t > 8 else float(t)) for t in range(11)]
         stats = sample.window_stats(samples, (0.0, 10.0))
         self.assertEqual(stats["samples"], 7)
-        self.assertEqual((stats["min_u_kb"], stats["median_u_kb"], stats["max_u_kb"]), (2, 5, 8))
+        self.assertEqual(tuple(stats[f"{name}_{sample.U}"] for name in ("min", "median", "max")), (2, 5, 8))
 
     def test_window_shorter_than_trim_is_unmeasured(self):
         stats = sample.window_stats([synthetic(1.0, 5.0)], (0.0, 3.0))
         self.assertEqual(stats["status"], "unmeasured")
-        self.assertNotIn("median_u_kb", stats)
+        self.assertNotIn(f"median_{sample.U}", stats)
+        row = sample.summarize([measured(100)], [{"windows": {"clone": stats}}])["probes"][0]
+        self.assertIsNone(row["windows"]["clone"][f"delta_{sample.U}"])
+
+    def test_baseline_trim_keeps_samples_from_the_shortest_possible_stage(self):
+        # A 1 s idle sleep and a 1.5 s burn, observed up to one interval late at each end.
+        samples = [synthetic(t * 0.2, 5.0) for t in range(12)]
+        window = (0.0, 2.1)
+        self.assertEqual(sample.window_stats(samples, window)["status"], "unmeasured")
+        stats = sample.window_stats(samples, window, sample.TRIM_SECS["baseline"])
+        self.assertEqual((stats["status"], stats["samples"]), ("measured", 2))
 
     def test_null_u_is_counted_and_never_treated_as_zero(self):
         stats = sample.window_stats([synthetic(3.0, None), synthetic(4.0, 8.0)], (0.0, 10.0))
-        self.assertEqual(stats["median_u_kb"], 8)
+        self.assertEqual(stats[f"median_{sample.U}"], 8)
         self.assertEqual(stats["samples_without_u"], 1)
 
     def test_vm_window_is_longest_unbroken_run_at_the_full_count(self):
@@ -179,11 +203,11 @@ class AnalysisTests(unittest.TestCase):
             {"block": 1, "count": 16, "windows": {"clone": measured(150)}},
         ]
         result = sample.summarize(idles, probes)
-        self.assertEqual(result["idle_to_idle_delta_u_kb"], [30, -40])
+        self.assertEqual(result[f"idle_to_idle_delta_{sample.U}"], [30, -40])
         self.assertEqual(result["detection_limit_kb"], 40)
         first, second = (row["windows"]["clone"] for row in result["probes"])
-        self.assertEqual((first["delta_u_kb"], first["exceeds_detection_limit"]), (400, True))
-        self.assertEqual((second["delta_u_kb"], second["exceeds_detection_limit"]), (20, False))
+        self.assertEqual((first[f"delta_{sample.U}"], first["exceeds_detection_limit"]), (400, True))
+        self.assertEqual((second[f"delta_{sample.U}"], second["exceeds_detection_limit"]), (20, False))
 
     def test_schedule_alternates_count_order(self):
         self.assertEqual(
@@ -238,6 +262,7 @@ class CommandLineTests(unittest.TestCase):
         self.assertFalse(self.out.exists())
         plan = self.stdout.getvalue()
         self.assertEqual(len(re.findall(r"run-probe\.sh --out", plan)), 12)
+        self.assertEqual(plan.count("--settle-secs 10"), 12)
         self.assertIn("would be refused", plan)
 
     def test_refuses_to_overwrite_existing_directory(self):
@@ -265,20 +290,35 @@ class CommandLineTests(unittest.TestCase):
         self.assertEqual(
             fake.launched[0][3:],
             ["--count", "2", "--skip-guest-oom", "--divergence-percent", "0",
-             "--vcpus", "1", "--ram-mib", "128"],
+             "--vcpus", "1", "--ram-mib", "128", "--settle-secs", "10"],
         )
         summary = json.loads((self.out / "summary.json").read_text())
         self.assertEqual(summary["status"], "complete")
         self.assertEqual(len(summary["idle_windows"]), 5)
         self.assertEqual(summary["detection_limit_kb"], 0)
+        self.assertEqual(summary["top_level_cgroups"], [sample.USER_SLICE_KEY, "b"])
         for probe in summary["probes"]:
-            self.assertEqual(probe["windows"]["clone"]["delta_u_kb"], 5_000)
-            self.assertIsNone(probe["windows"]["baseline"]["delta_u_kb"])
+            for stats in probe["windows"].values():
+                self.assertEqual(stats[f"delta_{sample.U}"], 5_000)
         samples = [json.loads(line) for line in (self.out / "samples.jsonl").read_text().splitlines()]
         self.assertEqual(samples[0]["phase"], "idle-00")
         text = (self.out / "summary.md").read_text()
         self.assertIn("Detection limit", text)
-        self.assertIn("never observed", text)
+        self.assertNotIn("Unmeasured windows", text)
+
+    def test_empty_clone_window_is_reported_as_unmeasured_not_zero(self):
+        self.run_main(
+            FakeHost(), "--execute", "--counts", "2", "--blocks", "1", "--null-secs", "6",
+            "--settle-secs", "0",
+        )
+        clone = json.loads((self.out / "summary.json").read_text())["probes"][0]["windows"]["clone"]
+        self.assertEqual((clone["status"], clone["samples"]), ("unmeasured", 0))
+        self.assertIsNone(clone[f"delta_{sample.U}"])
+        self.assertIsNone(clone["exceeds_detection_limit"])
+        self.assertIn(
+            "| restored clones | 0 | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN |",
+            (self.out / "summary.md").read_text(),
+        )
 
     def test_failed_probe_stops_the_schedule(self):
         fake = FakeHost(exit_code=1)
