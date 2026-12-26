@@ -1160,6 +1160,7 @@ mod login_tests {
             sibling_timer_isolation: false,
             divergence_all: false,
             divergence_content: DivergenceContent::Random,
+            settle_secs: 0,
             guest_dir: None,
             kernel: Some(&kernel),
             range: false,
@@ -3791,6 +3792,19 @@ fn run_lapic_tpr_isolation_for_cpu(
     }))
 }
 
+/// Let KSM scan before a clone snapshot while staying responsive to signals.
+fn settle(seconds: u32) -> Result<(), String> {
+    let deadline = Instant::now() + Duration::from_secs(u64::from(seconds));
+    loop {
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        if remaining.is_zero() {
+            return Ok(());
+        }
+        crate::interrupt::check()?;
+        thread::sleep(remaining.min(Duration::from_millis(200)));
+    }
+}
+
 /// Byte 0 marker written by clone A's divergence step.
 const CLONE_A_MARKER: u32 = 165;
 
@@ -3871,6 +3885,7 @@ pub fn run_experiment(
             sibling_timer_isolation: false,
             divergence_all,
             divergence_content: DivergenceContent::Random,
+            settle_secs: 0,
             guest_dir: None,
             kernel: None,
             range: false,
@@ -3898,6 +3913,7 @@ pub struct ProbeOptions<'a> {
     pub sibling_timer_isolation: bool,
     pub divergence_all: bool,
     pub divergence_content: DivergenceContent,
+    pub settle_secs: u32,
     pub guest_dir: Option<&'a Path>,
     pub kernel: Option<&'a Path>,
     pub range: bool,
@@ -3935,6 +3951,7 @@ pub fn run_options(out: &Path, options: ProbeOptions<'_>) -> Result<(), String> 
             "RAM divergence must be at most {TEST_REGION_PAGES} pages"
         ));
     }
+    crate::cli::validate_settle_secs(options.settle_secs).map_err(|error| error.to_string())?;
     if options.range && (options.guest_dir.is_none() || count < 3) {
         return Err("--range requires a prepared Alpine guest and at least 3 clones".into());
     }
@@ -3993,6 +4010,7 @@ fn run_two_clone(
         sibling_timer_isolation,
         divergence_all,
         divergence_content,
+        settle_secs,
         guest_dir,
         kernel,
         range,
@@ -4895,6 +4913,7 @@ fn run_two_clone(
         allocated_bytes(&overlays[0])?,
         allocated_bytes(&overlays[1])?,
     ];
+    settle(settle_secs)?;
     let snapshot_before = snapshot(&clone_pids, &ram, page_size_bytes)?;
     aserial.command(
         &divergence_command(divergence_content, divergence_pages, CLONE_A_MARKER),
@@ -4941,6 +4960,7 @@ fn run_two_clone(
             divergence_all_verified &= expect_value(serial, "ram-read", &format!("RAM {value}"))?;
         }
     }
+    settle(settle_secs)?;
     let snapshot_after = snapshot(&clone_pids, &ram, page_size_bytes)?;
     aserial.command("disk-write 165", "DISK-WROTE 165")?;
     let disk_isolation = expect_value(&mut aserial, "disk-read", "DISK 165")?
@@ -5296,6 +5316,7 @@ fn run_two_clone(
         "rtc_alarm_verified":rtc_alarm_verified
     });
     result["divergence_content"] = json!(divergence_content.as_str());
+    result["settle_secs"] = json!(settle_secs);
     result["sibling_timer_isolation_verified"] = json!(sibling_timer_isolation_verified);
     result["sibling_timer_isolation"] = sibling_timer_isolation_details;
     result["kernel_provenance"] = kernel_provenance;

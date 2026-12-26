@@ -57,17 +57,39 @@ impl std::str::FromStr for DivergenceContent {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DivergenceOptionError {
     Content,
+    SettleSecs,
 }
 
 impl std::fmt::Display for DivergenceOptionError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::Content => formatter.write_str("--divergence-content must be random or shared"),
+            Self::SettleSecs => write!(
+                formatter,
+                "--settle-secs must be an integer from 0 to {MAX_SETTLE_SECS}"
+            ),
         }
     }
 }
 
 impl std::error::Error for DivergenceOptionError {}
+
+pub const MAX_SETTLE_SECS: u32 = 300;
+
+pub fn validate_settle_secs(seconds: u32) -> Result<u32, DivergenceOptionError> {
+    if seconds > MAX_SETTLE_SECS {
+        return Err(DivergenceOptionError::SettleSecs);
+    }
+    Ok(seconds)
+}
+
+fn parse_settle_secs(value: &str) -> Result<u32, DivergenceOptionError> {
+    validate_settle_secs(
+        value
+            .parse()
+            .map_err(|_| DivergenceOptionError::SettleSecs)?,
+    )
+}
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Command {
@@ -86,6 +108,7 @@ pub enum Command {
         sibling_timer_isolation: bool,
         divergence_all: bool,
         divergence_content: DivergenceContent,
+        settle_secs: u32,
         guest_dir: Option<PathBuf>,
         kernel: Option<PathBuf>,
         range: bool,
@@ -248,6 +271,7 @@ where
     let mut sibling_timer_isolation = false;
     let mut divergence_all = false;
     let mut divergence_content = DivergenceContent::default();
+    let mut settle_secs = 0;
     let mut guest_dir = None;
     let mut kernel = None;
     let mut range = false;
@@ -289,6 +313,10 @@ where
                 divergence_content = value(args, "--divergence-content")?
                     .parse()
                     .map_err(|error: DivergenceOptionError| error.to_string())?;
+            }
+            "--settle-secs" => {
+                settle_secs = parse_settle_secs(&value(args, "--settle-secs")?)
+                    .map_err(|error| error.to_string())?;
             }
             "--guest" => guest_dir = Some(PathBuf::from(value(args, "--guest")?)),
             "--kernel" => kernel = Some(PathBuf::from(value(args, "--kernel")?)),
@@ -355,6 +383,7 @@ where
         sibling_timer_isolation,
         divergence_all,
         divergence_content,
+        settle_secs,
         guest_dir,
         kernel,
         range,
