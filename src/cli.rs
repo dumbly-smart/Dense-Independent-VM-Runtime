@@ -23,6 +23,52 @@ impl RtcClock {
     }
 }
 
+/// Page contents written by the probe's divergence step.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum DivergenceContent {
+    /// Independent guest random bytes, which KSM cannot merge.
+    #[default]
+    Random,
+    /// Bytes derived from the page index, matching across writing clones.
+    Shared,
+}
+
+impl DivergenceContent {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Random => "random",
+            Self::Shared => "shared",
+        }
+    }
+}
+
+impl std::str::FromStr for DivergenceContent {
+    type Err = DivergenceOptionError;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        match value {
+            "random" => Ok(Self::Random),
+            "shared" => Ok(Self::Shared),
+            _ => Err(DivergenceOptionError::Content),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DivergenceOptionError {
+    Content,
+}
+
+impl std::fmt::Display for DivergenceOptionError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Content => formatter.write_str("--divergence-content must be random or shared"),
+        }
+    }
+}
+
+impl std::error::Error for DivergenceOptionError {}
+
 #[derive(Debug, PartialEq, Eq)]
 pub enum Command {
     Doctor,
@@ -39,6 +85,7 @@ pub enum Command {
         park_idle: bool,
         sibling_timer_isolation: bool,
         divergence_all: bool,
+        divergence_content: DivergenceContent,
         guest_dir: Option<PathBuf>,
         kernel: Option<PathBuf>,
         range: bool,
@@ -200,6 +247,7 @@ where
     let mut park_idle = false;
     let mut sibling_timer_isolation = false;
     let mut divergence_all = false;
+    let mut divergence_content = DivergenceContent::default();
     let mut guest_dir = None;
     let mut kernel = None;
     let mut range = false;
@@ -237,6 +285,11 @@ where
             "--park-idle" => park_idle = true,
             "--sibling-timer-isolation" => sibling_timer_isolation = true,
             "--divergence-all" => divergence_all = true,
+            "--divergence-content" => {
+                divergence_content = value(args, "--divergence-content")?
+                    .parse()
+                    .map_err(|error: DivergenceOptionError| error.to_string())?;
+            }
             "--guest" => guest_dir = Some(PathBuf::from(value(args, "--guest")?)),
             "--kernel" => kernel = Some(PathBuf::from(value(args, "--kernel")?)),
             "--range" => range = true,
@@ -301,6 +354,7 @@ where
         park_idle,
         sibling_timer_isolation,
         divergence_all,
+        divergence_content,
         guest_dir,
         kernel,
         range,

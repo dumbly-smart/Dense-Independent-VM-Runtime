@@ -134,6 +134,7 @@ pub fn summarize(result: &Value) -> Result<Value, String> {
         "divergence_percent":result["effective_ram_divergence_percent"],
         "divergence_region_bytes":result["divergence_region_bytes"],
         "divergence_scope":result["divergence_scope"],
+        "divergence_content":result["divergence_content"],
         "disk_storage":result["disk_storage"],
         "host":result["host"],
         "kernel_memory_overhead":"process PSS excludes kernel memory; cgroup.memory_stat reports charges visible to its cgroup; coverage of KVM and external allocations remains UNKNOWN",

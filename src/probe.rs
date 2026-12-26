@@ -1,4 +1,4 @@
-use crate::cli::RtcClock;
+use crate::cli::{DivergenceContent, RtcClock};
 use crate::identity::CloneIdentity;
 use crate::metrics::{MemoryTotals, parse_ksm_stat, parse_smaps_for_path, parse_smaps_rollup};
 use crate::qmp::Qmp;
@@ -1159,6 +1159,7 @@ mod login_tests {
             park_idle: false,
             sibling_timer_isolation: false,
             divergence_all: false,
+            divergence_content: DivergenceContent::Random,
             guest_dir: None,
             kernel: Some(&kernel),
             range: false,
@@ -1178,6 +1179,37 @@ mod login_tests {
         assert!(!out.exists());
         assert_eq!(crate::inspect::ksm_status().ok(), before_ksm);
         let _ = fs::remove_file(kernel);
+    }
+
+    #[test]
+    fn random_divergence_keeps_the_original_agent_commands() {
+        let random = DivergenceContent::Random;
+        assert_eq!(
+            divergence_command(random, 2048, CLONE_A_MARKER),
+            "ram-random-pages 2048 165"
+        );
+        assert_eq!(
+            sibling_divergence_commands(random, 2048, 166),
+            ["ram-random-pages 2048 166"]
+        );
+    }
+
+    #[test]
+    fn shared_divergence_uses_one_marker_then_identifies_each_sibling() {
+        let shared = DivergenceContent::Shared;
+        assert_eq!(
+            divergence_command(shared, 2048, CLONE_A_MARKER),
+            "ram-shared-pages 2048 165"
+        );
+        assert_eq!(
+            sibling_divergence_commands(shared, 2048, 169),
+            ["ram-shared-pages 2048 165", "ram-write-pages 1 169"]
+        );
+        // Zero requested divergence must not dirty the marker page.
+        assert_eq!(
+            sibling_divergence_commands(shared, 0, 169),
+            ["ram-shared-pages 0 165", "ram-write-pages 0 169"]
+        );
     }
 
     #[test]
@@ -3759,6 +3791,31 @@ fn run_lapic_tpr_isolation_for_cpu(
     }))
 }
 
+/// Byte 0 marker written by clone A's divergence step.
+const CLONE_A_MARKER: u32 = 165;
+
+fn divergence_command(content: DivergenceContent, pages: u32, marker: u32) -> String {
+    match content {
+        DivergenceContent::Random => format!("ram-random-pages {pages} {marker}"),
+        DivergenceContent::Shared => format!("ram-shared-pages {pages} {marker}"),
+    }
+}
+
+/// Commands that diverge a clone other than A and leave `marker` in its first byte.
+///
+/// `ram-shared-pages` puts its marker in every page, so a per-clone marker would
+/// make every page unique to its clone. Shared content therefore reuses clone A's
+/// marker and re-marks only the first page for the per-clone isolation check.
+fn sibling_divergence_commands(content: DivergenceContent, pages: u32, marker: u32) -> Vec<String> {
+    match content {
+        DivergenceContent::Random => vec![divergence_command(content, pages, marker)],
+        DivergenceContent::Shared => vec![
+            divergence_command(content, pages, CLONE_A_MARKER),
+            format!("ram-write-pages {} {marker}", pages.min(1)),
+        ],
+    }
+}
+
 fn expect_value(serial: &mut Serial, command: &str, wanted: &str) -> Result<bool, String> {
     Ok(serial.command(command, wanted)? == wanted)
 }
@@ -3813,6 +3870,7 @@ pub fn run_experiment(
             park_idle,
             sibling_timer_isolation: false,
             divergence_all,
+            divergence_content: DivergenceContent::Random,
             guest_dir: None,
             kernel: None,
             range: false,
@@ -3839,6 +3897,7 @@ pub struct ProbeOptions<'a> {
     pub park_idle: bool,
     pub sibling_timer_isolation: bool,
     pub divergence_all: bool,
+    pub divergence_content: DivergenceContent,
     pub guest_dir: Option<&'a Path>,
     pub kernel: Option<&'a Path>,
     pub range: bool,
@@ -3933,6 +3992,7 @@ fn run_two_clone(
         park_idle,
         sibling_timer_isolation,
         divergence_all,
+        divergence_content,
         guest_dir,
         kernel,
         range,
@@ -4837,7 +4897,7 @@ fn run_two_clone(
     ];
     let snapshot_before = snapshot(&clone_pids, &ram, page_size_bytes)?;
     aserial.command(
-        &format!("ram-random-pages {divergence_pages} 165"),
+        &divergence_command(divergence_content, divergence_pages, CLONE_A_MARKER),
         &format!("RAM-WROTE-PAGES {divergence_pages} 165"),
     )?;
     let a_expected_ram = if divergence_pages == 0 { 90 } else { 165 };
@@ -4851,15 +4911,15 @@ fn run_two_clone(
     let memory_file_resident_bytes = resident_file_bytes(&ram)?;
     let mut divergence_all_verified = true;
     if divergence_all {
-        bserial.command(
-            &format!("ram-random-pages {divergence_pages} 166"),
-            "RAM-WROTE-PAGES ",
-        )?;
+        for command in sibling_divergence_commands(divergence_content, divergence_pages, 166) {
+            bserial.command(&command, "RAM-WROTE-PAGES ")?;
+        }
         for (_, _, serial, index, _, _, _) in &mut extra_clones {
-            serial.command(
-                &format!("ram-random-pages {divergence_pages} {}", 167 + *index),
-                "RAM-WROTE-PAGES ",
-            )?;
+            for command in
+                sibling_divergence_commands(divergence_content, divergence_pages, 167 + *index)
+            {
+                serial.command(&command, "RAM-WROTE-PAGES ")?;
+            }
         }
         divergence_all_verified &=
             expect_value(&mut aserial, "ram-read", &format!("RAM {a_expected_ram}"))?;
@@ -5235,6 +5295,7 @@ fn run_two_clone(
         "rtc_alarm":rtc_alarm,
         "rtc_alarm_verified":rtc_alarm_verified
     });
+    result["divergence_content"] = json!(divergence_content.as_str());
     result["sibling_timer_isolation_verified"] = json!(sibling_timer_isolation_verified);
     result["sibling_timer_isolation"] = sibling_timer_isolation_details;
     result["kernel_provenance"] = kernel_provenance;

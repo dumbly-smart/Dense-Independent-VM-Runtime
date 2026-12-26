@@ -1,4 +1,4 @@
-use densevm::cli::{BaselineAccelerator, Command, RtcClock, parse_args};
+use densevm::cli::{BaselineAccelerator, Command, DivergenceContent, RtcClock, parse_args};
 use serde_json::Value;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -19,6 +19,7 @@ fn parses_probe_with_count_and_output() {
             park_idle: false,
             sibling_timer_isolation: false,
             divergence_all: false,
+            divergence_content: DivergenceContent::Random,
             guest_dir: None,
             kernel: None,
             range: false,
@@ -53,6 +54,7 @@ fn parses_probe_with_count_and_output() {
             park_idle: false,
             sibling_timer_isolation: false,
             divergence_all: false,
+            divergence_content: DivergenceContent::Random,
             guest_dir: None,
             kernel: None,
             range: false,
