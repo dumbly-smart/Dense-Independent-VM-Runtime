@@ -417,3 +417,11 @@ For a complete beginner-to-technical explanation, read
   mark, and cache charge differs between phases. This remains one-host,
   cgroup-scoped evidence, not complete host-memory accounting. Raw results:
   `results/2026-12-26/cgroup-density-16/README.md`.
+
+- A 32-clone 128 MiB cgroup-v2 probe passed once after the host showed
+  7,044,144 KiB available against a 6,160,384 KiB runner threshold. Cgroup
+  `memory.current` was 5,445,316,608 bytes for the ordinary baseline and
+  1,377,800,192 bytes for clones; process PSS was 5,249,493 and 1,161,167 KiB.
+  `memory.events` max/OOM counters stayed zero. The headroom margin was about
+  864 MiB, so this result remains a single sample. Scoped charges are not a
+  host-capacity claim. See `results/2026-12-26/cgroup-density-32/README.md`.

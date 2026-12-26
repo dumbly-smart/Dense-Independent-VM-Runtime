@@ -196,3 +196,14 @@ host. The baseline and clone file-cache charges differed, and `memory.peak`
 retains the earlier baseline high-water mark throughout a probe. Do not
 interpret the cgroup difference as a universal host-memory saving or use the
 peak as a clone-stage measurement. See the [raw current-host report and CSV](../results/2026-12-26/cgroup-density-16/README.md).
+
+A separate one-run 32-clone sample used 128 MiB per guest. At baseline
+readiness, cgroup `memory.current` was 5,445,316,608 bytes and aggregate QEMU
+PSS was 5,249,493 KiB. At clone readiness, `memory.current` was 1,377,800,192
+bytes and aggregate QEMU PSS was 1,161,167 KiB. The clone phase reported
+1,153,945,600 bytes `anon`, 171,528,192 bytes `file`, 51,417,088 bytes
+`kernel`, and 6,815,744 bytes `sec_pagetables`. There was no cgroup limit and
+all max/OOM events were zero. The host had only about 864 MiB more available
+memory than the runner's preflight threshold at start, so this result was not
+repeated. Treat it as one scoped measurement, not a capacity claim. See the
+[32-clone cgroup report](../results/2026-12-26/cgroup-density-32/README.md).
