@@ -408,10 +408,11 @@ scope included 148 MB of charged file cache and 28 MB of charged kernel memory.
 These are scoped cgroup charges from one host, not whole-host accounting.
 `memory.peak` is cumulative over each scope's lifetime. See the
 [cgroup result and limits](results/2026-12-26/cgroup-density-16/README.md).
-A single 32-guest cgroup sample measured 5.45 GB at conventional readiness and
-1.38 GB at clone readiness, with zero max/OOM events; its host-memory headroom
-was close to the safe preflight threshold, so it was not repeated. See the
-[32-guest result and limits](results/2026-12-26/cgroup-density-32/README.md).
+Two 32-guest cgroup samples measured 5.45 GB at conventional readiness in both
+runs, and 1.38 GB and 1.36 GB at clone readiness, with zero max/OOM events.
+They are sequential, cache conditions differed, and they are not a capacity
+limit. See the [32-guest result](results/2026-12-26/cgroup-density-32/README.md)
+and the [repeat](results/2026-12-26/cgroup-density-32-repeat/README.md).
 
 ### Eight guests as they diverge
 
