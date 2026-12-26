@@ -120,9 +120,10 @@ Run it in a visible terminal so sudo can prompt. The script requires a new
 output directory and records whether the host KSM state matches its initial
 value at the end. If a trial fails, it stops and saves an incomplete summary.
 
-The probe, `run.sh`, `repeat.py`, and `run-ksm-repeat.sh` accept two divergence
-options. The defaults preserve the prior behavior, and both values are recorded
-in `result.json`:
+The probe, `run.sh`, `repeat.py`, and `run-ksm-repeat.sh` accept three
+divergence options. The defaults preserve the prior behavior. The harness records
+all three in its metadata and in `comparison.json`; the probe's `result.json`
+records `--divergence-all` as `divergence_scope`:
 
 * `--divergence-content random|shared` (default `random`). `random` writes
   independent guest random bytes, which KSM cannot merge. `shared` uses the
@@ -130,14 +131,17 @@ in `result.json`:
   only on its page index, and byte 0 is `MARKER`. Every writing clone uses the
   same marker, then a clone other than A re-marks its first page for the
   isolation check, so that one page still differs between clones.
+* `--divergence-all` (default off) makes every clone write the requested pages.
+  Without it only clone A diverges.
 * `--settle-secs N` (0 to 300, default 0) sleeps immediately before both the
   pre-divergence and post-divergence clone snapshots.
 
 Shared pages have an identical counterpart only when more than one clone writes
-them, which requires the probe's `--divergence-all`. `run.sh` and `repeat.py` do
-not pass that flag: their pairs diverge clone A only, so `shared` pages there
-have nothing to merge with. The summarizer rejects arms whose content or settle
-values differ, and treats older results without the fields as `random` and 0.
+them, so a `shared` run needs `--divergence-all`; with clone A alone diverging,
+its pages have nothing to merge with. The summarizer rejects arms whose
+`divergence_all`, content, or settle values differ. Older results without the
+fields count as false, `random`, and 0, except that a recorded `divergence_scope`
+of `all clones` counts as `divergence_all` true.
 
 For the standard 0/5/10/25/50/100% divergence sweep, the driver runs repeated
 pairs at each point and writes a top-level `sweep.json` plus one subdirectory

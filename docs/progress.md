@@ -441,6 +441,14 @@ merging. Full Rust tests and all KSM Python tests passed.
 - New [project summary](project-summary.md) with measured results, limits,
   and verification commands.
 
+## 2026-12-26 KSM harness divergence scope
+
+- `experiments/ksm/run.sh`, `repeat.py`, and `experiments/cgroup/run-ksm-repeat.sh`
+  now forward `--divergence-all` (default off) to both arms and record it. The
+  summarizer rejects pairs whose divergence scope, content, or settle time
+  differ. Stub-probe tests cover the forwarding; no VM run has used the option
+  through this harness yet. See `ksm-experiment.md`.
+
 ## Entries consolidated from root progress.md
 
 ### Latest focused increment
