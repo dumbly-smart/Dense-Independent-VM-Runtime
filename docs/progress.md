@@ -668,3 +668,11 @@ and created no output directory.
   supplied by the kernel; complete host-kernel accounting remains outside the
   cgroup scope. The cgroup unit suite passes; details:
   `../results/2026-12-26/cgroup-density-16/README.md`.
+
+- Extended the Debian 13 image builder to install the guest agent and its
+  systemd unit, the kernel modules, and the disk probe file. DHCP on eth0 uses
+  the image's dhcpcd with option 61 set to `00` and the machine ID, and sshd
+  starts on the first connection so that a frozen template holds no host key.
+  All of this is configured but unverified: the image has not been booted, and
+  the agent cannot check DHCP identity on Debian yet. Details:
+  `debian-guest.md`.
