@@ -130,7 +130,7 @@ if ! grep -Eq '^ID="?debian"?$' work/os-release || ! grep -Eq '^VERSION_ID="?13"
 fi
 version=$(dfs 'cat /etc/debian_version')
 for path in /usr/bin/ssh-keygen /usr/sbin/dhcpcd /usr/lib/systemd/system/serial-getty@.service \
-    /usr/lib/systemd/system/systemd-networkd.service; do
+    /usr/lib/systemd/system/systemd-networkd.service /usr/lib/systemd/system/ssh.socket; do
     inode_of "$path" || die "image lacks $path"
 done
 
@@ -198,6 +198,14 @@ install_file() {
     grep -Eq '^User: +0 +Group: +0 ' work/stat || die "wrong owner on $2"
     dfs "cat \"$2\"" | cmp -s - "$1" || die "read-back mismatch for $2"
     record "$2" "$action" "$3"
+}
+
+remove_path() {
+    if ! inode_of "$1"; then return; fi
+    printf 'rm "%s"\n' "$1" >work/commands
+    edit
+    if inode_of "$1"; then die "could not remove $1"; fi
+    record "$1" remove "$2"
 }
 
 install_symlink() {
@@ -284,33 +292,18 @@ install_file "$script/dhcp-eth0" /usr/lib/densevm/dhcp-eth0 'runs dhcpcd with op
 install_file "$script/densevm-dhcp.service" "$units/densevm-dhcp.service" 'DHCPv4 on eth0'
 install_symlink "$units/densevm-dhcp.service" "$units/sys-subsystem-net-devices-eth0.device.wants/densevm-dhcp.service" 'starts DHCP when eth0 appears'
 
-# cloud-init normally creates the host keys. It is disabled, so a unit does it
-# in the guest. Any key shipped in the image would be shared by every guest.
+# sshd loads host keys into memory when it starts. Start it on the first
+# connection, so a frozen template holds no key, and store or generate no key
+# before the agent's identity-set command runs ssh-keygen -A in each clone.
 if inode_of /etc/ssh; then
     dfs 'ls -p /etc/ssh' | awk -F/ '$6 ~ /^ssh_host_.*_key(\.pub)?$/ { print $6 }' >work/baked-keys
     while read -r key; do
-        printf 'rm "/etc/ssh/%s"\n' "$key" >work/commands
-        edit
-        if inode_of "/etc/ssh/$key"; then
-            die "could not remove /etc/ssh/$key"
-        fi
-        record "/etc/ssh/$key" remove 'host key shipped in the image'
+        remove_path "/etc/ssh/$key" 'host key shipped in the image'
     done <work/baked-keys
 fi
-cat >work/hostkeys.service <<'UNIT'
-[Unit]
-Description=Generate missing SSH host keys
-Before=ssh.service
-
-[Service]
-Type=oneshot
-ExecStart=/usr/bin/ssh-keygen -A
-
-[Install]
-WantedBy=multi-user.target
-UNIT
-install_file work/hostkeys.service "$units/densevm-ssh-hostkeys.service" 'runs ssh-keygen -A at boot; no key is stored in the image'
-install_symlink "$units/densevm-ssh-hostkeys.service" "$units/multi-user.target.wants/densevm-ssh-hostkeys.service" 'enables host key generation'
+remove_path "$units/multi-user.target.wants/ssh.service" 'sshd does not start at boot'
+install_symlink /usr/lib/systemd/system/ssh.socket "$units/sockets.target.wants/ssh.socket" 'starts sshd on the first connection'
+install_symlink /dev/null "$units/sshd-keygen.service" 'masked as a precaution; on a first boot it creates host keys'
 
 if ! e2fsck -fn "$image" >work/fsck-after 2>&1; then
     cat work/fsck-after >&2
@@ -361,7 +354,7 @@ jq -n --slurpfile edits work/edits.jsonl \
         identity_validation: false,
         identity_validation_reason: "the agent probes DHCP identity only through udhcpc, which this image lacks; see docs/debian-guest.md",
         services: ["systemd", "systemd-journald", "systemd-networkd", "serial-getty@ttyS1", "densevm-agent"],
-        ssh: "host keys generated in the guest at boot; none stored in the image",
+        ssh: "sshd starts on the first connection; host keys come only from the agent after identity-set; configured, unverified",
         dhcp: "dhcpcd on eth0 with client identifier 00 + machine-id; configured, unverified",
         network: "restricted user networking; no shared target LAN"
     }' >metadata.json

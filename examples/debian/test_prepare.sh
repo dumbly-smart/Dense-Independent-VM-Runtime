@@ -123,6 +123,9 @@ check 'DHCP unit follows eth0' links_to "$etc_units/sys-subsystem-net-devices-et
 check 'private host key is removed' absent /etc/ssh/ssh_host_ed25519_key
 check 'public host key is removed' absent /etc/ssh/ssh_host_ed25519_key.pub
 check 'other ssh files are kept' exists /etc/ssh/sshd_config
+check 'sshd does not start at boot' absent "$etc_units/multi-user.target.wants/ssh.service"
+check 'ssh.socket is enabled' links_to "$etc_units/sockets.target.wants/ssh.socket" /usr/lib/systemd/system/ssh.socket
+check 'boot-time key generation is masked' links_to "$etc_units/sshd-keygen.service" /dev/null
 
 agent_sha=$(fs 'cat /usr/sbin/densevm-agent' | sha256sum)
 check 'metadata names the installed agent' test "${agent_sha%% *} false false" = \

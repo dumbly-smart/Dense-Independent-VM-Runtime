@@ -141,12 +141,28 @@ agent code and the same host sequence for both guests, with no Debian branch.
 In clones that sequence finishes before the host adds the NIC. Baseline VMs
 have a NIC from boot.
 
-That sequence rewrites files; it does not restart services. The Debian image
-includes `openssh-server`, and OpenSSH 10.0 loads host keys at startup and
-passes them from memory to each session. If `ssh.service` runs in the template,
-each clone would keep offering the template's key until sshd restarts, while
-`ssh-identity-read` reports the new files as unique. The Alpine profile does
-not start sshd. Fix this before treating the SSH check as valid on Debian.
+## SSH host keys
+
+`identity-set` deletes `/etc/ssh/ssh_host_*` and runs `ssh-keygen -A` in each
+clone, after the entropy reseed. That is not enough if sshd already runs:
+OpenSSH 10.0 loads host keys at startup, so each clone would keep offering the
+template's key. The image therefore keeps sshd, and any key, out of the
+template:
+
+- Host keys shipped in the image are removed.
+- `ssh.service` is not started at boot. `ssh.socket` listens on port 22 and
+  starts it on the first connection, when it reads the clone's new keys.
+- Debian's `sshd-keygen.service`, which `ssh.socket` pulls in, is masked. It
+  creates keys only on a first boot. The image ships an empty
+  `/etc/machine-id`, which systemd does not treat as a first boot, so the mask
+  is a precaution.
+
+A clone that skips `identity-set` has no host key, so its sshd should fail to
+start rather than share one. This is configured, unverified. A connection made
+before `identity-set`, for example from inside the template, or a second
+`identity-set` after a connection, would still leave an old key in memory.
+`ssh-identity-read` reads the key files, not the key sshd offers; checking the
+offered key needs a connection to each clone.
 
 ## Unknown until a boot test
 
@@ -155,6 +171,7 @@ not start sshd. Fix this before treating the SSH check as valid on Debian.
   the probe's 60 seconds.
 - Which DHCP client identifier dhcpcd sends in each clone, and whether it gets
   a lease.
+- Whether the first SSH connection to each clone offers that clone's new key.
 - Whether the image boots with the reused host kernel, whose modules are not
   in the image, and with the probe's default 256 MiB of RAM.
 - Whether the image's APT and maintenance timers fire in clones and disturb
