@@ -461,3 +461,10 @@ For a complete beginner-to-technical explanation, read
   passed. This records guest-visible local-timer counters; exact APIC pending
   state and paused-guest interrupt delivery remain unmeasured. Evidence:
   `results/2026-12-26/sibling-timer-percpu-current/README.md`.
+
+- Repeated the QMP keyboard/i8042 isolation probe on QEMU 11.1.4. A running
+  `send-key` changed only A's guest counter (9→10); B stayed at 9. A send while
+  both guests were paused showed no LAPIC IRR/ISR entry and neither guest
+  counter changed after resume. The paused event may be dropped or held outside
+  sampled state, so queued-interrupt behavior remains UNKNOWN. Raw evidence:
+  `results/2026-12-26/keyboard-irq-current/README.md`.

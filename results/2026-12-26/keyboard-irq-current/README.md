@@ -1,27 +1,29 @@
-# Current-build QMP keyboard interrupt isolation
+# Current-build QMP keyboard interrupt observation
 
-The ignored `qmp_keyboard_interrupt_is_observed_only_by_the_target_clone`
-integration test passed on QEMU 11.1.4 / Linux 6.18.68-1-lts on 2026-12-26.
-It sent an i8042 keyboard event through clone A's QMP endpoint and sampled
-the guests' keyboard-related interrupt counters. While both clones were
-running, A's count went from 9 to 10 and B stayed at 9. A send attempted while
-A was QMP-paused did not increment either guest's count; after resume the
-test proceeded with the running-send check. Raw data, including QMP and LAPIC
-diagnostics, is in
-[`two-clone-keyboard-isolation.json`](two-clone-keyboard-isolation.json).
+This two-clone KVM probe ran on QEMU 11.1.4 and Linux 6.18.68-1-lts. A
+running QMP `send-key` changed clone A's guest i8042 interrupt count from 9 to
+10; clone B stayed at 9. With both guests paused, another `send-key` caused no
+observed pending LAPIC IRR/ISR entry, and after resume neither guest's i8042
+count changed. The probe's isolation checks passed.
 
-This is a single synthetic-guest test of the QMP keyboard/i8042 path. The
-paused-send sample found no LAPIC IRR/ISR pending indication; it does not
-establish queued maskable-interrupt behavior, other device IRQ paths, or
-precise timing.
+| Guest | Before | After running send to A | After paused send and resume |
+| --- | ---: | ---: | ---: |
+| A | 9 | 10 | 9 |
+| B | 9 | 9 | 9 |
 
-Reproduce from the repository root:
+The QEMU LAPIC snapshots showed no ISR or IRR entry before or after the paused
+send. The experiment therefore does not establish whether a paused keyboard
+event is queued, discarded, or represented elsewhere in the device model. It
+covers one synthetic guest, one PS/2 keyboard path, and one QEMU/kernel pair;
+other devices and queued-interrupt behavior remain unknown.
+
+Raw output: [`result.json`](result.json). Reproduce on a host with working
+QEMU/KVM and sufficient memory headroom:
 
 ```sh
-TMPDIR=/home/xtrmn8 cargo test --test probe \
-  qmp_keyboard_interrupt_is_observed_only_by_the_target_clone -- --ignored --exact --nocapture
+cargo run -- probe \
+  --skip-guest-oom \
+  --maskable-interrupt-isolation \
+  --divergence-percent 0 \
+  --out /path/to/new-output
 ```
-
-The temporary test directory was removed after its JSON was copied into this
-repository, to release the host user's storage quota. The reproduction
-command creates a fresh output directory.
