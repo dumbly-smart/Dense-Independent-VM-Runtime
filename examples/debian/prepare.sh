@@ -1,7 +1,7 @@
 #!/bin/sh
 # Edit a Debian 13 genericcloud root filesystem into a prepared DenseVM guest
 # without root, mounts, or chroot. The result has not been boot-tested; see
-# docs/debian-guest.md for what the guest agent still lacks on Debian.
+# docs/debian-guest.md for what is configured but unverified.
 set -eu
 
 pinned_url=https://cloud.debian.org/images/cloud/trixie/20261217-2695/debian-13-genericcloud-amd64-20261217-2695.tar.xz
@@ -22,7 +22,7 @@ fi
 # sfdisk, debugfs, and e2fsck are often outside an unprivileged user's PATH.
 PATH="$PATH:/usr/sbin:/sbin"
 missing=
-for tool in debugfs sfdisk e2fsck jq qemu-img tar xz sha512sum sha256sum realpath dd od awk cmp; do
+for tool in debugfs sfdisk e2fsck jq qemu-img tar xz sha512sum sha256sum realpath dd od awk cmp rustc modinfo; do
     command -v "$tool" >/dev/null 2>&1 || missing="$missing $tool"
 done
 [ -z "$missing" ] || die "missing required tools:$missing (install them first; this script installs nothing)"
@@ -44,6 +44,8 @@ else
     printf '%s\n' 'warning: archive is not the pinned Debian image; metadata will not name a source URL' >&2
 fi
 
+script=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+repo=$(CDPATH='' cd -- "$script/../.." && pwd)
 out=$3
 if [ -e "$out" ] || [ -L "$out" ]; then
     die "output already exists: $out"
@@ -67,6 +69,7 @@ if [ -n "${DENSEVM_ALPINE_GUEST:-}" ]; then
     [ "$kernel_sha256" = "$(jq -r .kernel_sha256 "$stage1/metadata.json")" ] || die 'Alpine kernel hash mismatch'
     [ "$initramfs_sha256" = "$(jq -r .initramfs_sha256 "$stage1/metadata.json")" ] || die 'Alpine initramfs hash mismatch'
     kernel_release=$(jq -r '.kernel_release // ""' "$stage1/metadata.json")
+    [ -n "$kernel_release" ] || die 'Alpine metadata has no kernel_release; prepare that guest again'
 fi
 
 mkdir -m 700 "$out"
@@ -126,7 +129,8 @@ if ! grep -Eq '^ID="?debian"?$' work/os-release || ! grep -Eq '^VERSION_ID="?13"
     die 'root partition is not Debian 13'
 fi
 version=$(dfs 'cat /etc/debian_version')
-for path in /usr/bin/ssh-keygen /usr/lib/systemd/system/serial-getty@.service /usr/lib/systemd/system/systemd-networkd.service; do
+for path in /usr/bin/ssh-keygen /usr/lib/systemd/system/serial-getty@.service \
+    /usr/lib/systemd/system/systemd-networkd.service; do
     inode_of "$path" || die "image lacks $path"
 done
 
@@ -180,15 +184,17 @@ begin_replace() {
     fi
 }
 
+# install_file SOURCE TARGET DETAIL [MODE]
 install_file() {
+    mode=${4:-0644}
     begin_replace "$2"
     {
         printf 'write "%s" "%s"\n' "$1" "$name"
-        printf 'sif "%s" mode 0100644\nsif "%s" uid 0\nsif "%s" gid 0\n' "$name" "$name" "$name"
+        printf 'sif "%s" mode 010%s\nsif "%s" uid 0\nsif "%s" gid 0\n' "$name" "$mode" "$name" "$name"
     } >>work/commands
     edit
     inode_of "$2" || die "could not write $2"
-    grep -Eq '^Inode:.*Type: regular +Mode: +0644' work/stat || die "wrong mode on $2"
+    grep -Eq "^Inode:.*Type: regular +Mode: +$mode" work/stat || die "wrong mode on $2"
     grep -Eq '^User: +0 +Group: +0 ' work/stat || die "wrong owner on $2"
     dfs "cat \"$2\"" | cmp -s - "$1" || die "read-back mismatch for $2"
     record "$2" "$action" "$3"
@@ -224,6 +230,37 @@ awk '
     END { if (!done) print "[Manager]\nShowStatus=no" }
 ' work/system.conf.old >work/system.conf
 install_file work/system.conf /etc/systemd/system.conf 'ShowStatus=no; other settings kept'
+
+# The serial console units above leave ttyS0 to the agent. Type=exec makes the
+# getty unit count as started only once agetty runs, so the agent, which is
+# ordered after it, cannot announce READY too early.
+cat >work/getty.conf <<'UNIT'
+[Service]
+Type=exec
+UNIT
+install_file work/getty.conf "$units/serial-getty@ttyS1.service.d/10-densevm.conf" 'start agetty without the idle delay'
+install_symlink /dev/null "$units/systemd-firstboot.service" 'masked as a precaution; on a first boot it prompts on the console, ttyS0'
+
+printf '%s\n' 'building the guest agent' >&2
+# Keep these flags equal to examples/alpine/prepare.sh and src/probe.rs.
+rustc --edition=2024 -C target-feature=+crt-static -C panic=abort -O "$repo/experiments/cow-memory/guest-init.rs" -o work/densevm-agent
+agent_sha256=$(sha256sum <work/densevm-agent)
+agent_sha256=${agent_sha256%% *}
+install_file work/densevm-agent /usr/sbin/densevm-agent 'guest agent built from experiments/cow-memory/guest-init.rs' 0755
+install_file "$script/densevm-agent.service" "$units/densevm-agent.service" 'runs the agent, which opens ttyS0 itself'
+install_symlink "$units/densevm-agent.service" "$units/multi-user.target.wants/densevm-agent.service" 'enables the agent'
+truncate -s 4096 work/disk-probe.bin
+install_file work/disk-probe.bin /var/lib/densevm/disk-probe.bin '4096 zero bytes; disk test target'
+install_file work/empty /etc/densevm-identity-validation 'identity-validation marker read by the agent'
+if [ -n "$stage1" ]; then
+    # The agent loads these itself, so they must match the reused kernel.
+    for module in failover net_failover virtio_net; do
+        source=$(modinfo -k "$kernel_release" -F filename "$module") || die "no $module module for kernel $kernel_release"
+        case "$source" in *.ko.zst) ;; *) die "$module is not a .ko.zst file: $source" ;; esac
+        cp "$source" "work/$module.ko.zst"
+        install_file "work/$module.ko.zst" "/modules/$module.ko.zst" "from kernel $kernel_release"
+    done
+fi
 
 cat >work/eth0.link <<'UNIT'
 [Match]
@@ -285,14 +322,14 @@ if [ -n "$stage1" ]; then
     cp "$stage1/initramfs.cpio" initramfs.cpio
     printf '%s  kernel\n%s  initramfs.cpio\n' "$kernel_sha256" "$initramfs_sha256" | sha256sum --check --status || die 'stage-1 copy hash mismatch'
 else
-    printf '%s\n' 'warning: DENSEVM_ALPINE_GUEST is unset; kernel and initramfs.cpio are absent, so probe will reject this directory' >&2
+    printf '%s\n' 'warning: DENSEVM_ALPINE_GUEST is unset; kernel, initramfs.cpio, and /modules are absent, so probe will reject this directory' >&2
 fi
 
 jq -n --slurpfile edits work/edits.jsonl \
     --arg version "$version" --argjson pinned "$pinned" --arg url "$pinned_url" \
     --arg archive "$archive" --arg sha512 "$actual" --argjson size "$archive_size" \
     --argjson start "$part_start" --argjson sectors "$part_size" --argjson sector_size "$sector_size" --arg type "$part_type" \
-    --argjson fsck_before "$fsck_before" --arg disk_sha256 "$disk_sha256" \
+    --argjson fsck_before "$fsck_before" --arg disk_sha256 "$disk_sha256" --arg agent_sha256 "$agent_sha256" \
     --arg kernel_release "$kernel_release" --arg kernel_sha256 "$kernel_sha256" --arg initramfs_sha256 "$initramfs_sha256" '
     def optional: if . == "" then null else . end;
     {
@@ -315,10 +352,11 @@ jq -n --slurpfile edits work/edits.jsonl \
         kernel_sha256: ($kernel_sha256 | optional),
         initramfs_sha256: ($initramfs_sha256 | optional),
         disk_sha256: $disk_sha256,
-        agent: "not installed; see docs/debian-guest.md",
+        agent_sha256: $agent_sha256,
         boot_tested: false,
         identity_validation: false,
-        services: ["systemd", "systemd-journald", "systemd-networkd", "serial-getty@ttyS1"],
+        identity_validation_reason: "the agent probes DHCP identity only through udhcpc, which this image lacks; see docs/debian-guest.md",
+        services: ["systemd", "systemd-journald", "systemd-networkd", "serial-getty@ttyS1", "densevm-agent"],
         ssh: "host keys generated in the guest at boot; none stored in the image",
         dhcp: "systemd-networkd DHCPv4 on eth0; client identifier not verified",
         network: "restricted user networking; no shared target LAN"

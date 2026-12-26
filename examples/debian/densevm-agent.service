@@ -1,0 +1,14 @@
+[Unit]
+Description=DenseVM guest agent on ttyS0
+# The host reads the service list right after READY. The machine-id commit
+# would otherwise race with the agent's own write to /etc/machine-id.
+After=systemd-machine-id-commit.service systemd-networkd.service serial-getty@ttyS1.service
+
+[Service]
+ExecStart=/usr/sbin/densevm-agent
+Restart=always
+# The guest OOM probe expects its worker processes to be killed, not the agent.
+OOMPolicy=continue
+
+[Install]
+WantedBy=multi-user.target

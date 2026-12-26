@@ -1,8 +1,8 @@
 # Debian 13 prepared guest
 
-Status: the image builder and the host-side kind check exist. The guest has
-not been booted, the DenseVM agent is not installed in it, and no identity or
-isolation result exists for it. `probe --guest` cannot pass on it yet.
+Status: the image builder installs the DenseVM agent, its boot unit, and its
+other inputs. The guest has not been booted, so all of this is configured,
+unverified, and no identity or isolation result exists for it.
 
 ## Preparation
 
@@ -21,8 +21,17 @@ sh examples/debian/prepare.sh debian-13-genericcloud-amd64-20261217-2695.tar.xz 
 `DENSEVM_ALPINE_GUEST` names a directory made by `examples/alpine/prepare.sh`.
 Its kernel and stage-1 initramfs are hash-checked and copied, because that
 initramfs already mounts `/dev/vda` as ext4 and switches to `/sbin/init`.
-Without the variable the disk is still built, but `probe` rejects the
-directory because `kernel` and `initramfs.cpio` are missing.
+Without the variable the disk is still built, but without `/modules`, and
+`probe` rejects the directory because `kernel` and `initramfs.cpio` are
+missing.
+
+The script also needs `rustc`, and `modinfo` with the modules of the reused
+kernel installed on the host. It builds the agent in its own output directory
+with the same `rustc` flags as the Alpine profile, and edits the filesystem
+only through `debugfs`.
+
+`sh examples/debian/test_prepare.sh NEW_SCRATCH_DIR` tests the builder on a
+tiny fake Debian tree. It does not test the real image or a boot.
 
 No signature file was found next to the archive. Trust rests on HTTPS and the
 pinned SHA-512, and `metadata.json` records that limit with every edit made.
@@ -43,13 +52,26 @@ Debian guest.
 looks for a standalone program in `/usr/sbin`, `/usr/bin`, `/sbin`, and
 `/bin`, and returns an error if there is none.
 
-Files that only the Alpine builder creates:
+Files that the builder installs for the agent, as the Alpine builder does:
 
-| Path | Used by |
+| Path | Content |
 |---|---|
-| `/modules/{failover,net_failover,virtio_net}.ko.zst` | `load_module`; the agent panics at startup without them. They must match the reused kernel. |
-| `/var/lib/densevm/` and `disk-probe.bin` | `disk_path`, `vmgenid_reaction_read`, `dhcp_identity_probe` |
-| `/etc/densevm-identity-validation` | `dhcp_identity_probe`; without it the reply is `UNKNOWN`. |
+| `/usr/sbin/densevm-agent` | The agent, root-owned, mode 0755. |
+| `/modules/{failover,net_failover,virtio_net}.ko.zst` | Host modules for the `kernel_release` in the Alpine metadata. The agent panics at startup without them. |
+| `/var/lib/densevm/disk-probe.bin` | 4096 zero bytes, root-owned. |
+| `/etc/densevm-identity-validation` | Empty marker. With it, `dhcp-identity-probe` tries `udhcpc` instead of replying `UNKNOWN`. |
+
+`densevm-agent.service` starts the agent at boot and restarts it if it exits.
+The agent opens ttyS0 itself, as on Alpine. Three settings differ from a plain
+service:
+
+- It starts after networkd, the ttyS1 getty, and the machine-id commit. The
+  host reads the service list right after `READY`, and the commit could
+  otherwise race with the agent's write to `/etc/machine-id`.
+- The ttyS1 getty uses `Type=exec` instead of `Type=idle`, so "after the
+  getty" means that `agetty` is running.
+- `OOMPolicy=continue` keeps systemd from stopping the agent when the kernel
+  kills one of its memory-pressure workers.
 
 `/bin/sleep`, `ssh-keygen`, `/etc/ssh`, `/etc/machine-id`, and `/etc/hostname`
 are not BusyBox-specific.
@@ -66,16 +88,9 @@ are not BusyBox-specific.
 3. Otherwise: return an error. Disk commands reply `ERROR ...` and write
    nothing.
 
-The Debian builder creates neither file yet, so an agent started on its
-current image refuses every disk command. The VMGenID baseline is saved when
-rule 1 applies. Tests in `tests/guest_protocol.rs` cover the three rules; the
-`EBUSY` refusal is not covered by a test.
-
-## What the next change must provide
-
-- An installed agent binary, a systemd unit that starts it on ttyS0, the
-  modules above, and the `/var/lib/densevm` files.
-- A decision on DHCP identity and on the running SSH server, both below.
+The Debian builder creates the first file, so rule 1 applies. The VMGenID
+baseline is then saved too. Tests in `tests/guest_protocol.rs` cover the three
+rules; the `EBUSY` refusal is not covered by a test.
 
 ## DHCP identity: open question
 
@@ -107,6 +122,8 @@ not manage when it starts configuring a link.
 
 Entropy reseed, machine-id, hostname, and SSH host-key rotation use the same
 agent code and the same host sequence for both guests, with no Debian branch.
+In clones that sequence finishes before the host adds the NIC. Baseline VMs
+have a NIC from boot.
 
 That sequence rewrites files; it does not restart services. The Debian image
 includes `openssh-server`, and OpenSSH 10.0 loads host keys at startup and
@@ -118,8 +135,13 @@ not start sshd. Fix this before treating the SSH check as valid on Debian.
 ## Unknown until a boot test
 
 - Whether the process names and tool output match what the agent expects.
+- Whether the agent unit starts, and whether systemd reaches `READY` within
+  the probe's 60 seconds.
 - Which DHCP client identifier networkd sends in each clone.
 - Whether the image boots with the reused host kernel, whose modules are not
   in the image, and with the probe's default 256 MiB of RAM.
+- Whether the image's APT and maintenance timers fire in clones and disturb
+  measurements. They are still enabled.
 - Whether anything besides the agent writes to ttyS0. `ShowStatus=no` stops
-  systemd status lines, but the kernel command line keeps `console=ttyS0`.
+  systemd status lines and `systemd-firstboot.service` is masked, but the
+  kernel command line keeps `console=ttyS0`.
