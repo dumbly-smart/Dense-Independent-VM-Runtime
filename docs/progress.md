@@ -383,3 +383,8 @@ merging. Full Rust tests and all KSM Python tests passed.
   the test output path in its command line. This covers the supervised
   SIGTERM path only, not SIGKILL or host-crash recovery. See
   [`results/2026-12-26/process-interrupt-current/`](../results/2026-12-26/process-interrupt-current/).
+- Completed every one of the 11 opt-in `tests/probe.rs` KVM integration tests
+  individually on the current host; all passed. The tests were run one at a
+  time to avoid retaining multiple 256 MiB guest fixtures under the host user
+  quota. Their raw reports and exact limits are indexed at
+  [`results/2026-12-26/current-kvm-suite/`](../results/2026-12-26/current-kvm-suite/).
