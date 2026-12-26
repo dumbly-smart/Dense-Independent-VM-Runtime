@@ -124,8 +124,11 @@ QMP captures distinct general-purpose register snapshots for two clones and
 records CR0/CR2/CR3/CR4/EFER for each vCPU. The control-register values are
 snapshots only; independent writes, other MSRs, detailed APIC state, and
 pending-interrupt checks remain open. Remaining gates are broader distribution
-coverage, exact timer interrupt and RTC alarm behavior, and complete
-kernel-memory accounting. Native-host KSM experiments now include repeated paired runs and a six-point,
+coverage, exact timer interrupt delivery, and complete kernel-memory accounting.
+The RTC alarm pause behavior is now repeated on the current QEMU 11.1.4 host:
+host/rt alarms missed after a seven-second QMP stop while vm-clock alarms
+delivered, with the precise host/rt loss point still unknown. Native-host KSM
+experiments now include repeated paired runs and a six-point,
 eight-clone cgroup sweep. Six balanced-order pairs completed at each 0%, 5%,
 10%, 25%, 50%, and 100% divergence (36 pairs total). At 100%, the median
 control-minus-KSM cgroup `anon` growth difference was +23,552,000 bytes (range

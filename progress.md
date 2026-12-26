@@ -442,3 +442,13 @@ For a complete beginner-to-technical explanation, read
   for this layout, not a universal write-to-storage ratio. The probe unit tests,
   a fresh 1 MiB QEMU smoke run, and the pushed GitHub workflow passed. Results
   and reproduction: `results/2026-12-26/disk-cow-controlled/README.md`.
+
+- Repeated the RTC pause diagnostic on QEMU 11.1.4/Linux 6.18.68-1-lts: three
+  trials each for `host`, `rt`, and `vm` clocks. All host/rt paused clones
+  crossed their guest alarm deadline without observed alarm delivery; all vm
+  paused clones delivered after resume. The running sibling delivered and
+  answered PONG in every trial; RAM/disk isolation and template integrity also
+  passed in all nine. The exact host/rt event-loss point remains unknown. The
+  repeat harness now accepts a quota-free `--scratch-root` and retains failure
+  JSON/artifacts for diagnosis. See `docs/rtc-clock-experiment.md` and
+  `results/2026-12-26/rtc-pause-current/README.md`.

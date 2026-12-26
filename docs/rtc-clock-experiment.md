@@ -116,3 +116,20 @@ The ignored live integration test
 `probe_records_guest_rtc_alarm_delivery_with_virtual_clock` checks the
 template/clone command configuration and alarm report on a host with working
 QEMU/KVM.
+
+## Current-build repeat (2026-12-26)
+
+The diagnostic was repeated three times per clock mode on QEMU 11.1.4 and
+Linux 6.18.68-1-lts. Each trial paused clone A for 7,011–7,017 ms while clone
+B remained live. All six `host`/`rt` trials had the same specific outcome:
+A's guest RTC passed the alarm deadline, the alarm worker remained armed, no
+alarm was pending, and no alarm event/`RTC_AF` was observed after resume. The
+three `vm` trials delivered after resume. B delivered its running control alarm
+and answered PONG in all nine trials. RAM/disk isolation and template RAM
+immutability checks passed in every run.
+
+This is a fresh repeated sample on the current host/QEMU/kernel, not evidence
+that the behavior is universal. It still does not identify whether the
+host/rt event is lost in QEMU's RTC emulation, interrupt injection, or guest
+event handling. The full summary, raw JSON, and reproduction command are in
+the [`current-build results`](../results/2026-12-26/rtc-pause-current/README.md).
