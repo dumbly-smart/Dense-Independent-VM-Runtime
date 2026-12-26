@@ -468,3 +468,11 @@ For a complete beginner-to-technical explanation, read
   counter changed after resume. The paused event may be dropped or held outside
   sampled state, so queued-interrupt behavior remains UNKNOWN. Raw evidence:
   `results/2026-12-26/keyboard-irq-current/README.md`.
+
+- Ran the sibling timer isolation sweep with two vCPUs per clone. Across all
+  six directional trials, the running sibling accumulated 120–121 timerfd
+  expirations and 261–276 aggregate `LOC` interrupts; both per-CPU counters
+  were retained, and the sibling answered `PONG`. The per-CPU split differed
+  by clone in this sample, so it is recorded without a scheduling explanation.
+  Exact APIC timing and paused-guest pending state remain unknown. Evidence:
+  `results/2026-12-26/sibling-timer-percpu-2vcpu/README.md`.
