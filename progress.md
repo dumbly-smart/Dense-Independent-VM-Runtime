@@ -395,3 +395,14 @@ For a complete beginner-to-technical explanation, read
   not confidence intervals, and PSS excludes KVM/kernel memory. Raw compact
   summaries and reproduction commands are in
   `results/2026-12-26/eight-clone-current/README.md`.
+
+- Repeated the conventional-baseline versus template-clone comparison twice
+  at 2, 4, 8, and 16 guests with 128 MiB per guest, KSM off, and zero requested
+  RAM divergence. Median aggregate QEMU process PSS ranged from 344,267.5 KiB
+  for two conventional guests versus 112,223 KiB for clones to 2,634,259 KiB
+  versus 602,619.5 KiB at sixteen guests. The before-divergence process-PSS
+  ratio rose from 3.07× to 4.37×. Clone resume excludes template preparation;
+  KVM/kernel memory is not included. The disk isolation workload deliberately
+  writes a full 64 MiB region, so overlay allocation is not an idle-storage
+  comparison. See `results/2026-12-26/density-repeat-recovered/README.md` and
+  the generated `density-summary.csv`.
