@@ -631,20 +631,23 @@ fn guest_timer_expirations() -> String {
 }
 
 pub(crate) fn local_timer_interrupt_count(interrupts: &str) -> Option<u64> {
+    local_timer_interrupt_counts(interrupts)?
+        .into_iter()
+        .try_fold(0_u64, u64::checked_add)
+}
+
+pub(crate) fn local_timer_interrupt_counts(interrupts: &str) -> Option<Vec<u64>> {
     let line = interrupts
         .lines()
         .find(|line| line.trim_start().starts_with("LOC:"))?;
-    let mut values = line.split_whitespace().skip(1);
-    let mut count = 0_u64;
-    let mut found_cpu_counter = false;
-    for value in values.by_ref() {
-        let Ok(value) = value.parse::<u64>() else {
-            break;
-        };
-        count = count.checked_add(value)?;
-        found_cpu_counter = true;
-    }
-    found_cpu_counter.then_some(count)
+    let counts = line
+        .split_whitespace()
+        .skip(1)
+        .take_while(|value| value.bytes().all(|byte| byte.is_ascii_digit()))
+        .map(str::parse::<u64>)
+        .collect::<Result<Vec<_>, _>>()
+        .ok()?;
+    (!counts.is_empty()).then_some(counts)
 }
 
 pub(crate) fn non_maskable_interrupt_count(interrupts: &str) -> Option<u64> {
@@ -686,9 +689,19 @@ pub(crate) fn rtc_epoch_seconds(contents: &str) -> Option<u64> {
 
 fn local_timer_interrupts_read() -> String {
     match fs::read_to_string("/proc/interrupts") {
-        Ok(contents) => match local_timer_interrupt_count(&contents) {
-            Some(count) => format!("LOCAL-TIMER-INTERRUPTS count={count}"),
-            None => "LOCAL-TIMER-INTERRUPTS UNKNOWN LOC counter unavailable".to_string(),
+        Ok(contents) => match (
+            local_timer_interrupt_count(&contents),
+            local_timer_interrupt_counts(&contents),
+        ) {
+            (Some(count), Some(counts)) => format!(
+                "LOCAL-TIMER-INTERRUPTS count={count} per_cpu={}",
+                counts
+                    .iter()
+                    .map(u64::to_string)
+                    .collect::<Vec<_>>()
+                    .join(",")
+            ),
+            _ => "LOCAL-TIMER-INTERRUPTS UNKNOWN LOC counter unavailable or overflow".to_string(),
         },
         Err(error) => format!("LOCAL-TIMER-INTERRUPTS UNKNOWN {error}"),
     }

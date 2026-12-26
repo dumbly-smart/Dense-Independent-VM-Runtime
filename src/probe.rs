@@ -1616,6 +1616,20 @@ mod login_tests {
             Ok(Some(70))
         );
         assert_eq!(
+            parse_guest_local_timer_interrupts_per_cpu(
+                "LOCAL-TIMER-INTERRUPTS count=70 per_cpu=31,39"
+            ),
+            Ok(Some(vec![31, 39]))
+        );
+        assert_eq!(
+            parse_guest_local_timer_interrupts_per_cpu("LOCAL-TIMER-INTERRUPTS count=70"),
+            Ok(None)
+        );
+        assert_eq!(
+            parse_guest_local_timer_interrupts_per_cpu("LOCAL-TIMER-INTERRUPTS UNKNOWN"),
+            Ok(None)
+        );
+        assert_eq!(
             parse_guest_local_timer_interrupts("LOCAL-TIMER-INTERRUPTS UNKNOWN"),
             Ok(None)
         );
@@ -1633,6 +1647,12 @@ mod login_tests {
         );
         assert_eq!(parse_guest_rtc_epoch("RTC UNKNOWN"), Ok(None));
         assert!(parse_guest_local_timer_interrupts("LOCAL-TIMER-INTERRUPTS count=x").is_err());
+        assert!(
+            parse_guest_local_timer_interrupts_per_cpu(
+                "LOCAL-TIMER-INTERRUPTS count=1 per_cpu=1,x"
+            )
+            .is_err()
+        );
         assert!(parse_guest_nmi_interrupts("NMI-INTERRUPTS count=x").is_err());
         assert_eq!(
             parse_guest_ps2_interrupts("PS2-KEYBOARD-INTERRUPTS count=7"),
@@ -2066,6 +2086,35 @@ fn parse_guest_local_timer_interrupts(response: &str) -> Result<Option<u64>, Str
         .parse::<u64>()
         .map(Some)
         .map_err(|error| format!("invalid local timer interrupt count: {error}"))
+}
+
+fn parse_guest_local_timer_interrupts_per_cpu(response: &str) -> Result<Option<Vec<u64>>, String> {
+    if response.starts_with("LOCAL-TIMER-INTERRUPTS UNKNOWN") {
+        return Ok(None);
+    }
+    if !response.starts_with("LOCAL-TIMER-INTERRUPTS ") {
+        return Err(format!(
+            "invalid local timer interrupt response {response:?}"
+        ));
+    }
+    let Some(value) = response
+        .split_whitespace()
+        .find_map(|part| part.strip_prefix("per_cpu="))
+    else {
+        return Ok(None);
+    };
+    let counts = value
+        .split(',')
+        .map(|count| {
+            count
+                .parse::<u64>()
+                .map_err(|error| format!("invalid per-CPU local timer count: {error}"))
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    if counts.is_empty() {
+        return Err("per-CPU local timer counts were empty".into());
+    }
+    Ok(Some(counts))
 }
 
 fn parse_guest_nmi_interrupts(response: &str) -> Result<Option<u64>, String> {
@@ -2594,6 +2643,10 @@ fn run_one_sibling_timer_trial(
 ) -> Result<Value, String> {
     let before_response = sibling_serial.command("timer-read", "TIMER-EXPIRATIONS ")?;
     let before = parse_guest_timer_expirations(&before_response)?;
+    let loc_before_response =
+        sibling_serial.command("local-timer-interrupts-read", "LOCAL-TIMER-INTERRUPTS ")?;
+    let loc_before = parse_guest_local_timer_interrupts(&loc_before_response)?;
+    let loc_per_cpu_before = parse_guest_local_timer_interrupts_per_cpu(&loc_before_response)?;
     let result = (|| -> Result<Value, String> {
         stop_and_verify(paused_qmp)?;
         let paused_status = qmp_status(paused_qmp)?;
@@ -2607,6 +2660,10 @@ fn run_one_sibling_timer_trial(
         thread::sleep(Duration::from_millis(pause_ms));
         let timer_response = sibling_serial.command("timer-read", "TIMER-EXPIRATIONS ")?;
         let after = parse_guest_timer_expirations(&timer_response)?;
+        let loc_after_response =
+            sibling_serial.command("local-timer-interrupts-read", "LOCAL-TIMER-INTERRUPTS ")?;
+        let loc_after = parse_guest_local_timer_interrupts(&loc_after_response)?;
+        let loc_per_cpu_after = parse_guest_local_timer_interrupts_per_cpu(&loc_after_response)?;
         let ping = sibling_serial.command("ping", "PONG")?;
         let interval_ns = started.elapsed().as_nanos();
         let paused_status_after_sample = qmp_status(paused_qmp)?;
@@ -2614,6 +2671,17 @@ fn run_one_sibling_timer_trial(
         let delta = after
             .checked_sub(before)
             .ok_or_else(|| format!("sibling timerfd count decreased from {before} to {after}"))?;
+        let loc_delta = loc_before
+            .zip(loc_after)
+            .and_then(|(before, after)| after.checked_sub(before));
+        let loc_per_cpu_delta = match (&loc_per_cpu_before, &loc_per_cpu_after) {
+            (Some(before), Some(after)) if before.len() == after.len() => before
+                .iter()
+                .zip(after)
+                .map(|(before, after)| after.checked_sub(*before))
+                .collect::<Option<Vec<_>>>(),
+            _ => None,
+        };
         let interval_ok = (1_000_000_000..=2_000_000_000).contains(&interval_ns);
         let verified = interval_ok
             && delta > 0
@@ -2629,6 +2697,12 @@ fn run_one_sibling_timer_trial(
             "sibling_timerfd_expirations_before": before,
             "sibling_timerfd_expirations_after": after,
             "sibling_timerfd_expirations_delta": delta,
+            "sibling_local_timer_interrupts_before": loc_before,
+            "sibling_local_timer_interrupts_after": loc_after,
+            "sibling_local_timer_interrupts_delta": loc_delta,
+            "sibling_local_timer_interrupts_per_cpu_before": loc_per_cpu_before,
+            "sibling_local_timer_interrupts_per_cpu_after": loc_per_cpu_after,
+            "sibling_local_timer_interrupts_per_cpu_delta": loc_per_cpu_delta,
             "sibling_ping_response": ping.trim(),
             "paused_clone_qmp_status_during_sample": paused_status_after_sample,
             "sibling_qmp_status_during_sample": sibling_status_after_sample,
@@ -4925,6 +4999,19 @@ fn run_two_clone(
                     parse_guest_local_timer_interrupts(&guest_interrupts_before[index])?;
                 let local_interrupts_after =
                     parse_guest_local_timer_interrupts(&guest_interrupts_after[index])?;
+                let local_interrupts_per_cpu_before =
+                    parse_guest_local_timer_interrupts_per_cpu(&guest_interrupts_before[index])?;
+                let local_interrupts_per_cpu_after =
+                    parse_guest_local_timer_interrupts_per_cpu(&guest_interrupts_after[index])?;
+                let local_interrupts_per_cpu_delta =
+                    match (&local_interrupts_per_cpu_before, &local_interrupts_per_cpu_after) {
+                        (Some(before), Some(after)) if before.len() == after.len() => before
+                            .iter()
+                            .zip(after)
+                            .map(|(before, after)| after.checked_sub(*before))
+                            .collect::<Option<Vec<_>>>(),
+                        _ => None,
+                    };
                 let rtc_before = parse_guest_rtc_epoch(&guest_rtc_before[index])?;
                 let rtc_after = parse_guest_rtc_epoch(&guest_rtc_after[index])?;
                 Ok(json!({
@@ -4938,6 +5025,9 @@ fn run_two_clone(
                     "local_timer_interrupts_before":local_interrupts_before,
                     "local_timer_interrupts_after":local_interrupts_after,
                     "local_timer_interrupts_delta":local_interrupts_before.zip(local_interrupts_after).and_then(|(before, after)| after.checked_sub(before)),
+                    "local_timer_interrupts_per_cpu_before":local_interrupts_per_cpu_before,
+                    "local_timer_interrupts_per_cpu_after":local_interrupts_per_cpu_after,
+                    "local_timer_interrupts_per_cpu_delta":local_interrupts_per_cpu_delta,
                     "rtc_epoch_before_seconds":rtc_before,
                     "rtc_epoch_after_seconds":rtc_after,
                     "rtc_epoch_delta_seconds":rtc_before.zip(rtc_after).and_then(|(before, after)| after.checked_sub(before))

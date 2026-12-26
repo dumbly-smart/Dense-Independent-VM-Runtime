@@ -124,6 +124,10 @@ fn sums_guest_local_timer_interrupt_counts() {
         Some(247)
     );
     assert_eq!(
+        guest_init::local_timer_interrupt_counts(interrupts),
+        Some(vec![123, 124])
+    );
+    assert_eq!(
         guest_init::local_timer_interrupt_count("no LOC row\n"),
         None
     );

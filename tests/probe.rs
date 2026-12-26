@@ -190,6 +190,14 @@ fn running_sibling_timerfd_continues_when_other_vm_is_paused() {
     for trial in trials {
         assert_eq!(trial["verified"], true);
         assert!(trial["sibling_timerfd_expirations_delta"].as_u64().unwrap() > 0);
+        assert!(trial["sibling_local_timer_interrupts_per_cpu_before"].is_array());
+        assert!(trial["sibling_local_timer_interrupts_per_cpu_after"].is_array());
+        assert!(trial["sibling_local_timer_interrupts_per_cpu_delta"].is_array());
+        assert!(trial["sibling_local_timer_interrupts_per_cpu_delta"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|delta| delta.as_u64().unwrap_or(0) > 0));
         assert_eq!(trial["sibling_ping_response"], "PONG");
         assert_eq!(trial["paused_clone_qmp_status_during_sample"], "paused");
         assert_eq!(trial["sibling_qmp_status_during_sample"], "running");
