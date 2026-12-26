@@ -81,6 +81,35 @@ class DivergencePlotTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "does not match 25%"):
                 summarize_repeats(path, 25)
 
+    def test_repeated_summary_rejects_aggregate_sample_count_mismatch(self) -> None:
+        data = {
+            "divergence_percent": 5,
+            "runs": [{"status": "passed", "measurements": {"divergence_bytes": 100}}],
+            "aggregate": {
+                "successful_run_count": 2,
+                "metrics": {
+                    "baseline_pss_kib": {"count": 2, "median": 1000},
+                    "clone_pss_delta_kib": {
+                        "count": 2,
+                        "min": 10,
+                        "median": 11,
+                        "max": 12,
+                    },
+                    "clone_ram_private_dirty_delta_kib": {
+                        "count": 2,
+                        "min": 9,
+                        "median": 10,
+                        "max": 11,
+                    },
+                },
+            },
+        }
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "summary.json"
+            path.write_text(json.dumps(data))
+            with self.assertRaisesRegex(ValueError, "successful run count"):
+                summarize_repeats(path, 5)
+
 
 if __name__ == "__main__":
     unittest.main()
