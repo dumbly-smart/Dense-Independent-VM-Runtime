@@ -181,6 +181,14 @@ class KsmSummaryTests(unittest.TestCase):
             )
             return json.loads(output_path.read_text())
 
+    def summarize_directly(self, control: dict, with_ksm: dict) -> dict:
+        with tempfile.TemporaryDirectory() as temporary:
+            control_path = Path(temporary) / "control.json"
+            ksm_path = Path(temporary) / "ksm.json"
+            control_path.write_text(json.dumps(control))
+            ksm_path.write_text(json.dumps(with_ksm))
+            return summarize(control_path, ksm_path)
+
     def test_sums_clone_pss_and_reports_global_ksm_counter_deltas(self) -> None:
         summary = self.summarize(sample_result(0), sample_result(10, ksm_run=1))
         self.assertEqual(summary["status"], "paired")
@@ -275,6 +283,53 @@ class KsmSummaryTests(unittest.TestCase):
             )
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("not comparable", result.stderr)
+
+    def test_rejects_arms_with_different_content_or_settle(self) -> None:
+        for field, value, message in (
+            ("divergence_content", "shared", "divergence content"),
+            ("settle_secs", 30, "settle seconds"),
+        ):
+            for changed_arm in (0, 1):
+                with self.subTest(field=field, changed_arm=changed_arm):
+                    arms = [sample_result(0), sample_result(0, ksm_run=1)]
+                    for arm in arms:
+                        arm.update(divergence_content="random", settle_secs=0)
+                    arms[changed_arm][field] = value
+                    with self.assertRaisesRegex(ValueError, message):
+                        self.summarize_directly(*arms)
+
+    def test_records_matching_content_and_settle(self) -> None:
+        arms = [sample_result(0), sample_result(0, ksm_run=1)]
+        for arm in arms:
+            arm.update(divergence_content="shared", settle_secs=30)
+        configuration = self.summarize_directly(*arms)["configuration"]
+        self.assertEqual(configuration["divergence_content"], "shared")
+        self.assertEqual(configuration["settle_secs"], 30)
+
+    def test_older_results_match_only_the_default_content_and_settle(self) -> None:
+        old, new = sample_result(0), sample_result(0, ksm_run=1)
+        configuration = self.summarize_directly(old, new)["configuration"]
+        self.assertEqual(configuration["divergence_content"], "random")
+        self.assertEqual(configuration["settle_secs"], 0)
+        new["divergence_content"] = "shared"
+        with self.assertRaisesRegex(ValueError, "divergence content"):
+            self.summarize_directly(old, new)
+
+    def test_rejects_invalid_content_and_settle_records(self) -> None:
+        for field, value in (
+            ("divergence_content", "zero"),
+            ("divergence_content", None),
+            ("settle_secs", 301),
+            ("settle_secs", -1),
+            ("settle_secs", False),
+            ("settle_secs", None),
+        ):
+            with self.subTest(field=field, value=value):
+                arms = [sample_result(0), sample_result(0, ksm_run=1)]
+                for arm in arms:
+                    arm[field] = value
+                with self.assertRaisesRegex(ValueError, f"invalid {field}"):
+                    self.summarize_directly(*arms)
 
     def test_rejects_runs_with_different_guest_images(self) -> None:
         control = sample_result(0)

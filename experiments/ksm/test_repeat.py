@@ -2,6 +2,7 @@ import contextlib
 import importlib.util
 import io
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -54,6 +55,44 @@ class RepeatSummaryTests(unittest.TestCase):
             [repeat.trial_arm_order(i, False) for i in range(1, 4)],
             ["control-first", "control-first", "control-first"],
         )
+
+    def test_content_and_settle_reach_each_pair(self):
+        def options(*extra):
+            args = repeat.build_parser().parse_args(["--out", "unused", *extra])
+            command = repeat.build_pair_command(args, Path("pair"), "control-first")
+            return {
+                flag: command[command.index(flag) + 1]
+                for flag in ("--divergence-content", "--settle-secs")
+            }
+
+        self.assertEqual(options(), {"--divergence-content": "random", "--settle-secs": "0"})
+        self.assertEqual(
+            options("--divergence-content", "shared", "--settle-secs", "30"),
+            {"--divergence-content": "shared", "--settle-secs": "30"},
+        )
+
+    def test_invalid_content_and_settle_are_rejected_before_output(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            out = Path(temporary) / "out"
+            for option in (("--divergence-content", "zero"), ("--settle-secs", "301"), ("--settle-secs", "-1")):
+                for command in ([sys.executable, "-B", str(MODULE)], [str(repeat.RUNNER)]):
+                    with self.subTest(option=option, command=command[-1]):
+                        result = subprocess.run(
+                            [*command, "--out", str(out), *option],
+                            capture_output=True, text=True, check=False,
+                        )
+                        self.assertEqual(result.returncode, 2)
+                        self.assertIn(option[0], result.stderr)
+                        self.assertFalse(out.exists())
+
+    def test_read_only_preflight_reports_content_and_settle(self):
+        result = subprocess.run(
+            [str(repeat.RUNNER), "--check-only", "--divergence-content", "shared", "--settle-secs", "30"],
+            capture_output=True, text=True, check=True,
+        )
+        preflight = json.loads(result.stdout)
+        self.assertEqual(preflight["divergence_content"], "shared")
+        self.assertEqual(preflight["settle_secs"], 30)
 
     def test_summarizes_median_and_range_for_each_trial(self):
         def comparison(delta, shared):

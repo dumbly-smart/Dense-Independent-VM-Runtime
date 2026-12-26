@@ -45,6 +45,20 @@ fn reports_measured_pss_and_a_separately_labeled_cache_upper_bound() {
 }
 
 #[test]
+fn reports_divergence_content_and_settle_only_when_recorded() {
+    let mut data = result();
+    let report = summarize(&data).unwrap();
+    assert!(report["divergence_content"].is_null());
+    assert!(report["settle_secs"].is_null());
+
+    data["divergence_content"] = json!("shared");
+    data["settle_secs"] = json!(30);
+    let report = summarize(&data).unwrap();
+    assert_eq!(report["divergence_content"], "shared");
+    assert_eq!(report["settle_secs"], 30);
+}
+
+#[test]
 fn reports_optional_baseline_ksm_metrics() {
     let mut data = result();
     for (index, vm) in data["baseline"]["vms"]

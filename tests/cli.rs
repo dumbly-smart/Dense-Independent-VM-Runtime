@@ -1,4 +1,7 @@
-use densevm::cli::{BaselineAccelerator, Command, DivergenceContent, RtcClock, parse_args};
+use densevm::cli::{
+    BaselineAccelerator, Command, DivergenceContent, DivergenceOptionError, RtcClock, parse_args,
+    validate_settle_secs,
+};
 use serde_json::Value;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -553,6 +556,90 @@ fn parses_all_clone_divergence() {
             ..
         }
     ));
+}
+
+fn parse_probe_with(options: &[&str]) -> Result<Command, String> {
+    let mut args = vec!["densevm", "probe", "--out", "/tmp/run"];
+    args.extend(options);
+    parse_args(args)
+}
+
+#[test]
+fn divergence_content_and_settle_default_to_prior_behavior() {
+    assert!(matches!(
+        parse_probe_with(&[]),
+        Ok(Command::Probe {
+            divergence_content: DivergenceContent::Random,
+            settle_secs: 0,
+            ..
+        })
+    ));
+    assert!(matches!(
+        parse_probe_with(&["--divergence-content", "random", "--settle-secs", "0"]),
+        Ok(Command::Probe {
+            divergence_content: DivergenceContent::Random,
+            settle_secs: 0,
+            ..
+        })
+    ));
+    assert!(matches!(
+        parse_probe_with(&["--divergence-content", "shared", "--settle-secs", "300"]),
+        Ok(Command::Probe {
+            divergence_content: DivergenceContent::Shared,
+            settle_secs: 300,
+            ..
+        })
+    ));
+}
+
+#[test]
+fn rejects_invalid_divergence_content_and_settle_values() {
+    assert_eq!(
+        "zero".parse::<DivergenceContent>(),
+        Err(DivergenceOptionError::Content)
+    );
+    assert_eq!(validate_settle_secs(300), Ok(300));
+    assert_eq!(
+        validate_settle_secs(301),
+        Err(DivergenceOptionError::SettleSecs)
+    );
+    for value in ["", "Shared", "zero"] {
+        assert_eq!(
+            parse_probe_with(&["--divergence-content", value]),
+            Err(DivergenceOptionError::Content.to_string())
+        );
+    }
+    for value in ["301", "-1", "1.5", "", "4294967296", "ten"] {
+        assert_eq!(
+            parse_probe_with(&["--settle-secs", value]),
+            Err(DivergenceOptionError::SettleSecs.to_string())
+        );
+    }
+    assert!(parse_probe_with(&["--divergence-content"]).is_err());
+    assert!(parse_probe_with(&["--settle-secs"]).is_err());
+}
+
+#[test]
+fn invalid_divergence_options_exit_before_creating_output() {
+    let nonce = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let out = std::env::temp_dir().join(format!(
+        "densevm-bad-divergence-{}-{nonce}",
+        std::process::id()
+    ));
+    for option in [["--divergence-content", "zero"], ["--settle-secs", "301"]] {
+        let output = ProcessCommand::new(env!("CARGO_BIN_EXE_densevm"))
+            .args(["probe", "--out"])
+            .arg(&out)
+            .args(option)
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(2));
+        assert!(String::from_utf8_lossy(&output.stderr).contains(option[0]));
+        assert!(!out.exists());
+    }
 }
 
 #[test]
