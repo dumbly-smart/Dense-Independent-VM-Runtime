@@ -214,8 +214,6 @@ fn clones_report_independent_vcpu_register_snapshots() {
             "--vcpu-register-state",
             "--vcpus",
             "2",
-            "--vcpus",
-            "2",
             "--divergence-percent",
             "0",
             "--out",
