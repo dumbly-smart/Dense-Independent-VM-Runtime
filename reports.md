@@ -140,11 +140,12 @@ contains `CPU#0` only, so it does not independently inspect vCPU1 registers.
 The probe now validates live vCPU indexes with `query-cpus-fast` and records
 them per clone. Optional register capture uses HMP `info registers -a`, checks
 the reported CPU-index set, and stores registers under per-vCPU keys. These
-changes have unit and TCG interface smoke coverage, but no successful
-post-change KVM restore run yet. One- and two-vCPU conventional baselines and
-a generic-CPU-model one-vCPU guest all stopped before guest readiness with
-`KVM: entry failed, hardware error 0x0`; the underlying host cause remains
-unknown.
+changes have unit and TCG interface smoke coverage. The 2026-10-29 KVM attempts
+(one- and two-vCPU conventional baselines and a generic-CPU-model one-vCPU
+guest) stopped before guest readiness with `KVM: entry failed, hardware error
+0x0`; the underlying host cause remained unknown. Later runs passed and
+captured both vCPUs; see
+[`results/2026-12-24/vcpu-register-state-two-vcpu/README.md`](results/2026-12-24/vcpu-register-state-two-vcpu/README.md).
 
 ## Reproducing measurements
 
@@ -289,8 +290,9 @@ one sample each. Original runs used the earlier preflight formula, recorded in
 each raw JSON; post-change runs include a measured per-VM overhead allowance. Full methods, all
 sample values, fixture hashes, commands, and limits are in the
 [configurable-RAM report](results/2026-12-26/configurable-ram/README.md).
-The same report records a current 32-clone request refused before QEMU launch
-by the memory preflight; it is not a capacity result. A post-refactor
+The same report records an earlier 32-clone request refused before QEMU launch
+by the memory preflight; it is not a capacity result. Later runs measured 32
+clones; see [density repeat](results/2026-12-26/density-repeat-recovered/README.md). A post-refactor
 two-clone validation first hit `/tmp`'s per-user quota after `df` reported
 enough free bytes. The Rust disk preflight now detects known quota-enabled
 mounts and refuses before creating its output directory because remaining

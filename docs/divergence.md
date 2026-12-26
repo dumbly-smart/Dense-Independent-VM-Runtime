@@ -48,7 +48,8 @@ guest realtime, uptime, timerfd expirations, aggregate local-timer (`LOC`)
 interrupts, and the RTC epoch around a pause. Realtime advanced 7–8 ms and
 uptime 0–10 ms around a one-second host pause; RTC epoch advanced one second.
 The post-resume reads include activity after the pause and do not reveal when
-timer interrupts were delivered. RTC alarm behavior remains unmeasured. Parking
+timer interrupts were delivered. RTC alarms are measured separately; see
+[docs/rtc-clock-experiment.md](rtc-clock-experiment.md). Parking
 changes timing semantics. The control is explicit; there is no automatic idle
 detector or packet-triggered wakeup. Raw samples:
 `results/2026-10-24/parking-clock-devices-2-run1.json` and

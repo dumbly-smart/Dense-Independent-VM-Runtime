@@ -162,7 +162,9 @@ marks explicit keeps and starting/running clone generations, then protects
 their local ancestors. It reports unmarked generations and candidate leaves
 as a dry run. Any integrity failure, duplicate ID, broken local parent link,
 cycle, or unresolved clone reference blocks all candidates. There is no
-template deletion command yet.
+`template gc --apply` removes one verified, unreferenced leaf;
+`gc-recover --apply` resumes an interrupted deletion. See
+[docs/template-tree.md](docs/template-tree.md).
 
 ## Measurement path
 
@@ -185,9 +187,11 @@ configured RAM as physical usage.
 
 ## Separate research branches
 
-- **KSM:** optional post-hoc deduplication of equal pages. It is distinct from
-  template COW and remains without a positive sample because the current user
-  cannot change host-global `/sys/kernel/mm/ksm/run`.
+- **KSM:** optional post-hoc deduplication of equal pages, distinct from
+  template COW. Merging was measured in clone QEMU processes, and charged
+  cgroup anonymous memory was lower with KSM in the tested scopes
+  ([six-point report](results/2026-12-25/native-ksm/eight-clone-cgroup-divergence-6x6/README.md)).
+  Net whole-host savings are unknown.
 - **TCG:** software translation traces measure translation activity. KVM does
   not use TCG translated blocks. Sharing generated code across QEMU processes
   is deferred because TBs can depend on CPU state, addresses, helpers, and

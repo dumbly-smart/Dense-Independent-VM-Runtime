@@ -274,10 +274,13 @@ artifacts. Unmarked generations are candidate orphans; each entry includes its
 directory, manifest path, parent ID, and whether it is a leaf. Leaf candidates
 are listed for a hypothetical deletion order. A duplicate ID, bad hash, missing
 in-catalog parent, cycle, empty catalog, or active clone that points outside
-the catalog blocks all candidates. The command only prints a plan: it does
-not delete files, detach backing disks, acquire a catalog-wide lock, or
-prevent files changing after validation. Run it against a quiescent catalog;
-no destructive collector is implemented.
+the catalog blocks all candidates. The command deletes nothing and does not
+detach backing disks. It takes the same catalog lock as publication and
+recovery and fails immediately if another cooperating operation holds it; it
+cannot coordinate external writers or prevent files changing after validation.
+Deletion is a separate explicit collector: `template gc ... --apply` removes
+one verified, unreferenced leaf per invocation, and `gc-recover --apply`
+resumes an interrupted deletion.
 
 ## 12. What the memory numbers mean
 
@@ -315,8 +318,9 @@ These are different:
   create content/timing side channels.
 
 DenseVM's primary experiment is template COW. KSM is an optional secondary
-layer and has no positive measurement on the current host because the user
-cannot change its host-global setting.
+layer. Merging was measured in clone QEMU processes, and charged cgroup
+anonymous memory was lower with KSM in the tested scopes; net whole-host
+savings are not established.
 
 ## 14. Divergence and density
 
@@ -404,7 +408,8 @@ The repository intentionally leaves several questions open:
   pages in both clone QEMU processes in every KSM arm, but did not establish
   net host savings; see the [instrumented KSM repeat](results/2026-12-24/native-ksm/post-instrumentation-5/README.md);
 - complete host physical memory including every KVM and kernel allocation;
-- independent CPU state for vCPU1 and broader MSR/APIC/interrupt behavior;
+- register writes beyond the tested TPR and `IA32_TSC_AUX` state, and broader
+  APIC/interrupt behavior, remain unverified;
 - ordinary distro behavior beyond the tested Alpine identity profile;
 - precise wall-clock, RTC alarm, and interrupt behavior during QMP parking;
 - broad QEMU version, machine type, CPU model, and device compatibility;

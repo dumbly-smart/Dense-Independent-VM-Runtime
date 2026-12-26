@@ -27,7 +27,9 @@ not of all guest RAM. Matched 2/4/8/16 zero-divergence synthetic scale results
 are under `results/scale/2026-10-24/`. Two cgroup-v2 runs now report charged
 kernel and KVM secondary page-table memory, but cgroup accounting does not
 cover every host allocation. A 32-clone request was safely refused by memory
-preflight before QEMU launch, so no 32-clone measurement is claimed.
+preflight before QEMU launch, so no 32-clone measurement is claimed. Later
+runs measured 32 clones at 128 MiB; see
+[density repeat](../results/2026-12-26/density-repeat-recovered/README.md).
 
 Current raw results are in `results/2026-10-24/`. The combined six-guest run
 measured baseline process PSS of 1,230,793 KiB and clone PSS of 276,596 KiB
