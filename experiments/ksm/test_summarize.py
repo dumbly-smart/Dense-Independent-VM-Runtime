@@ -298,6 +298,24 @@ class KsmSummaryTests(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, message):
                         self.summarize_directly(*arms)
 
+    def test_rejects_arms_with_different_divergence_all(self) -> None:
+        for changed_arm in (0, 1):
+            for change in ({"divergence_all": True}, {"divergence_scope": "all clones"}):
+                with self.subTest(changed_arm=changed_arm, change=change):
+                    arms = [sample_result(0), sample_result(0, ksm_run=1)]
+                    arms[changed_arm].update(change)
+                    with self.assertRaisesRegex(ValueError, "divergence all: "):
+                        self.summarize_directly(*arms)
+
+    def test_missing_divergence_all_follows_the_recorded_scope(self) -> None:
+        for scope, expected in (("clone A only", False), ("all clones", True)):
+            with self.subTest(scope=scope):
+                arms = [sample_result(0), sample_result(0, ksm_run=1)]
+                for arm in arms:
+                    arm["divergence_scope"] = scope
+                configuration = self.summarize_directly(*arms)["configuration"]
+                self.assertIs(configuration["divergence_all"], expected)
+
     def test_records_matching_content_and_settle(self) -> None:
         arms = [sample_result(0), sample_result(0, ksm_run=1)]
         for arm in arms:
@@ -317,6 +335,8 @@ class KsmSummaryTests(unittest.TestCase):
 
     def test_rejects_invalid_content_and_settle_records(self) -> None:
         for field, value in (
+            ("divergence_all", 1),
+            ("divergence_all", None),
             ("divergence_content", "zero"),
             ("divergence_content", None),
             ("settle_secs", 301),

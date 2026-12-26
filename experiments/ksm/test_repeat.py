@@ -2,6 +2,8 @@ import contextlib
 import importlib.util
 import io
 import json
+import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -13,6 +15,8 @@ SPEC = importlib.util.spec_from_file_location("densevm_ksm_repeat", MODULE)
 repeat = importlib.util.module_from_spec(SPEC)
 assert SPEC and SPEC.loader
 SPEC.loader.exec_module(repeat)
+sys.path.insert(0, str(MODULE.parent))
+from test_summarize import sample_result
 
 
 class RepeatSummaryTests(unittest.TestCase):
@@ -93,6 +97,79 @@ class RepeatSummaryTests(unittest.TestCase):
         preflight = json.loads(result.stdout)
         self.assertEqual(preflight["divergence_content"], "shared")
         self.assertEqual(preflight["settle_secs"], 30)
+
+    def test_divergence_all_reaches_each_pair_only_when_requested(self):
+        for extra, expected in (((), 0), (("--divergence-all",), 1)):
+            for arm_order in ("control-first", "ksm-first"):
+                with self.subTest(extra=extra, arm_order=arm_order):
+                    args = repeat.build_parser().parse_args(["--out", "unused", *extra])
+                    command = repeat.build_pair_command(args, Path("pair"), arm_order)
+                    self.assertEqual(command.count("--divergence-all"), expected)
+
+    def test_read_only_preflight_reports_divergence_all(self):
+        for extra, expected in (((), False), (("--divergence-all",), True)):
+            with self.subTest(extra=extra):
+                result = subprocess.run(
+                    [str(repeat.RUNNER), "--check-only", *extra],
+                    capture_output=True, text=True, check=True,
+                )
+                self.assertIs(json.loads(result.stdout)["divergence_all"], expected)
+
+    def test_runner_forwards_divergence_options_to_both_probe_arms(self):
+        """Run the real run.sh against a stub densevm and a stand-in KSM file."""
+        host_ksm_run = "/sys/kernel/mm/ksm/run"
+        for extra, content, settle, all_clones in (
+            ((), "random", "0", False),
+            (("--divergence-all", "--divergence-content", "shared", "--settle-secs", "30"), "shared", "30", True),
+        ):
+            with self.subTest(extra=extra), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                scripts = root / "experiments" / "ksm"
+                scripts.mkdir(parents=True)
+                for name in ("control.sh", "summarize.py"):
+                    shutil.copy2(MODULE.with_name(name), scripts / name)
+                ksm_run = root / "ksm-run"
+                ksm_run.write_text("1\n")
+                source = repeat.RUNNER.read_text()
+                self.assertEqual(source.count(host_ksm_run), 1)
+                runner = scripts / "run.sh"
+                runner.write_text(source.replace(host_ksm_run, str(ksm_run)))
+                probe_result = sample_result(0, ksm_run=1)
+                probe_result.update(
+                    divergence_scope="all clones" if all_clones else "clone A only",
+                    divergence_content=content,
+                    settle_secs=int(settle),
+                )
+                (root / "probe-result.json").write_text(json.dumps(probe_result))
+                stub = root / "densevm"
+                stub.write_text(
+                    f"#!{sys.executable}\n"
+                    "import json, shutil, sys\n"
+                    "from pathlib import Path\n"
+                    "out = Path(sys.argv[sys.argv.index('--out') + 1])\n"
+                    "out.mkdir()\n"
+                    "(out / 'argv.json').write_text(json.dumps(sys.argv[1:]))\n"
+                    "shutil.copy(Path(__file__).with_name('probe-result.json'), out / 'result.json')\n"
+                )
+                stub.chmod(0o755)
+                environment = {k: v for k, v in os.environ.items() if k != "DENSEVM_CGROUP_PARENT_PATH"}
+                environment["DENSEVM_BIN"] = str(stub)
+                out = root / "out"
+                result = subprocess.run(
+                    ["bash", str(runner), "--out", str(out), *extra],
+                    capture_output=True, text=True, check=False, env=environment,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                for arm in ("template-cow", "template-cow-plus-ksm"):
+                    argv = json.loads((out / arm / "argv.json").read_text())
+                    self.assertEqual(argv[0], "probe")
+                    self.assertEqual(argv.count("--divergence-all"), int(all_clones))
+                    self.assertEqual(argv[argv.index("--divergence-content") + 1], content)
+                    self.assertEqual(argv[argv.index("--settle-secs") + 1], settle)
+                for name in ("preflight.json", "run-status.json"):
+                    self.assertIs(json.loads((out / name).read_text())["divergence_all"], all_clones)
+                comparison = json.loads((out / "comparison.json").read_text())
+                self.assertIs(comparison["configuration"]["divergence_all"], all_clones)
 
     def test_summarizes_median_and_range_for_each_trial(self):
         def comparison(delta, shared):
