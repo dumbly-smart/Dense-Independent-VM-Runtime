@@ -123,6 +123,8 @@ def build_pair_command(args: argparse.Namespace, temp_out: Path, arm_order: str)
         "--divergence-content", args.divergence_content,
         "--settle-secs", str(args.settle_secs),
     ]
+    if args.divergence_all:
+        command.append("--divergence-all")
     if args.guest:
         command += ["--guest", str(args.guest.resolve())]
     if args.sudo_ksm:
@@ -171,6 +173,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--count", type=int, default=2, help="clones per pair (2..32)")
     parser.add_argument("--divergence-percent", type=int, default=0)
     parser.add_argument("--divergence-content", choices=("random", "shared"), default="random", help="content written by the divergence step")
+    parser.add_argument("--divergence-all", action="store_true", help="write divergence in every clone instead of clone A only")
     parser.add_argument("--settle-secs", type=int, default=0, help="sleep before each clone snapshot (0..300)")
     parser.add_argument("--guest", type=Path)
     parser.add_argument("--sudo-ksm", action="store_true", help="allow run.sh to sudo only for sysfs writes")
@@ -201,6 +204,7 @@ def main() -> int:
         "clone_count": args.count,
         "divergence_percent": args.divergence_percent,
         "divergence_content": args.divergence_content,
+        "divergence_all": args.divergence_all,
         "settle_secs": args.settle_secs,
         "guest": str(args.guest.resolve()) if args.guest else None,
         "sudo_ksm_requested": args.sudo_ksm,
