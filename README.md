@@ -387,9 +387,9 @@ checks and resumed in 11.6 seconds. These are process measurements; the raw
 report gives the kernel-memory and disk-allocation limits.
 
 A separate current-host series repeated baseline-versus-clone measurements
-twice each at 2, 4, 8, and 16 guests, all with 128 MiB RAM. The median
-baseline-to-clone process-PSS ratio rose from 3.07× at two guests to 4.37× at
-16. The measured clone resume time excludes booting and freezing the template;
+twice each at 2, 4, 8, 16, and 32 guests, all with 128 MiB RAM. The median
+baseline-to-clone process-PSS ratio rose from 3.07× at two guests to 4.52× at
+32. The measured clone resume time excludes booting and freezing the template;
 PSS excludes kernel/KVM memory. The disk-isolation probe writes a full 64 MiB
 test region, so its allocated overlays do not measure idle storage savings.
 See the [repeated density report and raw results](results/2026-12-26/density-repeat-recovered/README.md).
