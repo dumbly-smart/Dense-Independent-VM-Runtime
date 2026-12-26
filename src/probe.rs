@@ -1959,6 +1959,77 @@ mod login_tests {
         assert_eq!(ask(true, unknown), Ok(unknown.to_string()));
     }
 
+    /// Every command that the network and process steps send, as (clone, command)
+    /// in the order the clones' agents received them.
+    fn clone_step_commands(range: bool, dhcp_identity: bool) -> Vec<(usize, String)> {
+        let log = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let mut serials = Vec::new();
+        for clone in 0..3 {
+            let (host, agent) = UnixStream::pair().unwrap();
+            serials.push(Serial::new(host).unwrap());
+            let log = std::sync::Arc::clone(&log);
+            thread::spawn(move || {
+                let mut writer = agent.try_clone().unwrap();
+                for line in BufReader::new(agent).lines().map_while(Result::ok) {
+                    log.lock().unwrap().push((clone, line.clone()));
+                    let reply = match line.split_whitespace().next().unwrap() {
+                        "network-set" => "NETWORK 10.77.0.10".to_string(),
+                        "dhcp-identity-probe" => "DHCP-IDENTITY UNKNOWN test".to_string(),
+                        "process-start" => "PROCESS-STARTED".to_string(),
+                        "process-count" => format!("PROCESS-COUNT {}", u8::from(clone == 0)),
+                        other => format!("ERROR unexpected {other}"),
+                    };
+                    writeln!(writer, "DENSEVM {reply}").unwrap();
+                }
+            });
+        }
+        let mut serials: Vec<_> = serials.iter_mut().collect();
+        let replies =
+            clone_network_step(&mut serials, range, dhcp_identity, dhcp_identity).unwrap();
+        assert_eq!(replies.len(), if dhcp_identity { 3 } else { 0 });
+        assert_eq!(process_isolation_step(&mut serials), Ok(vec![true; 3]));
+        log.lock().unwrap().clone()
+    }
+
+    fn for_each_clone(command: impl Fn(usize) -> String) -> Vec<(usize, String)> {
+        (0..3).map(|clone| (clone, command(clone))).collect()
+    }
+
+    #[test]
+    fn clone_steps_without_dhcp_identity_send_only_the_process_commands() {
+        let mut process = vec![(0, "process-start".to_string())];
+        process.extend(for_each_clone(|_| "process-count".into()));
+        assert_eq!(clone_step_commands(false, false), process);
+
+        let network = for_each_clone(|clone| format!("network-set 10.77.0.{}", clone + 10));
+        assert_eq!(
+            clone_step_commands(true, false),
+            [network.clone(), process.clone()].concat()
+        );
+        // The flag adds commands before process-start and changes nothing after.
+        let dhcp = for_each_clone(|_| "dhcp-identity-probe".into());
+        assert_eq!(
+            clone_step_commands(false, true),
+            [network, dhcp, process].concat()
+        );
+    }
+
+    #[test]
+    fn unexpected_process_count_is_reported_as_a_serial_timeout() {
+        let (host, mut agent) = UnixStream::pair().unwrap();
+        host.set_read_timeout(Some(Duration::from_millis(20)))
+            .unwrap();
+        let mut serial = Serial {
+            writer: host.try_clone().unwrap(),
+            reader: BufReader::new(host),
+        };
+        writeln!(agent, "DENSEVM PROCESS-COUNT 0").unwrap();
+        assert_eq!(
+            serial.expect("PROCESS-COUNT 1", Duration::from_millis(100)),
+            Err("serial timeout waiting for PROCESS-COUNT 1".to_string())
+        );
+    }
+
     #[test]
     fn identity_validation_keys_say_whether_the_profile_was_checked() {
         let fields = |declared, ssh, dhcp| {
@@ -5013,23 +5084,16 @@ fn run_two_clone(
         .any(|reply| ssh_identity_value(reply).is_some_and(|value| value != "ABSENT"));
     let a_mac_guest = aserial.command("mac-read", "MAC ")?;
     let b_mac_guest = bserial.command("mac-read", "MAC ")?;
-    let mut dhcp_identity_responses = Vec::new();
+    let mut serials = vec![&mut aserial, &mut bserial];
+    serials.extend(extra_clones.iter_mut().map(|clone| &mut clone.2));
+    let dhcp_identity_responses = clone_network_step(
+        &mut serials,
+        range,
+        run_dhcp_identity,
+        dhcp_identity_requested,
+    )?;
     let mut range_before_verified = !range;
     let mut range_network_benchmark = None;
-    if range || run_dhcp_identity {
-        aserial.command("network-set 10.77.0.10", "NETWORK ")?;
-        bserial.command("network-set 10.77.0.11", "NETWORK ")?;
-        for (_, _, serial, index, _, _, _) in &mut extra_clones {
-            serial.command(&format!("network-set 10.77.0.{}", *index + 10), "NETWORK ")?;
-        }
-    }
-    if run_dhcp_identity {
-        dhcp_identity_responses.push(dhcp_identity_probe(&mut aserial, dhcp_identity_requested)?);
-        dhcp_identity_responses.push(dhcp_identity_probe(&mut bserial, dhcp_identity_requested)?);
-        for (_, _, serial, _, _, _, _) in &mut extra_clones {
-            dhcp_identity_responses.push(dhcp_identity_probe(serial, dhcp_identity_requested)?);
-        }
-    }
     let dhcp_identity_unique =
         run_dhcp_identity && dhcp_identities_are_unique(&dhcp_identity_responses);
     let identity_validation_verified = identity_validation_verified(
@@ -5056,16 +5120,11 @@ fn run_two_clone(
         process_isolation_scope,
         pair_process_isolation,
     ) = if guest.disk.is_some() {
-        aserial.command("process-start", "PROCESS-STARTED")?;
-        let a_process_isolated = expect_value(&mut aserial, "process-count", "PROCESS-COUNT 1")?;
-        let b_process_isolated = expect_value(&mut bserial, "process-count", "PROCESS-COUNT 0")?;
-        let mut extra_processes_isolated = true;
-        for (_, _, serial, _, _, _, _) in &mut extra_clones {
-            let isolated = expect_value(serial, "process-count", "PROCESS-COUNT 0")?;
-            extra_processes_isolated &= isolated;
-        }
-        let pair_verified = a_process_isolated && b_process_isolated;
-        let verified = pair_verified && extra_processes_isolated;
+        let mut serials = vec![&mut aserial, &mut bserial];
+        serials.extend(extra_clones.iter_mut().map(|clone| &mut clone.2));
+        let isolated = process_isolation_step(&mut serials)?;
+        let pair_verified = isolated[..2].iter().all(|value| *value);
+        let verified = isolated.iter().all(|value| *value);
         (
             Some(verified),
             if verified { "verified" } else { "failed" },
@@ -5835,6 +5894,46 @@ fn dhcp_identity_probe(serial: &mut Serial, requested: bool) -> Result<String, S
     Ok(serial
         .command("dhcp-identity-probe", "DHCP-IDENTITY ")
         .unwrap_or_else(|error| format!("DHCP-IDENTITY FAILED {error}")))
+}
+
+/// Commands between `mac-read` and the process step, with clone N at position N.
+/// Without `--range` and the DHCP identity step it sends nothing.
+fn clone_network_step(
+    serials: &mut [&mut Serial],
+    range: bool,
+    run_dhcp_identity: bool,
+    requested: bool,
+) -> Result<Vec<String>, String> {
+    if range || run_dhcp_identity {
+        for (index, serial) in serials.iter_mut().enumerate() {
+            serial.command(&format!("network-set 10.77.0.{}", index + 10), "NETWORK ")?;
+        }
+    }
+    if !run_dhcp_identity {
+        return Ok(Vec::new());
+    }
+    serials
+        .iter_mut()
+        .map(|serial| dhcp_identity_probe(serial, requested))
+        .collect()
+}
+
+/// Start `/bin/sleep 137` in clone 0, then count it in every clone. Each count
+/// is requested once; a wrong count, such as 0 in clone 0, ends in a serial
+/// timeout.
+fn process_isolation_step(serials: &mut [&mut Serial]) -> Result<Vec<bool>, String> {
+    serials
+        .first_mut()
+        .ok_or("no clone for the process step")?
+        .command("process-start", "PROCESS-STARTED")?;
+    serials
+        .iter_mut()
+        .enumerate()
+        .map(|(index, serial)| {
+            let wanted = format!("PROCESS-COUNT {}", u8::from(index == 0));
+            expect_value(serial, "process-count", &wanted)
+        })
+        .collect()
 }
 
 /// The `dhcp_identity` object of result.json. `probe_replies` come from the DHCP
