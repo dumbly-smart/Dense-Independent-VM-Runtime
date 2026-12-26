@@ -1,11 +1,18 @@
 # Current-host opt-in KVM suite
 
 On 2026-12-26, all 11 ignored live integration tests in `tests/probe.rs` were
-run individually on QEMU 11.1.4 / Linux 6.18.68-1-lts with `/dev/kvm`; all
-passed. They were not run as one bulk command because each probe creates
-large temporary guest RAM and disk artifacts. Temporary artifacts were
-removed after preserving their JSON reports, so the evidence set does not
-consume the host user's quota.
+run individually and then as a serial suite on QEMU 11.1.4 / Linux
+6.18.68-1-lts with `/dev/kvm`; all passed. The validated
+[`serial runner results`](../live-suite-runner/README.md) preserve per-test
+JSON and logs while cleaning each passing test's large temporary guest files.
+
+The runner command is:
+
+```sh
+experiments/live-kvm/run-suite.sh \
+  --out /tmp/densevm-live-suite-results \
+  --tmp-root /home/xtrmn8
+```
 
 | Live test | Saved evidence |
 | --- | --- |

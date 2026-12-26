@@ -272,7 +272,13 @@ specific filtered command below. GitHub Actions runs formatting, Rust tests,
 Clippy, ShellCheck, and all four Python experiment test suites.
 
 ```sh
-cargo test --test probe -- --ignored --nocapture
+# Run the opt-in KVM tests one at a time and save their raw reports.
+mkdir -p "$HOME/densevm-tmp"
+experiments/live-kvm/run-suite.sh \
+  --out results/live-kvm-suite \
+  --tmp-root "$HOME/densevm-tmp"
+
+# Run the separate host-kernel module-release probe on a matching host.
 cargo test all_mismatched_kernel_candidates_fail_before_output_creation -- --ignored
 cargo fmt --all -- --check
 cargo clippy --all-targets -- -D warnings

@@ -388,3 +388,9 @@ merging. Full Rust tests and all KSM Python tests passed.
   time to avoid retaining multiple 256 MiB guest fixtures under the host user
   quota. Their raw reports and exact limits are indexed at
   [`results/2026-12-26/current-kvm-suite/`](../results/2026-12-26/current-kvm-suite/).
+- Added `experiments/live-kvm/run-suite.sh` to run those 11 tests serially,
+  copy each JSON and log, and remove only newly created `densevm-*` scratch
+  directories after a passing test. A failure keeps its scratch output. The
+  runner does not change host KSM or call sudo. Its end-to-end run passed
+  11/11; ShellCheck and `bash -n` passed. See
+  [`results/2026-12-26/live-suite-runner/`](../results/2026-12-26/live-suite-runner/).
