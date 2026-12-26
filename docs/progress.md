@@ -457,6 +457,16 @@ merging. Full Rust tests and all KSM Python tests passed.
   agent is not installed in the guest. The agent's Alpine-only paths, one of
   which would overwrite the Debian root disk, are listed in `debian-guest.md`.
 
+## 2026-12-27 opt-in DHCP identity step
+
+- `densevm probe --dhcp-identity` (default off) runs the DHCP identity step for
+  a prepared guest whose metadata does not declare the identity-validation
+  profile, such as the Debian guest. Only unit and CLI tests cover it; no VM
+  run has used it, and DHCP identity on Debian remains `UNKNOWN`.
+- `result.json` now has a top-level `identity_validation` key, and
+  `identity_validation_verified` is `null` instead of `true` when that check
+  did not run. Earlier results are unchanged. See `debian-guest.md`.
+
 ## Entries consolidated from root progress.md
 
 ### Latest focused increment

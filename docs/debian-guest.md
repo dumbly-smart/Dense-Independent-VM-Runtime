@@ -158,7 +158,7 @@ Lines that decide the result:
 | Line | Read by |
 |---|---|
 | `eth0: leased ADDRESS for N seconds`, on dhcpcd's stderr with exit status 0 | `dhcp_identity_reply`, `guest-init.rs:1490`. Without it the reply is `ERROR DHCP identity: dhcpcd did not obtain a lease: ...`. |
-| `DENSEVM DHCP-IDENTITY VERIFIED 00MACHINE_ID` (34 hex digits), on ttyS0 | `src/probe.rs:4840`, then `dhcp_identities_are_unique`, `src/probe.rs:5617`. The agent sends it (`guest-init.rs:1504`) only if it also captured a DHCP packet with that option 61. |
+| `DENSEVM DHCP-IDENTITY VERIFIED 00MACHINE_ID` (34 hex digits), on ttyS0 | `dhcp_identity_probe`, then `dhcp_identities_are_unique`, both in `src/probe.rs`. The agent sends it (`guest-init.rs:1504`) only if it also captured a DHCP packet with that option 61. |
 
 Outside a guest, the agent's probe function was run once with the packaged
 dhcpcd on a veth pair in an unprivileged network namespace, against a small
@@ -167,10 +167,34 @@ test DHCP server. It got a lease, and the server received the expected option
 was running, and exited 1 when no server answered. dhcpcd ran without its
 privilege separation there, so that part is untested.
 
-The metadata keeps `identity_validation` false, so the host does not run the
-probe and reports DHCP identity as `UNKNOWN`. Before a boot result can set it to
-true, the result text at `src/probe.rs:5442` must change: it always names
-BusyBox `udhcpc`.
+The metadata keeps `identity_validation` false, so by default the host does not
+run the step and reports DHCP identity as `UNKNOWN`. `--dhcp-identity` runs it
+without a metadata change:
+
+```sh
+densevm probe --guest DEBIAN_GUEST_DIR --count 2 --ram-mib 256 --vcpus 1 \
+  --skip-guest-oom --dhcp-identity --out NEW_OUTPUT_DIR
+```
+
+The flag is off by default, needs `--guest`, and cannot be combined with
+`--range`. A guest whose agent has no DHCP profile installed replies `UNKNOWN`.
+With the flag, a failed DHCP step is recorded in `result.json` instead of
+stopping the probe; any status other than `VERIFIED` still makes it exit
+nonzero. No guest has been booted with this flag yet.
+
+### Identity fields in `result.json`
+
+| Field | Meaning |
+|---|---|
+| `identity_validation` | Whether the guest metadata declares the identity-validation profile. `--dhcp-identity` does not change it. |
+| `identity_validation_verified` | Result of the profile's combined SSH host-key and DHCP check. `null` when the profile is not declared, because the check did not run. |
+| `dhcp_identity.requested_by_flag` | Value of `--dhcp-identity`. |
+| `dhcp_identity.status` | `VERIFIED`, `FAILED`, or `UNKNOWN` (not run, or not supported by the guest's agent). |
+
+Results written before 2026-12-27, and `debian13-probe-run-1`, have no top-level
+`identity_validation` key; `jq` prints a missing key as `null`. In those files
+`identity_validation_verified` is `true` even when the check did not run, so
+read it only together with `guest.identity_validation`.
 
 ## Identity steps
 
