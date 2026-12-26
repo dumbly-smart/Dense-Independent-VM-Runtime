@@ -27,18 +27,21 @@ directory because `kernel` and `initramfs.cpio` are missing.
 No signature file was found next to the archive. Trust rests on HTTPS and the
 pinned SHA-512, and `metadata.json` records that limit with every edit made.
 
-## Agent paths that assume the Alpine guest
+## Agent behavior that depends on the guest
 
-All of these are in `experiments/cow-memory/guest-init.rs`.
+All of these are in `experiments/cow-memory/guest-init.rs`. None has run in a
+Debian guest.
 
-BusyBox applets:
-
-| Function | Dependency | Debian consequence |
+| Function | Alpine | Debian |
 |---|---|---|
-| `network_set` | `/bin/busybox ip` | Not in the image's package manifest; `iproute2` is. |
-| `read_vmgenid_reseed_event_count` | `/bin/busybox dmesg` | Same; `util-linux` provides `dmesg`. |
-| `dhcp_identity_probe` | `/bin/busybox udhcpc` | Same; the profile's DHCP client is `systemd-networkd`. |
-| `services` | Process names `init`, `syslogd`, `crond`, `getty` | systemd names itself `systemd`, the login process is `agetty`, and the image has no cron or rsyslog package. |
+| `network_set` | `/bin/busybox ip` | `ip` from `iproute2` |
+| `read_vmgenid_reseed_event_count` | `/bin/busybox dmesg` | `dmesg` from `util-linux` |
+| `dhcp_identity_probe` | `/bin/busybox udhcpc` | No `udhcpc` in the image, so the reply is `ERROR`; see below. |
+| `services` | `SERVICES init= syslogd= crond= getty=` | `SERVICES systemd= journald= networkd= getty=`, chosen when `/etc/debian_version` exists |
+
+`guest_tool_argv` uses BusyBox whenever `/bin/busybox` exists. Otherwise it
+looks for a standalone program in `/usr/sbin`, `/usr/bin`, `/sbin`, and
+`/bin`, and returns an error if there is none.
 
 Files that only the Alpine builder creates:
 
@@ -72,17 +75,50 @@ rule 1 applies. Tests in `tests/guest_protocol.rs` cover the three rules; the
 
 - An installed agent binary, a systemd unit that starts it on ttyS0, the
   modules above, and the `/var/lib/densevm` files.
-- A Debian `services-read` reply. The host accepts only
-  `SERVICES systemd=true journald=true networkd=true getty=true` for
-  `debian-ext4-v1`. The kernel truncates process names to 15 characters, so
-  the names to match are `systemd-journal` and `systemd-network`.
-- A DHCP check for `systemd-networkd`. The host's result text in
-  `src/probe.rs` also names BusyBox `udhcpc` for identity-validation runs.
+- A decision on DHCP identity and on the running SSH server, both below.
+
+## DHCP identity: open question
+
+The agent and the host both require DHCP option 61 to be `00` followed by the
+16 machine-id bytes. In systemd v257, `systemd-networkd` cannot send that:
+
+- `ClientIdentifier=mac` sends `01` and the MAC address.
+- `ClientIdentifier=duid`, the default, sends `ff`, a 4-byte IAID, and a DUID.
+  The default DUID holds a hash of the machine ID, not the ID itself.
+- `SendOption=61:...` adds a second option 61 after the first; the agent's
+  parser reads the first.
+
+So no `.network` setting makes networkd pass the current check, and the
+builder keeps networkd's default. Without `udhcpc`, `dhcp-identity-probe`
+replies `ERROR` when `/etc/densevm-identity-validation` exists. Installing
+Debian's `udhcpc` would test that client, not networkd. Testing networkd needs
+a separate expected identifier in both the agent and `src/probe.rs`, whose
+result text also names BusyBox `udhcpc`.
+
+`sd_id128_get_machine` keeps the first valid machine ID for the life of the
+thread. If networkd reads one before cloning, clones that keep its DUID share
+it until networkd restarts. Whether it does so before the clone's NIC is added
+is unknown. The hostname networkd sends is read when it configures the link.
+
+`network_set` may also conflict with networkd, which removes addresses it does
+not manage when it starts configuring a link.
+
+## Identity steps
+
+Entropy reseed, machine-id, hostname, and SSH host-key rotation use the same
+agent code and the same host sequence for both guests, with no Debian branch.
+
+That sequence rewrites files; it does not restart services. The Debian image
+includes `openssh-server`, and OpenSSH 10.0 loads host keys at startup and
+passes them from memory to each session. If `ssh.service` runs in the template,
+each clone would keep offering the template's key until sshd restarts, while
+`ssh-identity-read` reports the new files as unique. The Alpine profile does
+not start sshd. Fix this before treating the SSH check as valid on Debian.
 
 ## Unknown until a boot test
 
-- Whether `systemd-networkd`, started in the template, uses the clone's new
-  machine ID for its DHCP client identifier or a value cached before cloning.
+- Whether the process names and tool output match what the agent expects.
+- Which DHCP client identifier networkd sends in each clone.
 - Whether the image boots with the reused host kernel, whose modules are not
   in the image, and with the probe's default 256 MiB of RAM.
 - Whether anything besides the agent writes to ttyS0. `ShowStatus=no` stops
