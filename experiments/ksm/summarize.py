@@ -24,6 +24,7 @@ CGROUP_MEMORY_STAT_FIELDS = (
     "sec_pagetables",
 )
 DIVERGENCE_CONTENTS = ("random", "shared")
+ALL_CLONES_SCOPE = "all clones"
 MAX_SETTLE_SECS = 300
 CGROUP_EVENT_FIELDS = ("high", "max", "oom", "oom_kill", "oom_group_kill")
 
@@ -48,7 +49,15 @@ def read_probe(path: Path) -> dict[str, Any]:
         or not isinstance(data.get("divergence_scope"), str)
     ):
         raise ValueError(f"{path} is missing comparable probe configuration")
-    # Results written before these options existed used random content and no settle.
+    # Fields missing from older results take the defaults: divergence_all false,
+    # divergence_content random, settle_secs 0. The probe records --divergence-all
+    # only as divergence_scope, so a missing divergence_all is true when that scope
+    # is "all clones"; defaulting it to false would contradict the recorded run.
+    divergence_all = data.setdefault(
+        "divergence_all", data["divergence_scope"] == ALL_CLONES_SCOPE
+    )
+    if type(divergence_all) is not bool:
+        raise ValueError(f"{path} has invalid divergence_all")
     if data.setdefault("divergence_content", "random") not in DIVERGENCE_CONTENTS:
         raise ValueError(f"{path} has invalid divergence_content")
     settle_secs = data.setdefault("settle_secs", 0)
@@ -300,6 +309,7 @@ def summarize(control_path: Path, ksm_path: Path) -> dict[str, Any]:
         ("guest RAM MiB", control.get("guest_ram_mib"), with_ksm.get("guest_ram_mib")),
         ("divergence pages", control.get("ram_divergence_pages"), with_ksm.get("ram_divergence_pages")),
         ("divergence scope", control.get("divergence_scope"), with_ksm.get("divergence_scope")),
+        ("divergence all", control["divergence_all"], with_ksm["divergence_all"]),
         ("divergence content", control["divergence_content"], with_ksm["divergence_content"]),
         ("settle seconds", control["settle_secs"], with_ksm["settle_secs"]),
         ("guest provenance", control.get("guest"), with_ksm.get("guest")),
@@ -348,6 +358,7 @@ def summarize(control_path: Path, ksm_path: Path) -> dict[str, Any]:
             "guest_ram_mib": control["guest_ram_mib"],
             "divergence_pages": control["ram_divergence_pages"],
             "divergence_scope": control["divergence_scope"],
+            "divergence_all": control["divergence_all"],
             "divergence_content": control["divergence_content"],
             "settle_secs": control["settle_secs"],
             "guest": control["guest"],
