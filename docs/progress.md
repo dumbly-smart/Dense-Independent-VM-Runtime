@@ -372,3 +372,9 @@ merging. Full Rust tests and all KSM Python tests passed.
   isolation, not every device or host failure mode. The raw JSON and
   reproduction details are in
   [`results/2026-12-26/guest-crash-current/`](../results/2026-12-26/guest-crash-current/).
+- Re-ran the RTC alarm test with QEMU `clock=vm`. Both running guests received
+  their five-second alarm; after both were paused for seven seconds, each
+  received `RTC_AF` and one alarm interrupt after resume. This is one
+  synthetic-guest sample in one clock mode, not exact interrupt-timing
+  evidence. Raw output and reproduction details are in
+  [`results/2026-12-26/rtc-alarm-current/`](../results/2026-12-26/rtc-alarm-current/).
