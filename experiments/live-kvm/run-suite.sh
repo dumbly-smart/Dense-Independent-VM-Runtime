@@ -70,12 +70,6 @@ case "$out/" in
     exit 2
     ;;
 esac
-if [[ -e "$out" ]]; then
-  printf 'output path already exists: %s\n' "$out" >&2
-  exit 2
-fi
-mkdir -p "$out"
-
 tests=(
   two_clones_resume_and_isolate_ram_and_disk
   clones_report_independent_vcpu_register_snapshots
@@ -100,6 +94,11 @@ if [[ -n "$only_test" ]]; then
   fi
   tests=("$only_test")
 fi
+if [[ -e "$out" ]]; then
+  printf 'output path already exists: %s\n' "$out" >&2
+  exit 2
+fi
+mkdir -p "$out"
 
 statuses="$out/status.tsv"
 failed=0
