@@ -1408,6 +1408,102 @@ fn capture_dhcp_client_identifier(
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) enum DhcpClient {
+    Udhcpc,
+    Dhcpcd,
+}
+
+fn hex_bytes(bytes: &[u8], separator: &str) -> String {
+    bytes
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect::<Vec<_>>()
+        .join(separator)
+}
+
+/// Client and full command line for one bounded DHCP exchange on eth0. dhcpcd
+/// is used only in a guest without `udhcpc`.
+pub(crate) fn dhcp_client_argv(
+    root: &Path,
+    client_id: &[u8],
+    script: &str,
+) -> std::io::Result<(DhcpClient, Vec<String>)> {
+    let missing = match guest_tool_argv(root, "udhcpc") {
+        Ok(mut argv) => {
+            let option = format!("0x3d:{}", hex_bytes(client_id, ""));
+            argv.extend(
+                [
+                    "-i", "eth0", "-f", "-n", "-q", "-t", "1", "-T", "2", "-x", &option, "-s",
+                    script,
+                ]
+                .map(str::to_owned),
+            );
+            return Ok((DhcpClient::Udhcpc, argv));
+        }
+        Err(error) => error,
+    };
+    let Ok(mut argv) = guest_tool_argv(root, "dhcpcd") else {
+        return Err(missing);
+    };
+    // The image's DHCP service already runs dhcpcd on eth0 with --ipv4only.
+    // With that flag here, dhcpcd would pass its arguments to the service and
+    // exit 0 without a lease; --noipv6 also means IPv4 only, but selects a
+    // separate control socket. Without --nobackground, --timeout is honored;
+    // 8 seconds plus the capture stays below the host's 12-second limit.
+    let option = format!("--clientid={}", hex_bytes(client_id, ":"));
+    argv.extend(
+        [
+            "--oneshot",
+            "--noipv6",
+            "--noipv4ll",
+            "--noarp",
+            "--timeout",
+            "8",
+            "--script",
+            script,
+            &option,
+            "eth0",
+        ]
+        .map(str::to_owned),
+    );
+    Ok((DhcpClient::Dhcpcd, argv))
+}
+
+/// Reply to `dhcp-identity-probe`: VERIFIED needs both a lease and a captured
+/// packet with the expected identifier.
+pub(crate) fn dhcp_identity_reply(
+    client: DhcpClient,
+    success: bool,
+    stderr: &str,
+    captured: std::io::Result<bool>,
+    client_id_hex: &str,
+) -> std::io::Result<String> {
+    match client {
+        DhcpClient::Udhcpc if !success => {
+            return Err(std::io::Error::other(format!(
+                "BusyBox udhcpc did not obtain a lease: {stderr}"
+            )));
+        }
+        // dhcpcd can exit 0 without a lease, so its log line is required too.
+        DhcpClient::Dhcpcd
+            if !success || !stderr.lines().any(|line| line.starts_with("eth0: leased ")) =>
+        {
+            return Err(std::io::Error::other(format!(
+                "dhcpcd did not obtain a lease: {}",
+                stderr.lines().collect::<Vec<_>>().join("; ")
+            )));
+        }
+        _ => {}
+    }
+    if !captured? {
+        return Err(std::io::Error::other(
+            "DHCP packet did not contain the clone machine-id client identifier",
+        ));
+    }
+    Ok(format!("DHCP-IDENTITY VERIFIED {client_id_hex}"))
+}
+
 fn dhcp_identity_probe() -> std::io::Result<String> {
     if !std::path::Path::new("/etc/densevm-identity-validation").exists() {
         return Ok("DHCP-IDENTITY UNKNOWN test profile is not installed".to_string());
@@ -1416,38 +1512,28 @@ fn dhcp_identity_probe() -> std::io::Result<String> {
     let machine_id = machine_id.trim();
     let client_id = machine_id_client_identifier(machine_id)
         .map_err(|error| std::io::Error::new(std::io::ErrorKind::InvalidInput, error))?;
-    let client_id_hex = client_id
-        .iter()
-        .map(|byte| format!("{byte:02x}"))
-        .collect::<String>();
+    let client_id_hex = hex_bytes(&client_id, "");
     let socket = dhcp_packet_socket("eth0")?;
     let script = "/var/lib/densevm/dhcp-noop.sh";
     fs::write(script, "#!/bin/sh\nexit 0\n")?;
     fs::set_permissions(script, fs::Permissions::from_mode(0o700))?;
-    let option = format!("0x3d:{client_id_hex}");
     // systemd-networkd is no substitute here: it cannot send this identifier.
     // See docs/debian-guest.md.
-    let output = guest_tool("udhcpc")?
-        .args([
-            "-i", "eth0", "-f", "-n", "-q", "-t", "1", "-T", "2", "-x", &option, "-s", script,
-        ])
+    let (client, argv) = dhcp_client_argv(Path::new("/"), &client_id, script)?;
+    let output = std::process::Command::new(&argv[0])
+        .args(&argv[1..])
         .output()?;
     let captured = capture_dhcp_client_identifier(socket, &client_id, Duration::from_secs(2));
     unsafe {
         close(socket);
     }
-    if !output.status.success() {
-        return Err(std::io::Error::other(format!(
-            "BusyBox udhcpc did not obtain a lease: {}",
-            String::from_utf8_lossy(&output.stderr)
-        )));
-    }
-    if !captured? {
-        return Err(std::io::Error::other(
-            "DHCP packet did not contain the clone machine-id client identifier",
-        ));
-    }
-    Ok(format!("DHCP-IDENTITY VERIFIED {client_id_hex}"))
+    dhcp_identity_reply(
+        client,
+        output.status.success(),
+        &String::from_utf8_lossy(&output.stderr),
+        captured,
+        &client_id_hex,
+    )
 }
 
 fn set_identity(value: &str) -> std::io::Result<()> {
