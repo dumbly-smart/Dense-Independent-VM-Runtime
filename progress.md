@@ -434,3 +434,11 @@ For a complete beginner-to-technical explanation, read
   This isolates overlay allocation from the VM probe's full-disk validation
   write, but is not guest-device evidence. Details and raw JSON:
   `results/2026-12-26/disk-cow-controlled/README.md`.
+
+- Extended the qcow2 probe with sparse 4 KiB writes distributed across selected
+  64 KiB clusters. At 100% cluster coverage, 4 MiB of sectors were written
+  while A allocated 67,379,200 bytes; B remained at 200,704 bytes and the base
+  hash stayed unchanged. This exposes cluster-level allocation amplification
+  for this layout, not a universal write-to-storage ratio. The probe unit tests,
+  a fresh 1 MiB QEMU smoke run, and the pushed GitHub workflow passed. Results
+  and reproduction: `results/2026-12-26/disk-cow-controlled/README.md`.
