@@ -1,3 +1,4 @@
+import argparse
 import json
 import subprocess
 import tempfile
@@ -9,6 +10,7 @@ from unittest.mock import patch
 from experiments.configurable_ram.repeat import (
     aggregate_runs,
     build_command,
+    divergence_percent,
     main,
     parse_mem_available_kib,
     required_mem_available_kib,
@@ -57,12 +59,34 @@ class RepeatRunnerTests(unittest.TestCase):
             vcpus=2,
             ram_mib=512,
             skip_guest_oom=True,
+            divergence_percent=25,
         )
         self.assertEqual(command[1], "probe")
         self.assertIn("--count", command)
         self.assertIn("--vcpus", command)
         self.assertIn("--ram-mib", command)
+        self.assertEqual(command[command.index("--divergence-percent") + 1], "25")
         self.assertIn("--skip-guest-oom", command)
+
+    def test_uses_synthetic_guest_when_no_fixture_is_supplied(self):
+        command = build_command(
+            binary=Path("densevm"),
+            guest=None,
+            out=Path("run"),
+            count=8,
+            vcpus=1,
+            ram_mib=256,
+            skip_guest_oom=True,
+            divergence_percent=100,
+        )
+        self.assertNotIn("--guest", command)
+        self.assertEqual(command[command.index("--divergence-percent") + 1], "100")
+
+    def test_validates_divergence_percentage_range(self):
+        self.assertEqual(divergence_percent("0"), 0)
+        self.assertEqual(divergence_percent("100"), 100)
+        with self.assertRaisesRegex(argparse.ArgumentTypeError, "from 0 through 100"):
+            divergence_percent("101")
 
     def test_summarizes_aggregate_metrics_without_guest_identity_values(self):
         result = {
@@ -232,6 +256,74 @@ class RepeatRunnerTests(unittest.TestCase):
             run.assert_not_called()
             summary = json.loads((output / "summary.json").read_text(encoding="utf-8"))
             self.assertEqual(summary["runs"][0]["status"], "blocked-disk-preflight")
+
+    def test_runner_can_discard_only_large_artifacts_after_a_successful_result(self):
+        result = {
+            "effective_ram_divergence_percent": 50,
+            "ram_divergence_bytes": 16 * 1024 * 1024,
+            "clones": {"count": 2, "time_to_count_resumed_ms": 500},
+            "baseline": {
+                "time_to_count_ready_ms": 800,
+                "vms": [{"memory": {"pss_kib": 100}}, {"memory": {"pss_kib": 100}}],
+            },
+            "snapshots": {
+                "before_divergence": {
+                    "clones": [
+                        {"memory": {"pss_kib": 50}, "ram_mapping": {"private_dirty_kib": 10}},
+                        {"memory": {"pss_kib": 50}, "ram_mapping": {"private_dirty_kib": 10}},
+                    ]
+                },
+                "after_divergence": {
+                    "clones": [
+                        {"memory": {"pss_kib": 80}, "ram_mapping": {"private_dirty_kib": 40}},
+                        {"memory": {"pss_kib": 50}, "ram_mapping": {"private_dirty_kib": 10}},
+                    ]
+                },
+            },
+        }
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            guest = root / "guest"
+            guest.mkdir()
+            binary = root / "densevm"
+            binary.write_text("placeholder", encoding="utf-8")
+            binary.chmod(0o755)
+            output = root / "output"
+            argv = [
+                "--guest", str(guest), "--binary", str(binary), "--count", "2",
+                "--ram-mib", "128", "--repeats", "1", "--divergence-percent", "50",
+                "--discard-run-artifacts", "--out", str(output),
+            ]
+
+            def fake_run(command, **_kwargs):
+                run_dir = Path(command[command.index("--out") + 1])
+                run_dir.mkdir()
+                (run_dir / "result.json").write_text(json.dumps(result), encoding="utf-8")
+                (run_dir / "memory.img").write_bytes(b"large")
+                (run_dir / "machine-state").write_bytes(b"state")
+                return subprocess.CompletedProcess(command, 0)
+
+            with (
+                patch(
+                    "experiments.configurable_ram.repeat.parse_mem_available_kib",
+                    return_value=9_000_000,
+                ),
+                patch("experiments.configurable_ram.repeat.subprocess.run", side_effect=fake_run),
+            ):
+                self.assertEqual(main(argv), 0)
+
+            run_dir = output / "repeat-01"
+            self.assertEqual([path.name for path in run_dir.iterdir()], ["result.json"])
+            summary = json.loads((output / "summary.json").read_text(encoding="utf-8"))
+            run = summary["runs"][0]
+            self.assertEqual(run["status"], "passed")
+            self.assertTrue(run["artifacts_discarded"])
+            self.assertEqual(run["measurements"]["divergence_percent"], 50)
+            self.assertEqual(run["measurements"]["clone_pss_delta_kib"], 30)
+            self.assertEqual(
+                summary["aggregate"]["metrics"]["clone_ram_private_dirty_delta_kib"]["median"],
+                30,
+            )
 
 
 if __name__ == "__main__":

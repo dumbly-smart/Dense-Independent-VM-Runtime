@@ -53,27 +53,29 @@ def parse_mem_available_kib(meminfo: str) -> int:
 
 def build_command(
     binary: Path,
-    guest: Path,
+    guest: Path | None,
     out: Path,
     count: int,
     vcpus: int,
     ram_mib: int,
     skip_guest_oom: bool,
+    divergence_percent: int = 0,
 ) -> list[str]:
-    command = [
-        str(binary),
-        "probe",
-        "--guest",
-        str(guest),
+    command = [str(binary), "probe"]
+    if guest is not None:
+        command.extend(["--guest", str(guest)])
+    command.extend([
         "--count",
         str(count),
         "--vcpus",
         str(vcpus),
         "--ram-mib",
         str(ram_mib),
+        "--divergence-percent",
+        str(divergence_percent),
         "--out",
         str(out),
-    ]
+    ])
     if skip_guest_oom:
         command.append("--skip-guest-oom")
     return command
@@ -110,11 +112,24 @@ def summarize_result(result: dict[str, Any]) -> dict[str, Any]:
         "clone_resume_ms": result.get("clones", {}).get("time_to_count_resumed_ms"),
         "clone_pss_before_kib": total(before, "memory", "pss_kib"),
         "clone_pss_after_kib": total(after, "memory", "pss_kib"),
+        "clone_pss_delta_kib": (
+            total(after, "memory", "pss_kib") - total(before, "memory", "pss_kib")
+            if total(after, "memory", "pss_kib") is not None
+            and total(before, "memory", "pss_kib") is not None
+            else None
+        ),
         "clone_ram_private_dirty_before_kib": total(
             before, "ram_mapping", "private_dirty_kib"
         ),
         "clone_ram_private_dirty_after_kib": total(
             after, "ram_mapping", "private_dirty_kib"
+        ),
+        "clone_ram_private_dirty_delta_kib": (
+            total(after, "ram_mapping", "private_dirty_kib")
+            - total(before, "ram_mapping", "private_dirty_kib")
+            if total(after, "ram_mapping", "private_dirty_kib") is not None
+            and total(before, "ram_mapping", "private_dirty_kib") is not None
+            else None
         ),
         "template_ram_resident_kib": (
             template.get("memory_file_resident_bytes", 0) // 1024
@@ -134,7 +149,20 @@ def summarize_result(result: dict[str, Any]) -> dict[str, Any]:
             "template_unchanged": result.get("template_ram_unchanged"),
             "sibling_survival": result.get("b_survives_a_kill"),
         },
+        "divergence_percent": result.get("effective_ram_divergence_percent"),
+        "divergence_bytes": result.get("ram_divergence_bytes"),
     }
+
+
+def discard_large_run_artifacts(run_dir: Path) -> None:
+    """Keep result.json and remove only sibling files created by this run."""
+    for child in run_dir.iterdir():
+        if child.name == "result.json":
+            continue
+        if child.is_dir() and not child.is_symlink():
+            shutil.rmtree(child)
+        else:
+            child.unlink()
 
 
 def write_summary(path: Path, summary: dict[str, Any]) -> None:
@@ -156,8 +184,10 @@ def aggregate_runs(runs: list[dict[str, Any]]) -> dict[str, Any]:
         "clone_resume_ms",
         "clone_pss_before_kib",
         "clone_pss_after_kib",
+        "clone_pss_delta_kib",
         "clone_ram_private_dirty_before_kib",
         "clone_ram_private_dirty_after_kib",
+        "clone_ram_private_dirty_delta_kib",
         "template_ram_resident_kib",
         "baseline_disk_bytes",
         "clone_overlay_bytes",
@@ -187,10 +217,20 @@ def positive_int(value: str) -> int:
     return parsed
 
 
+def divergence_percent(value: str) -> int:
+    try:
+        parsed = int(value)
+    except ValueError as error:
+        raise argparse.ArgumentTypeError("must be an integer from 0 through 100") from error
+    if not 0 <= parsed <= 100:
+        raise argparse.ArgumentTypeError("must be from 0 through 100")
+    return parsed
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--guest", type=Path, required=True, help="prepared guest fixture"
+        "--guest", type=Path, help="prepared guest fixture; omit to use DenseVM's synthetic guest"
     )
     parser.add_argument(
         "--out", type=Path, required=True, help="new directory for all run records"
@@ -200,7 +240,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--vcpus", type=positive_int, default=1)
     parser.add_argument("--ram-mib", type=positive_int, required=True)
     parser.add_argument("--repeats", type=positive_int, default=3)
+    parser.add_argument("--divergence-percent", type=divergence_percent, default=0)
     parser.add_argument("--skip-guest-oom", action="store_true")
+    parser.add_argument(
+        "--discard-run-artifacts",
+        action="store_true",
+        help="after a successful run, retain result.json and the runner log but remove VM RAM/disk artifacts",
+    )
     args = parser.parse_args(argv)
 
     if not 2 <= args.count <= 32:
@@ -213,7 +259,7 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--repeats must be from 1 through 32")
     if not args.binary.is_file() or not os.access(args.binary, os.X_OK):
         parser.error(f"DenseVM binary is not executable: {args.binary}")
-    if not args.guest.is_dir():
+    if args.guest is not None and not args.guest.is_dir():
         parser.error(f"guest fixture is not a directory: {args.guest}")
 
     out = args.out.resolve()
@@ -229,9 +275,11 @@ def main(argv: list[str] | None = None) -> int:
         "count": args.count,
         "vcpus": args.vcpus,
         "ram_mib": args.ram_mib,
+        "divergence_percent": args.divergence_percent,
+        "discard_run_artifacts": args.discard_run_artifacts,
         "required_mem_available_kib": required,
         "required_disk_free_bytes_per_run": required_disk,
-        "guest": str(args.guest.resolve()),
+        "guest": str(args.guest.resolve()) if args.guest is not None else None,
         "binary": str(args.binary.resolve()),
         "runs": [],
     }
@@ -269,12 +317,13 @@ def main(argv: list[str] | None = None) -> int:
         run_dir = out / f"repeat-{index:02d}"
         command = build_command(
             args.binary.resolve(),
-            args.guest.resolve(),
+            args.guest.resolve() if args.guest is not None else None,
             run_dir,
             args.count,
             args.vcpus,
             args.ram_mib,
             args.skip_guest_oom,
+            args.divergence_percent,
         )
         log_path = out / f"repeat-{index:02d}.log"
         run["command"] = command
@@ -312,6 +361,10 @@ def main(argv: list[str] | None = None) -> int:
             run["status"] = "missing-result"
             run["reason"] = "DenseVM exited successfully without writing result.json"
         write_summary(summary_path, summary)
+        if run["status"] == "passed" and args.discard_run_artifacts:
+            discard_large_run_artifacts(run_dir)
+            run["artifacts_discarded"] = True
+            write_summary(summary_path, summary)
         print(f"repeat {index}/{args.repeats}: {run['status']} ({log_path})")
         if completed.returncode != 0 or run["status"] != "passed":
             return completed.returncode or 1
