@@ -604,6 +604,32 @@ struct LaunchConfig<'a> {
     rtc_clock: Option<RtcClock>,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum PreparedGuestKind {
+    Alpine,
+    Debian,
+}
+
+impl PreparedGuestKind {
+    fn from_metadata(metadata: &Value) -> Result<Self, String> {
+        match metadata["kind"].as_str() {
+            Some("alpine-ext4-v1") => Ok(Self::Alpine),
+            Some("debian-ext4-v1") => Ok(Self::Debian),
+            _ => Err("unsupported prepared guest kind".into()),
+        }
+    }
+
+    /// The exact `services-read` reply that marks the distribution as ready.
+    /// The Debian reply is a contract the guest agent does not implement yet;
+    /// see docs/debian-guest.md.
+    fn expected_services(self) -> &'static str {
+        match self {
+            Self::Alpine => "SERVICES init=true syslogd=true crond=true getty=true",
+            Self::Debian => "SERVICES systemd=true journald=true networkd=true getty=true",
+        }
+    }
+}
+
 fn prepare_guest(
     out: &Path,
     guest_dir: Option<&Path>,
@@ -617,9 +643,7 @@ fn prepare_guest(
             &fs::read(directory.join("metadata.json")).map_err(|e| e.to_string())?,
         )
         .map_err(|e| e.to_string())?;
-        if metadata["kind"] != "alpine-ext4-v1" {
-            return Err("unsupported prepared guest kind".into());
-        }
+        PreparedGuestKind::from_metadata(&metadata)?;
         for (file, key) in [
             ("kernel", "kernel_sha256"),
             ("initramfs.cpio", "initramfs_sha256"),
@@ -1211,6 +1235,37 @@ mod login_tests {
             sibling_divergence_commands(shared, 0, 169),
             ["ram-shared-pages 0 165", "ram-write-pages 0 169"]
         );
+    }
+
+    #[test]
+    fn prepared_guest_kinds_have_their_own_service_checks() {
+        let alpine = PreparedGuestKind::from_metadata(&json!({"kind":"alpine-ext4-v1"})).unwrap();
+        assert_eq!(alpine, PreparedGuestKind::Alpine);
+        assert_eq!(
+            alpine.expected_services(),
+            "SERVICES init=true syslogd=true crond=true getty=true"
+        );
+        let debian = PreparedGuestKind::from_metadata(&json!({"kind":"debian-ext4-v1"})).unwrap();
+        assert_eq!(debian, PreparedGuestKind::Debian);
+        assert_eq!(
+            debian.expected_services(),
+            "SERVICES systemd=true journald=true networkd=true getty=true"
+        );
+    }
+
+    #[test]
+    fn rejects_unknown_prepared_guest_kinds() {
+        for metadata in [
+            json!({"kind":"debian-ext4-v2"}),
+            json!({"kind":"synthetic-initramfs"}),
+            json!({"kind":null}),
+            json!({}),
+        ] {
+            assert_eq!(
+                PreparedGuestKind::from_metadata(&metadata).unwrap_err(),
+                "unsupported prepared guest kind"
+            );
+        }
     }
 
     #[test]
@@ -4182,6 +4237,8 @@ fn run_two_clone(
     let mut template_qmp = template.qmp()?;
     template_serial.command("sync", "SYNCED")?;
     let distribution = if guest.disk.is_some() {
+        let expected_services =
+            PreparedGuestKind::from_metadata(&guest.metadata)?.expected_services();
         let services = template_serial.command("services-read", "SERVICES ")?;
         let login = login_prompt(
             template
@@ -4189,7 +4246,7 @@ fn run_two_clone(
                 .as_mut()
                 .ok_or("missing login console")?,
         )?;
-        if services != "SERVICES init=true syslogd=true crond=true getty=true" || !login {
+        if services != expected_services || !login {
             return Err(format!(
                 "distribution checkpoint is not ready: {services}; login_prompt={login}"
             ));
