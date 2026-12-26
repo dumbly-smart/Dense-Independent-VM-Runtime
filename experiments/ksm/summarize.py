@@ -23,6 +23,8 @@ CGROUP_MEMORY_STAT_FIELDS = (
     "pagetables",
     "sec_pagetables",
 )
+DIVERGENCE_CONTENTS = ("random", "shared")
+MAX_SETTLE_SECS = 300
 CGROUP_EVENT_FIELDS = ("high", "max", "oom", "oom_kill", "oom_group_kill")
 
 
@@ -46,6 +48,12 @@ def read_probe(path: Path) -> dict[str, Any]:
         or not isinstance(data.get("divergence_scope"), str)
     ):
         raise ValueError(f"{path} is missing comparable probe configuration")
+    # Results written before these options existed used random content and no settle.
+    if data.setdefault("divergence_content", "random") not in DIVERGENCE_CONTENTS:
+        raise ValueError(f"{path} has invalid divergence_content")
+    settle_secs = data.setdefault("settle_secs", 0)
+    if type(settle_secs) is not int or not 0 <= settle_secs <= MAX_SETTLE_SECS:
+        raise ValueError(f"{path} has invalid settle_secs")
     host = data.get("host")
     guest = data.get("guest")
     if (
@@ -292,6 +300,8 @@ def summarize(control_path: Path, ksm_path: Path) -> dict[str, Any]:
         ("guest RAM MiB", control.get("guest_ram_mib"), with_ksm.get("guest_ram_mib")),
         ("divergence pages", control.get("ram_divergence_pages"), with_ksm.get("ram_divergence_pages")),
         ("divergence scope", control.get("divergence_scope"), with_ksm.get("divergence_scope")),
+        ("divergence content", control["divergence_content"], with_ksm["divergence_content"]),
+        ("settle seconds", control["settle_secs"], with_ksm["settle_secs"]),
         ("guest provenance", control.get("guest"), with_ksm.get("guest")),
         ("QEMU version", control.get("qemu_version"), with_ksm.get("qemu_version")),
         ("kernel version", control.get("kernel_version"), with_ksm.get("kernel_version")),
@@ -338,6 +348,8 @@ def summarize(control_path: Path, ksm_path: Path) -> dict[str, Any]:
             "guest_ram_mib": control["guest_ram_mib"],
             "divergence_pages": control["ram_divergence_pages"],
             "divergence_scope": control["divergence_scope"],
+            "divergence_content": control["divergence_content"],
+            "settle_secs": control["settle_secs"],
             "guest": control["guest"],
             "qemu_version": control["qemu_version"],
             "kernel_version": control["kernel_version"],

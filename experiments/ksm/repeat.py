@@ -115,6 +115,23 @@ def summarize_by_arm_order(trials: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def build_pair_command(args: argparse.Namespace, temp_out: Path, arm_order: str) -> list[str]:
+    """Build one run.sh invocation; both arms of the pair share these options."""
+    command = [
+        str(RUNNER), "--out", str(temp_out), "--count", str(args.count),
+        "--divergence-percent", str(args.divergence_percent),
+        "--divergence-content", args.divergence_content,
+        "--settle-secs", str(args.settle_secs),
+    ]
+    if args.guest:
+        command += ["--guest", str(args.guest.resolve())]
+    if args.sudo_ksm:
+        command.append("--sudo-ksm")
+    if arm_order == "ksm-first":
+        command.append("--ksm-first")
+    return command
+
+
 def write_json(path: Path, value: Any) -> None:
     path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n")
 
@@ -147,15 +164,22 @@ def copy_available_probe_results(temp_out: Path, trial_dir: Path) -> None:
             shutil.copy2(source, trial_dir / f"{arm}-result.json")
 
 
-def main() -> int:
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True, help="new evidence directory")
     parser.add_argument("--runs", type=int, default=5, help="number of independent pairs (2..20)")
     parser.add_argument("--count", type=int, default=2, help="clones per pair (2..32)")
     parser.add_argument("--divergence-percent", type=int, default=0)
+    parser.add_argument("--divergence-content", choices=("random", "shared"), default="random", help="content written by the divergence step")
+    parser.add_argument("--settle-secs", type=int, default=0, help="sleep before each clone snapshot (0..300)")
     parser.add_argument("--guest", type=Path)
     parser.add_argument("--sudo-ksm", action="store_true", help="allow run.sh to sudo only for sysfs writes")
     parser.add_argument("--alternate-order", action="store_true", help="alternate control-first and KSM-first across pairs")
+    return parser
+
+
+def main() -> int:
+    parser = build_parser()
     args = parser.parse_args()
     out = args.out.resolve()
     if not 2 <= args.runs <= 20:
@@ -164,6 +188,8 @@ def main() -> int:
         parser.error("--count must be from 2 through 32")
     if not 0 <= args.divergence_percent <= 100:
         parser.error("--divergence-percent must be from 0 through 100")
+    if not 0 <= args.settle_secs <= 300:
+        parser.error("--settle-secs must be from 0 through 300")
     if out.exists():
         parser.error(f"output path already exists: {out}")
     out.mkdir(parents=True)
@@ -174,6 +200,8 @@ def main() -> int:
         "runs_requested": args.runs,
         "clone_count": args.count,
         "divergence_percent": args.divergence_percent,
+        "divergence_content": args.divergence_content,
+        "settle_secs": args.settle_secs,
         "guest": str(args.guest.resolve()) if args.guest else None,
         "sudo_ksm_requested": args.sudo_ksm,
         "arm_order_mode": "alternating-control-first-then-ksm-first" if args.alternate_order else "control-first",
@@ -188,16 +216,7 @@ def main() -> int:
         trial_dir.mkdir()
         with tempfile.TemporaryDirectory(prefix=f"densevm-ksm-{index:02d}-") as temporary:
             temp_out = Path(temporary) / "pair"
-            command = [
-                str(RUNNER), "--out", str(temp_out), "--count", str(args.count),
-                "--divergence-percent", str(args.divergence_percent),
-            ]
-            if args.guest:
-                command += ["--guest", str(args.guest.resolve())]
-            if args.sudo_ksm:
-                command.append("--sudo-ksm")
-            if arm_order == "ksm-first":
-                command.append("--ksm-first")
+            command = build_pair_command(args, temp_out, arm_order)
             print(f"\n=== {label}/{args.runs} ({arm_order}) ===", flush=True)
             completed = subprocess.CompletedProcess(
                 command,

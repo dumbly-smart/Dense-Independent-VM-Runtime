@@ -4,7 +4,8 @@ set -uo pipefail
 usage() {
   cat <<'USAGE'
 Usage: experiments/ksm/run.sh --out DIR [--count N] [--guest DIR]
-       [--divergence-percent 0..100] [--include-guest-oom] [--check-only]
+       [--divergence-percent 0..100] [--divergence-content random|shared]
+       [--settle-secs 0..300] [--include-guest-oom] [--check-only]
        [--sudo-ksm] [--ksm-first]
 
 Runs matched template-COW and template-COW-plus-KSM probes. The output path
@@ -19,6 +20,8 @@ USAGE
 out=
 count=2
 divergence_percent=0
+divergence_content=random
+settle_secs=0
 guest=
 skip_guest_oom=1
 check_only=0
@@ -30,6 +33,8 @@ while (($#)); do
     --count) (($# >= 2)) || { usage >&2; exit 2; }; count=$2; shift 2 ;;
     --guest) (($# >= 2)) || { usage >&2; exit 2; }; guest=$2; shift 2 ;;
     --divergence-percent) (($# >= 2)) || { usage >&2; exit 2; }; divergence_percent=$2; shift 2 ;;
+    --divergence-content) (($# >= 2)) || { usage >&2; exit 2; }; divergence_content=$2; shift 2 ;;
+    --settle-secs) (($# >= 2)) || { usage >&2; exit 2; }; settle_secs=$2; shift 2 ;;
     --include-guest-oom) skip_guest_oom=0; shift ;;
     --check-only) check_only=1; shift ;;
     --sudo-ksm) sudo_ksm=1; shift ;;
@@ -52,6 +57,12 @@ fi
 divergence_number=$((10#$divergence_percent))
 if ((divergence_number > 100)); then
   echo '--divergence-percent must be an integer from 0 through 100' >&2; exit 2
+fi
+if [[ "$divergence_content" != random && "$divergence_content" != shared ]]; then
+  echo '--divergence-content must be random or shared' >&2; exit 2
+fi
+if [[ ! "$settle_secs" =~ ^[0-9]{1,3}$ ]] || ((10#$settle_secs > 300)); then
+  echo '--settle-secs must be an integer from 0 through 300' >&2; exit 2
 fi
 if ((check_only == 0)) && [[ -z "$out" ]]; then
   echo '--out is required unless --check-only is used' >&2; exit 2
@@ -95,6 +106,7 @@ if ((check_only)); then
     KSM_PREFLIGHT_BIN=$densevm_bin KSM_PREFLIGHT_COUNT=$count \
     KSM_PREFLIGHT_WRITE_MODE=$write_mode \
     KSM_PREFLIGHT_DIVERGENCE=$divergence_percent \
+    KSM_PREFLIGHT_CONTENT=$divergence_content KSM_PREFLIGHT_SETTLE=$settle_secs \
     KSM_PREFLIGHT_ARM_ORDER=$arm_order \
     KSM_PREFLIGHT_CGROUP_PARENT=${DENSEVM_CGROUP_PARENT_PATH:-} python3 - <<'PY'
 import json, os
@@ -111,6 +123,8 @@ print(json.dumps({
     "arm_order": os.environ["KSM_PREFLIGHT_ARM_ORDER"],
     "clone_count": int(os.environ["KSM_PREFLIGHT_COUNT"]),
     "divergence_percent": int(os.environ["KSM_PREFLIGHT_DIVERGENCE"]),
+    "divergence_content": os.environ["KSM_PREFLIGHT_CONTENT"],
+    "settle_secs": int(os.environ["KSM_PREFLIGHT_SETTLE"]),
 }, indent=2))
 PY
   exit 0
@@ -126,6 +140,7 @@ KSM_PREFLIGHT_STATUS=$status KSM_PREFLIGHT_REASON=$reason \
   KSM_PREFLIGHT_BIN=$densevm_bin KSM_PREFLIGHT_COUNT=$count \
   KSM_PREFLIGHT_WRITE_MODE=$write_mode \
   KSM_PREFLIGHT_DIVERGENCE=$divergence_percent KSM_PREFLIGHT_GUEST=$guest \
+  KSM_PREFLIGHT_CONTENT=$divergence_content KSM_PREFLIGHT_SETTLE=$settle_secs \
   KSM_PREFLIGHT_SKIP_OOM=$skip_guest_oom \
   KSM_PREFLIGHT_ARM_ORDER=$arm_order \
   KSM_PREFLIGHT_CGROUP_PARENT=${DENSEVM_CGROUP_PARENT_PATH:-} \
@@ -144,6 +159,8 @@ print(json.dumps({
     "arm_order": os.environ["KSM_PREFLIGHT_ARM_ORDER"],
     "clone_count": int(os.environ["KSM_PREFLIGHT_COUNT"]),
     "divergence_percent": int(os.environ["KSM_PREFLIGHT_DIVERGENCE"]),
+    "divergence_content": os.environ["KSM_PREFLIGHT_CONTENT"],
+    "settle_secs": int(os.environ["KSM_PREFLIGHT_SETTLE"]),
     "guest": os.environ["KSM_PREFLIGHT_GUEST"] or None,
     "guest_oom_skipped": os.environ["KSM_PREFLIGHT_SKIP_OOM"] == "1",
 }, indent=2), file=open(sys.argv[1], "w"))
@@ -154,7 +171,12 @@ if [[ "$status" != ready ]]; then
   exit 3
 fi
 
-common_args=(--count "$count" --divergence-percent "$divergence_percent")
+common_args=(
+  --count "$count"
+  --divergence-percent "$divergence_percent"
+  --divergence-content "$divergence_content"
+  --settle-secs "$settle_secs"
+)
 [[ -z "$guest" ]] || common_args+=(--guest "$guest")
 ((skip_guest_oom == 0)) || common_args+=(--skip-guest-oom)
 
@@ -339,6 +361,7 @@ python3 "$repo_root/experiments/ksm/summarize.py" \
   "$out/comparison.json" || exit $?
 KSM_INITIAL_RUN=$initial_run KSM_CONTROL_RUN=$after_control KSM_AFTER_RUN=$after_ksm \
   KSM_COUNT=$count KSM_DIVERGENCE=$divergence_percent KSM_GUEST=$guest KSM_ARM_ORDER=$arm_order \
+  KSM_CONTENT=$divergence_content KSM_SETTLE=$settle_secs \
   KSM_SKIP_OOM=$skip_guest_oom python3 - "$out/run-status.json" <<'PY'
 import json, os, sys
 print(json.dumps({
@@ -349,6 +372,8 @@ print(json.dumps({
     "restored_to_initial": os.environ["KSM_AFTER_RUN"] == os.environ["KSM_INITIAL_RUN"],
     "clone_count": int(os.environ["KSM_COUNT"]),
     "divergence_percent": int(os.environ["KSM_DIVERGENCE"]),
+    "divergence_content": os.environ["KSM_CONTENT"],
+    "settle_secs": int(os.environ["KSM_SETTLE"]),
     "guest": os.environ["KSM_GUEST"] or None,
     "guest_oom_skipped": os.environ["KSM_SKIP_OOM"] == "1",
     "arm_order": os.environ["KSM_ARM_ORDER"],
