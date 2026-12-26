@@ -1,0 +1,2041 @@
+{
+  "schema_version": 1,
+  "cells": {
+    "ksm-alpine-eight-clone-12": {
+      "configuration": {
+        "clone_count": 8,
+        "guest_ram_mib": 256,
+        "divergence_region_bytes": 33554432,
+        "divergence_pages": 0,
+        "divergence_scope": "clone A only",
+        "divergence_content": "random",
+        "settle_secs": 0,
+        "guest_disk_sha256": "913a4fe99bb8b4d4b53b936d32e7d77e7ccb58b361c86bea0d1482329fe865c1",
+        "guest_agent_sha256": "1ba0110c33a0638dc586e238dec77ddc1dc627712f3bf9a93aed7ba3efed6088",
+        "kernel_version": "6.18.68-1-lts",
+        "qemu_version": "QEMU emulator version 11.1.4"
+      },
+      "trials": 12,
+      "arm_order_counts": {
+        "control-first": 6,
+        "ksm-first": 6
+      },
+      "checks_passed": {
+        "arm_order_agrees": 12,
+        "host_ksm_run_all_zero": 12,
+        "control_arm_ksm_all_zero": 12,
+        "control_run_0_and_ksm_run_1": 12
+      },
+      "statistics": {
+        "paired_after_pss_reduction_kib": {
+          "n": 12,
+          "median": 22242.5,
+          "min": 21103,
+          "max": 23226,
+          "positive_count": 12,
+          "per_trial": [
+            23093,
+            22009,
+            21226,
+            22089,
+            21372,
+            22126,
+            22580,
+            22817,
+            22359,
+            22552,
+            21103,
+            23226
+          ]
+        },
+        "paired_after_ram_mapping_pss_reduction_kib": {
+          "n": 12,
+          "median": 6526.5,
+          "min": 5039,
+          "max": 8040,
+          "positive_count": 12,
+          "per_trial": [
+            6764,
+            8012,
+            5556,
+            5752,
+            5648,
+            8040,
+            7962,
+            6547,
+            6186,
+            6506,
+            5039,
+            6695
+          ]
+        },
+        "with_ksm_process_ksm_merging_pages_after": {
+          "n": 12,
+          "median": 2638.0,
+          "min": 2226,
+          "max": 2971,
+          "positive_count": 12,
+          "per_trial": [
+            2971,
+            2637,
+            2226,
+            2594,
+            2497,
+            2968,
+            2823,
+            2435,
+            2830,
+            2639,
+            2437,
+            2792
+          ]
+        },
+        "ksm_pss_delta_kib": {
+          "n": 12,
+          "median": -1651.0,
+          "min": -4000,
+          "max": -276,
+          "positive_count": 0,
+          "per_trial": [
+            -3432,
+            -1515,
+            -3166,
+            -654,
+            -276,
+            -1810,
+            -1787,
+            -480,
+            -4000,
+            -483,
+            -522,
+            -3233
+          ]
+        },
+        "control_pss_delta_kib": {
+          "n": 12,
+          "median": 92.0,
+          "min": 44,
+          "max": 251,
+          "positive_count": 12,
+          "per_trial": [
+            58,
+            197,
+            95,
+            60,
+            83,
+            251,
+            109,
+            114,
+            89,
+            44,
+            185,
+            76
+          ]
+        },
+        "ksm_pages_shared_delta": {
+          "n": 12,
+          "median": 560.5,
+          "min": 507,
+          "max": 608,
+          "positive_count": 12,
+          "per_trial": [
+            535,
+            565,
+            524,
+            597,
+            552,
+            589,
+            562,
+            574,
+            530,
+            608,
+            559,
+            507
+          ]
+        },
+        "ksm_pages_sharing_delta": {
+          "n": 12,
+          "median": 2772.0,
+          "min": 2431,
+          "max": 2983,
+          "positive_count": 12,
+          "per_trial": [
+            2731,
+            2860,
+            2431,
+            2983,
+            2649,
+            2839,
+            2663,
+            2883,
+            2701,
+            2840,
+            2813,
+            2541
+          ]
+        },
+        "extra_paired_before_pss_reduction_kib": {
+          "n": 12,
+          "median": 20346.5,
+          "min": 17965,
+          "max": 22223,
+          "positive_count": 12,
+          "per_trial": [
+            19603,
+            20297,
+            17965,
+            21375,
+            21013,
+            20065,
+            20684,
+            22223,
+            18270,
+            22025,
+            20396,
+            19917
+          ]
+        },
+        "extra_paired_before_ram_mapping_pss_reduction_kib": {
+          "n": 12,
+          "median": 5603.5,
+          "min": 4323,
+          "max": 6627,
+          "positive_count": 12,
+          "per_trial": [
+            5641,
+            6627,
+            4508,
+            5192,
+            5307,
+            6299,
+            6226,
+            5994,
+            4326,
+            5983,
+            4323,
+            5566
+          ]
+        },
+        "extra_ram_mapping_reduction_change_kib": {
+          "n": 12,
+          "median": 1085.5,
+          "min": 341,
+          "max": 1860,
+          "positive_count": 12,
+          "per_trial": [
+            1123,
+            1385,
+            1048,
+            560,
+            341,
+            1741,
+            1736,
+            553,
+            1860,
+            523,
+            716,
+            1129
+          ]
+        },
+        "extra_paired_after_outside_ram_mapping_pss_reduction_kib": {
+          "n": 12,
+          "median": 16055.0,
+          "min": 13997,
+          "max": 16531,
+          "positive_count": 12,
+          "per_trial": [
+            16329,
+            13997,
+            15670,
+            16337,
+            15724,
+            14086,
+            14618,
+            16270,
+            16173,
+            16046,
+            16064,
+            16531
+          ]
+        },
+        "extra_with_ksm_outside_ram_mapping_ksm_kib_after": {
+          "n": 12,
+          "median": 2004.0,
+          "min": 1848,
+          "max": 2324,
+          "positive_count": 12,
+          "per_trial": [
+            2324,
+            1996,
+            1848,
+            2004,
+            2004,
+            2152,
+            2152,
+            2004,
+            2008,
+            2004,
+            2004,
+            2172
+          ]
+        },
+        "extra_paired_after_cgroup_anon_thp_reduction_kib": {
+          "n": 12,
+          "median": 15360.0,
+          "min": 8192,
+          "max": 26624,
+          "positive_count": 12,
+          "per_trial": [
+            16384,
+            12288,
+            26624,
+            14336,
+            12288,
+            8192,
+            18432,
+            14336,
+            16384,
+            16384,
+            12288,
+            18432
+          ]
+        }
+      },
+      "median_by_arm_order": {
+        "control-first": {
+          "paired_after_pss_reduction_kib": 21865.5,
+          "paired_after_ram_mapping_pss_reduction_kib": 5917.0,
+          "with_ksm_process_ksm_merging_pages_after": 2660.0,
+          "ksm_pss_delta_kib": -2476.5,
+          "control_pss_delta_kib": 92.0,
+          "ksm_pages_shared_delta": 543.5,
+          "ksm_pages_sharing_delta": 2682.0,
+          "extra_paired_before_pss_reduction_kib": 19999.5,
+          "extra_paired_before_ram_mapping_pss_reduction_kib": 4907.5,
+          "extra_ram_mapping_reduction_change_kib": 1085.5,
+          "extra_paired_after_outside_ram_mapping_pss_reduction_kib": 15894.0,
+          "extra_with_ksm_outside_ram_mapping_ksm_kib_after": 2006.0,
+          "extra_paired_after_cgroup_anon_thp_reduction_kib": 16384.0
+        },
+        "ksm-first": {
+          "paired_after_pss_reduction_kib": 22339.0,
+          "paired_after_ram_mapping_pss_reduction_kib": 6621.0,
+          "with_ksm_process_ksm_merging_pages_after": 2638.0,
+          "ksm_pss_delta_kib": -1084.5,
+          "control_pss_delta_kib": 95.0,
+          "ksm_pages_shared_delta": 581.5,
+          "ksm_pages_sharing_delta": 2850.0,
+          "extra_paired_before_pss_reduction_kib": 20836.0,
+          "extra_paired_before_ram_mapping_pss_reduction_kib": 5988.5,
+          "extra_ram_mapping_reduction_change_kib": 844.5,
+          "extra_paired_after_outside_ram_mapping_pss_reduction_kib": 16158.0,
+          "extra_with_ksm_outside_ram_mapping_ksm_kib_after": 2004.0,
+          "extra_paired_after_cgroup_anon_thp_reduction_kib": 14336.0
+        }
+      },
+      "trial_checks": [
+        {
+          "trial": "trial-01",
+          "arm_order_from_log": "control-first",
+          "arm_order_agrees": true,
+          "host_ksm_run": {
+            "preflight_before": 0,
+            "before": 0,
+            "after_control": 0,
+            "after_ksm": 0,
+            "after_exit": 0
+          },
+          "host_ksm_run_all_zero": true,
+          "control_arm_ksm_run": 0,
+          "ksm_arm_ksm_run": 1,
+          "control_arm_ksm_values": {
+            "before_divergence_clone_ksm_kib": 0,
+            "before_divergence_ram_mapping_ksm_kib": 0,
+            "before_divergence_ksm_merging_pages": 0,
+            "after_divergence_clone_ksm_kib": 0,
+            "after_divergence_ram_mapping_ksm_kib": 0,
+            "after_divergence_ksm_merging_pages": 0,
+            "baseline_ksm_kib": 0,
+            "baseline_ksm_merging_pages": 0,
+            "host_counters_before_pages_shared": 0,
+            "host_counters_before_pages_sharing": 0,
+            "host_counters_after_pages_shared": 0,
+            "host_counters_after_pages_sharing": 0
+          },
+          "control_arm_ksm_all_zero": true,
+          "ksm_arm_pages_shared_before": 0
+        },
+        {
+          "trial": "trial-02",
+          "arm_order_from_log": "ksm-first",
+          "arm_order_agrees": true,
+          "host_ksm_run": {
+            "preflight_before": 0,
+            "before": 0,
+            "after_control": 0,
+            "after_ksm": 0,
+            "after_exit": 0
+          },
+          "host_ksm_run_all_zero": true,
+          "control_arm_ksm_run": 0,
+          "ksm_arm_ksm_run": 1,
+          "control_arm_ksm_values": {
+            "before_divergence_clone_ksm_kib": 0,
+            "before_divergence_ram_mapping_ksm_kib": 0,
+            "before_divergence_ksm_merging_pages": 0,
+            "after_divergence_clone_ksm_kib": 0,
+            "after_divergence_ram_mapping_ksm_kib": 0,
+            "after_divergence_ksm_merging_pages": 0,
+            "baseline_ksm_kib": 0,
+            "baseline_ksm_merging_pages": 0,
+            "host_counters_before_pages_shared": 0,
+            "host_counters_before_pages_sharing": 0,
+            "host_counters_after_pages_shared": 0,
+            "host_counters_after_pages_sharing": 0
+          },
+          "control_arm_ksm_all_zero": true,
+          "ksm_arm_pages_shared_before": 0
+        },
+        {
+          "trial": "trial-03",
+          "arm_order_from_log": "control-first",
+          "arm_order_agrees": true,
+          "host_ksm_run": {
+            "preflight_before": 0,
+            "before": 0,
+            "after_control": 0,
+            "after_ksm": 0,
+            "after_exit": 0
+          },
+          "host_ksm_run_all_zero": true,
+          "control_arm_ksm_run": 0,
+          "ksm_arm_ksm_run": 1,
+          "control_arm_ksm_values": {
+            "before_divergence_clone_ksm_kib": 0,
+            "before_divergence_ram_mapping_ksm_kib": 0,
+            "before_divergence_ksm_merging_pages": 0,
+            "after_divergence_clone_ksm_kib": 0,
+            "after_divergence_ram_mapping_ksm_kib": 0,
+            "after_divergence_ksm_merging_pages": 0,
+            "baseline_ksm_kib": 0,
+            "baseline_ksm_merging_pages": 0,
+            "host_counters_before_pages_shared": 0,
+            "host_counters_before_pages_sharing": 0,
+            "host_counters_after_pages_shared": 0,
+            "host_counters_after_pages_sharing": 0
+          },
+          "control_arm_ksm_all_zero": true,
+          "ksm_arm_pages_shared_before": 0
+        },
+        {
+          "trial": "trial-04",
+          "arm_order_from_log": "ksm-first",
+          "arm_order_agrees": true,
+          "host_ksm_run": {
+            "preflight_before": 0,
+            "before": 0,
+            "after_control": 0,
+            "after_ksm": 0,
+            "after_exit": 0
+          },
+          "host_ksm_run_all_zero": true,
+          "control_arm_ksm_run": 0,
+          "ksm_arm_ksm_run": 1,
+          "control_arm_ksm_values": {
+            "before_divergence_clone_ksm_kib": 0,
+            "before_divergence_ram_mapping_ksm_kib": 0,
+            "before_divergence_ksm_merging_pages": 0,
+            "after_divergence_clone_ksm_kib": 0,
+            "after_divergence_ram_mapping_ksm_kib": 0,
+            "after_divergence_ksm_merging_pages": 0,
+            "baseline_ksm_kib": 0,
+            "baseline_ksm_merging_pages": 0,
+            "host_counters_before_pages_shared": 0,
+            "host_counters_before_pages_sharing": 0,
+            "host_counters_after_pages_shared": 0,
+            "host_counters_after_pages_sharing": 0
+          },
+          "control_arm_ksm_all_zero": true,
+          "ksm_arm_pages_shared_before": 0
+        },
+        {
+          "trial": "trial-05",
+          "arm_order_from_log": "control-first",
+          "arm_order_agrees": true,
+          "host_ksm_run": {
+            "preflight_before": 0,
+            "before": 0,
+            "after_control": 0,
+            "after_ksm": 0,
+            "after_exit": 0
+          },
+          "host_ksm_run_all_zero": true,
+          "control_arm_ksm_run": 0,
+          "ksm_arm_ksm_run": 1,
+          "control_arm_ksm_values": {
+            "before_divergence_clone_ksm_kib": 0,
+            "before_divergence_ram_mapping_ksm_kib": 0,
+            "before_divergence_ksm_merging_pages": 0,
+            "after_divergence_clone_ksm_kib": 0,
+            "after_divergence_ram_mapping_ksm_kib": 0,
+            "after_divergence_ksm_merging_pages": 0,
+            "baseline_ksm_kib": 0,
+            "baseline_ksm_merging_pages": 0,
+            "host_counters_before_pages_shared": 0,
+            "host_counters_before_pages_sharing": 0,
+            "host_counters_after_pages_shared": 0,
+            "host_counters_after_pages_sharing": 0
+          },
+          "control_arm_ksm_all_zero": true,
+          "ksm_arm_pages_shared_before": 0
+        },
+        {
+          "trial": "trial-06",
+          "arm_order_from_log": "ksm-first",
+          "arm_order_agrees": true,
+          "host_ksm_run": {
+            "preflight_before": 0,
+            "before": 0,
+            "after_control": 0,
+            "after_ksm": 0,
+            "after_exit": 0
+          },
+          "host_ksm_run_all_zero": true,
+          "control_arm_ksm_run": 0,
+          "ksm_arm_ksm_run": 1,
+          "control_arm_ksm_values": {
+            "before_divergence_clone_ksm_kib": 0,
+            "before_divergence_ram_mapping_ksm_kib": 0,
+            "before_divergence_ksm_merging_pages": 0,
+            "after_divergence_clone_ksm_kib": 0,
+            "after_divergence_ram_mapping_ksm_kib": 0,
+            "after_divergence_ksm_merging_pages": 0,
+            "baseline_ksm_kib": 0,
+            "baseline_ksm_merging_pages": 0,
+            "host_counters_before_pages_shared": 0,
+            "host_counters_before_pages_sharing": 0,
+            "host_counters_after_pages_shared": 0,
+            "host_counters_after_pages_sharing": 0
+          },
+          "control_arm_ksm_all_zero": true,
+          "ksm_arm_pages_shared_before": 0
+        },
+        {
+          "trial": "trial-07",
+          "arm_order_from_log": "control-first",
+          "arm_order_agrees": true,
+          "host_ksm_run": {
+            "preflight_before": 0,
+            "before": 0,
+            "after_control": 0,
+            "after_ksm": 0,
+            "after_exit": 0
+          },
+          "host_ksm_run_all_zero": true,
+          "control_arm_ksm_run": 0,
+          "ksm_arm_ksm_run": 1,
+          "control_arm_ksm_values": {
+            "before_divergence_clone_ksm_kib": 0,
+            "before_divergence_ram_mapping_ksm_kib": 0,
+            "before_divergence_ksm_merging_pages": 0,
+            "after_divergence_clone_ksm_kib": 0,
+            "after_divergence_ram_mapping_ksm_kib": 0,
+            "after_divergence_ksm_merging_pages": 0,
+            "baseline_ksm_kib": 0,
+            "baseline_ksm_merging_pages": 0,
+            "host_counters_before_pages_shared": 0,
+            "host_counters_before_pages_sharing": 0,
+            "host_counters_after_pages_shared": 0,
+            "host_counters_after_pages_sharing": 0
+          },
+          "control_arm_ksm_all_zero": true,
+          "ksm_arm_pages_shared_before": 0
+        },
+        {
+          "trial": "trial-08",
+          "arm_order_from_log": "ksm-first",
+          "arm_order_agrees": true,
+          "host_ksm_run": {
+            "preflight_before": 0,
+            "before": 0,
+            "after_control": 0,
+            "after_ksm": 0,
+            "after_exit": 0
+          },
+          "host_ksm_run_all_zero": true,
+          "control_arm_ksm_run": 0,
+          "ksm_arm_ksm_run": 1,
+          "control_arm_ksm_values": {
+            "before_divergence_clone_ksm_kib": 0,
+            "before_divergence_ram_mapping_ksm_kib": 0,
+            "before_divergence_ksm_merging_pages": 0,
+            "after_divergence_clone_ksm_kib": 0,
+            "after_divergence_ram_mapping_ksm_kib": 0,
+            "after_divergence_ksm_merging_pages": 0,
+            "baseline_ksm_kib": 0,
+            "baseline_ksm_merging_pages": 0,
+            "host_counters_before_pages_shared": 0,
+            "host_counters_before_pages_sharing": 0,
+            "host_counters_after_pages_shared": 0,
+            "host_counters_after_pages_sharing": 0
+          },
+          "control_arm_ksm_all_zero": true,
+          "ksm_arm_pages_shared_before": 0
+        },
+        {
+          "trial": "trial-09",
+          "arm_order_from_log": "control-first",
+          "arm_order_agrees": true,
+          "host_ksm_run": {
+            "preflight_before": 0,
+            "before": 0,
+            "after_control": 0,
+            "after_ksm": 0,
+            "after_exit": 0
+          },
+          "host_ksm_run_all_zero": true,
+          "control_arm_ksm_run": 0,
+          "ksm_arm_ksm_run": 1,
+          "control_arm_ksm_values": {
+            "before_divergence_clone_ksm_kib": 0,
+            "before_divergence_ram_mapping_ksm_kib": 0,
+            "before_divergence_ksm_merging_pages": 0,
+            "after_divergence_clone_ksm_kib": 0,
+            "after_divergence_ram_mapping_ksm_kib": 0,
+            "after_divergence_ksm_merging_pages": 0,
+            "baseline_ksm_kib": 0,
+            "baseline_ksm_merging_pages": 0,
+            "host_counters_before_pages_shared": 0,
+            "host_counters_before_pages_sharing": 0,
+            "host_counters_after_pages_shared": 0,
+            "host_counters_after_pages_sharing": 0
+          },
+          "control_arm_ksm_all_zero": true,
+          "ksm_arm_pages_shared_before": 0
+        },
+        {
+          "trial": "trial-10",
+          "arm_order_from_log": "ksm-first",
+          "arm_order_agrees": true,
+          "host_ksm_run": {
+            "preflight_before": 0,
+            "before": 0,
+            "after_control": 0,
+            "after_ksm": 0,
+            "after_exit": 0
+          },
+          "host_ksm_run_all_zero": true,
+          "control_arm_ksm_run": 0,
+          "ksm_arm_ksm_run": 1,
+          "control_arm_ksm_values": {
+            "before_divergence_clone_ksm_kib": 0,
+            "before_divergence_ram_mapping_ksm_kib": 0,
+            "before_divergence_ksm_merging_pages": 0,
+            "after_divergence_clone_ksm_kib": 0,
+            "after_divergence_ram_mapping_ksm_kib": 0,
+            "after_divergence_ksm_merging_pages": 0,
+            "baseline_ksm_kib": 0,
+            "baseline_ksm_merging_pages": 0,
+            "host_counters_before_pages_shared": 0,
+            "host_counters_before_pages_sharing": 0,
+            "host_counters_after_pages_shared": 0,
+            "host_counters_after_pages_sharing": 0
+          },
+          "control_arm_ksm_all_zero": true,
+          "ksm_arm_pages_shared_before": 0
+        },
+        {
+          "trial": "trial-11",
+          "arm_order_from_log": "control-first",
+          "arm_order_agrees": true,
+          "host_ksm_run": {
+            "preflight_before": 0,
+            "before": 0,
+            "after_control": 0,
+            "after_ksm": 0,
+            "after_exit": 0
+          },
+          "host_ksm_run_all_zero": true,
+          "control_arm_ksm_run": 0,
+          "ksm_arm_ksm_run": 1,
+          "control_arm_ksm_values": {
+            "before_divergence_clone_ksm_kib": 0,
+            "before_divergence_ram_mapping_ksm_kib": 0,
+            "before_divergence_ksm_merging_pages": 0,
+            "after_divergence_clone_ksm_kib": 0,
+            "after_divergence_ram_mapping_ksm_kib": 0,
+            "after_divergence_ksm_merging_pages": 0,
+            "baseline_ksm_kib": 0,
+            "baseline_ksm_merging_pages": 0,
+            "host_counters_before_pages_shared": 0,
+            "host_counters_before_pages_sharing": 0,
+            "host_counters_after_pages_shared": 0,
+            "host_counters_after_pages_sharing": 0
+          },
+          "control_arm_ksm_all_zero": true,
+          "ksm_arm_pages_shared_before": 0
+        },
+        {
+          "trial": "trial-12",
+          "arm_order_from_log": "ksm-first",
+          "arm_order_agrees": true,
+          "host_ksm_run": {
+            "preflight_before": 0,
+            "before": 0,
+            "after_control": 0,
+            "after_ksm": 0,
+            "after_exit": 0
+          },
+          "host_ksm_run_all_zero": true,
+          "control_arm_ksm_run": 0,
+          "ksm_arm_ksm_run": 1,
+          "control_arm_ksm_values": {
+            "before_divergence_clone_ksm_kib": 0,
+            "before_divergence_ram_mapping_ksm_kib": 0,
+            "before_divergence_ksm_merging_pages": 0,
+            "after_divergence_clone_ksm_kib": 0,
+            "after_divergence_ram_mapping_ksm_kib": 0,
+            "after_divergence_ksm_merging_pages": 0,
+            "baseline_ksm_kib": 0,
+            "baseline_ksm_merging_pages": 0,
+            "host_counters_before_pages_shared": 0,
+            "host_counters_before_pages_sharing": 0,
+            "host_counters_after_pages_shared": 0,
+            "host_counters_after_pages_sharing": 0
+          },
+          "control_arm_ksm_all_zero": true,
+          "ksm_arm_pages_shared_before": 0
+        }
+      ]
+    },
+    "ksm-content-random-100": {
+      "configuration": {
+        "clone_count": 8,
+        "guest_ram_mib": 256,
+        "divergence_region_bytes": 33554432,
+        "divergence_pages": 8192,
+        "divergence_scope": "all clones",
+        "divergence_content": "random",
+        "settle_secs": 60,
+        "guest_disk_sha256": "6819bab27ffcc24201c7c51c0730f0d46d45ca30525be5e8af5c8b4bf736b504",
+        "guest_agent_sha256": "6b1befccf88c19234f491db68d9eb8de8a9daf2333de16fd1a28a262b93dd340",
+        "kernel_version": "6.18.68-1-lts",
+        "qemu_version": "QEMU emulator version 11.1.4"
+      },
+      "trials": 6,
+      "arm_order_counts": {
+        "control-first": 3,
+        "ksm-first": 3
+      },
+      "checks_passed": {
+        "arm_order_agrees": 6,
+        "host_ksm_run_all_zero": 6,
+        "control_arm_ksm_all_zero": 6,
+        "control_run_0_and_ksm_run_1": 6
+      },
+      "statistics": {
+        "paired_after_pss_reduction_kib": {
+          "n": 6,
+          "median": 34031.5,
+          "min": 31226,
+          "max": 35532,
+          "positive_count": 6,
+          "per_trial": [
+            34318,
+            35532,
+            33899,
+            31226,
+            34164,
+            33822
+          ]
+        },
+        "paired_after_ram_mapping_pss_reduction_kib": {
+          "n": 6,
+          "median": 15436.0,
+          "min": 12322,
+          "max": 16571,
+          "positive_count": 6,
+          "per_trial": [
+            15754,
+            16571,
+            15263,
+            12322,
+            15609,
+            15240
+          ]
+        },
+        "with_ksm_process_ksm_merging_pages_after": {
+          "n": 6,
+          "median": 5385.5,
+          "min": 5356,
+          "max": 5640,
+          "positive_count": 6,
+          "per_trial": [
+            5422,
+            5380,
+            5356,
+            5640,
+            5362,
+            5391
+          ]
+        },
+        "ksm_pss_delta_kib": {
+          "n": 6,
+          "median": 262747.5,
+          "min": 262572,
+          "max": 266579,
+          "positive_count": 6,
+          "per_trial": [
+            262810,
+            262574,
+            262815,
+            266579,
+            262572,
+            262685
+          ]
+        },
+        "control_pss_delta_kib": {
+          "n": 6,
+          "median": 262483.5,
+          "min": 262220,
+          "max": 263565,
+          "positive_count": 6,
+          "per_trial": [
+            262474,
+            262545,
+            262220,
+            263565,
+            262493,
+            262276
+          ]
+        },
+        "ksm_pages_shared_delta": {
+          "n": 6,
+          "median": 760.0,
+          "min": 733,
+          "max": 764,
+          "positive_count": 6,
+          "per_trial": [
+            759,
+            733,
+            761,
+            764,
+            763,
+            759
+          ]
+        },
+        "ksm_pages_sharing_delta": {
+          "n": 6,
+          "median": 4564.5,
+          "min": 4003,
+          "max": 4624,
+          "positive_count": 6,
+          "per_trial": [
+            4624,
+            4565,
+            4564,
+            4212,
+            4568,
+            4003
+          ]
+        },
+        "extra_paired_before_pss_reduction_kib": {
+          "n": 6,
+          "median": 34368.5,
+          "min": 34231,
+          "max": 35561,
+          "positive_count": 6,
+          "per_trial": [
+            34654,
+            35561,
+            34494,
+            34240,
+            34243,
+            34231
+          ]
+        },
+        "extra_paired_before_ram_mapping_pss_reduction_kib": {
+          "n": 6,
+          "median": 15853.0,
+          "min": 15548,
+          "max": 16664,
+          "positive_count": 6,
+          "per_trial": [
+            15908,
+            16664,
+            15548,
+            16533,
+            15798,
+            15556
+          ]
+        },
+        "extra_ram_mapping_reduction_change_kib": {
+          "n": 6,
+          "median": -237.0,
+          "min": -4211,
+          "max": -93,
+          "positive_count": 0,
+          "per_trial": [
+            -154,
+            -93,
+            -285,
+            -4211,
+            -189,
+            -316
+          ]
+        },
+        "extra_paired_after_outside_ram_mapping_pss_reduction_kib": {
+          "n": 6,
+          "median": 18609.0,
+          "min": 18555,
+          "max": 18961,
+          "positive_count": 6,
+          "per_trial": [
+            18564,
+            18961,
+            18636,
+            18904,
+            18555,
+            18582
+          ]
+        },
+        "extra_with_ksm_outside_ram_mapping_ksm_kib_after": {
+          "n": 6,
+          "median": 2656.0,
+          "min": 2656,
+          "max": 2656,
+          "positive_count": 6,
+          "per_trial": [
+            2656,
+            2656,
+            2656,
+            2656,
+            2656,
+            2656
+          ]
+        },
+        "extra_paired_after_cgroup_anon_thp_reduction_kib": {
+          "n": 6,
+          "median": 15360.0,
+          "min": 10240,
+          "max": 18432,
+          "positive_count": 6,
+          "per_trial": [
+            14336,
+            16384,
+            10240,
+            10240,
+            16384,
+            18432
+          ]
+        }
+      },
+      "median_by_arm_order": {
+        "control-first": {
+          "paired_after_pss_reduction_kib": 34164,
+          "paired_after_ram_mapping_pss_reduction_kib": 15609,
+          "with_ksm_process_ksm_merging_pages_after": 5362,
+          "ksm_pss_delta_kib": 262810,
+          "control_pss_delta_kib": 262474,
+          "ksm_pages_shared_delta": 761,
+          "ksm_pages_sharing_delta": 4568,
+          "extra_paired_before_pss_reduction_kib": 34494,
+          "extra_paired_before_ram_mapping_pss_reduction_kib": 15798,
+          "extra_ram_mapping_reduction_change_kib": -189,
+          "extra_paired_after_outside_ram_mapping_pss_reduction_kib": 18564,
+          "extra_with_ksm_outside_ram_mapping_ksm_kib_after": 2656,
+          "extra_paired_after_cgroup_anon_thp_reduction_kib": 14336
+        },
+        "ksm-first": {
+          "paired_after_pss_reduction_kib": 33822,
+          "paired_after_ram_mapping_pss_reduction_kib": 15240,
+          "with_ksm_process_ksm_merging_pages_after": 5391,
+          "ksm_pss_delta_kib": 262685,
+          "control_pss_delta_kib": 262545,
+          "ksm_pages_shared_delta": 759,
+          "ksm_pages_sharing_delta": 4212,
+          "extra_paired_before_pss_reduction_kib": 34240,
+          "extra_paired_before_ram_mapping_pss_reduction_kib": 16533,
+          "extra_ram_mapping_reduction_change_kib": -316,
+          "extra_paired_after_outside_ram_mapping_pss_reduction_kib": 18904,
+          "extra_with_ksm_outside_ram_mapping_ksm_kib_after": 2656,
+          "extra_paired_after_cgroup_anon_thp_reduction_kib": 16384
+        }
+      },
+      "trial_checks": [
+        {
+          "trial": "trial-01",
+          "arm_order_from_log": "control-first",
+          "arm_order_agrees": true,
+          "host_ksm_run": {
+            "preflight_before": 0,
+            "before": 0,
+            "after_control": 0,
+            "after_ksm": 0,
+            "after_exit": 0
+          },
+          "host_ksm_run_all_zero": true,
+          "control_arm_ksm_run": 0,
+          "ksm_arm_ksm_run": 1,
+          "control_arm_ksm_values": {
+            "before_divergence_clone_ksm_kib": 0,
+            "before_divergence_ram_mapping_ksm_kib": 0,
+            "before_divergence_ksm_merging_pages": 0,
+            "after_divergence_clone_ksm_kib": 0,
+            "after_divergence_ram_mapping_ksm_kib": 0,
+            "after_divergence_ksm_merging_pages": 0,
+            "baseline_ksm_kib": 0,
+            "baseline_ksm_merging_pages": 0,
+            "host_counters_before_pages_shared": 0,
+            "host_counters_before_pages_sharing": 0,
+            "host_counters_after_pages_shared": 0,
+            "host_counters_after_pages_sharing": 0
+          },
+          "control_arm_ksm_all_zero": true,
+          "ksm_arm_pages_shared_before": 0
+        },
+        {
+          "trial": "trial-02",
+          "arm_order_from_log": "ksm-first",
+          "arm_order_agrees": true,
+          "host_ksm_run": {
+            "preflight_before": 0,
+            "before": 0,
+            "after_control": 0,
+            "after_ksm": 0,
+            "after_exit": 0
+          },
+          "host_ksm_run_all_zero": true,
+          "control_arm_ksm_run": 0,
+          "ksm_arm_ksm_run": 1,
+          "control_arm_ksm_values": {
+            "before_divergence_clone_ksm_kib": 0,
+            "before_divergence_ram_mapping_ksm_kib": 0,
+            "before_divergence_ksm_merging_pages": 0,
+            "after_divergence_clone_ksm_kib": 0,
+            "after_divergence_ram_mapping_ksm_kib": 0,
+            "after_divergence_ksm_merging_pages": 0,
+            "baseline_ksm_kib": 0,
+            "baseline_ksm_merging_pages": 0,
+            "host_counters_before_pages_shared": 0,
+            "host_counters_before_pages_sharing": 0,
+            "host_counters_after_pages_shared": 0,
+            "host_counters_after_pages_sharing": 0
+          },
+          "control_arm_ksm_all_zero": true,
+          "ksm_arm_pages_shared_before": 0
+        },
+        {
+          "trial": "trial-03",
+          "arm_order_from_log": "control-first",
+          "arm_order_agrees": true,
+          "host_ksm_run": {
+            "preflight_before": 0,
+            "before": 0,
+            "after_control": 0,
+            "after_ksm": 0,
+            "after_exit": 0
+          },
+          "host_ksm_run_all_zero": true,
+          "control_arm_ksm_run": 0,
+          "ksm_arm_ksm_run": 1,
+          "control_arm_ksm_values": {
+            "before_divergence_clone_ksm_kib": 0,
+            "before_divergence_ram_mapping_ksm_kib": 0,
+            "before_divergence_ksm_merging_pages": 0,
+            "after_divergence_clone_ksm_kib": 0,
+            "after_divergence_ram_mapping_ksm_kib": 0,
+            "after_divergence_ksm_merging_pages": 0,
+            "baseline_ksm_kib": 0,
+            "baseline_ksm_merging_pages": 0,
+            "host_counters_before_pages_shared": 0,
+            "host_counters_before_pages_sharing": 0,
+            "host_counters_after_pages_shared": 0,
+            "host_counters_after_pages_sharing": 0
+          },
+          "control_arm_ksm_all_zero": true,
+          "ksm_arm_pages_shared_before": 0
+        },
+        {
+          "trial": "trial-04",
+          "arm_order_from_log": "ksm-first",
+          "arm_order_agrees": true,
+          "host_ksm_run": {
+            "preflight_before": 0,
+            "before": 0,
+            "after_control": 0,
+            "after_ksm": 0,
+            "after_exit": 0
+          },
+          "host_ksm_run_all_zero": true,
+          "control_arm_ksm_run": 0,
+          "ksm_arm_ksm_run": 1,
+          "control_arm_ksm_values": {
+            "before_divergence_clone_ksm_kib": 0,
+            "before_divergence_ram_mapping_ksm_kib": 0,
+            "before_divergence_ksm_merging_pages": 0,
+            "after_divergence_clone_ksm_kib": 0,
+            "after_divergence_ram_mapping_ksm_kib": 0,
+            "after_divergence_ksm_merging_pages": 0,
+            "baseline_ksm_kib": 0,
+            "baseline_ksm_merging_pages": 0,
+            "host_counters_before_pages_shared": 0,
+            "host_counters_before_pages_sharing": 0,
+            "host_counters_after_pages_shared": 0,
+            "host_counters_after_pages_sharing": 0
+          },
+          "control_arm_ksm_all_zero": true,
+          "ksm_arm_pages_shared_before": 0
+        },
+        {
+          "trial": "trial-05",
+          "arm_order_from_log": "control-first",
+          "arm_order_agrees": true,
+          "host_ksm_run": {
+            "preflight_before": 0,
+            "before": 0,
+            "after_control": 0,
+            "after_ksm": 0,
+            "after_exit": 0
+          },
+          "host_ksm_run_all_zero": true,
+          "control_arm_ksm_run": 0,
+          "ksm_arm_ksm_run": 1,
+          "control_arm_ksm_values": {
+            "before_divergence_clone_ksm_kib": 0,
+            "before_divergence_ram_mapping_ksm_kib": 0,
+            "before_divergence_ksm_merging_pages": 0,
+            "after_divergence_clone_ksm_kib": 0,
+            "after_divergence_ram_mapping_ksm_kib": 0,
+            "after_divergence_ksm_merging_pages": 0,
+            "baseline_ksm_kib": 0,
+            "baseline_ksm_merging_pages": 0,
+            "host_counters_before_pages_shared": 0,
+            "host_counters_before_pages_sharing": 0,
+            "host_counters_after_pages_shared": 0,
+            "host_counters_after_pages_sharing": 0
+          },
+          "control_arm_ksm_all_zero": true,
+          "ksm_arm_pages_shared_before": 0
+        },
+        {
+          "trial": "trial-06",
+          "arm_order_from_log": "ksm-first",
+          "arm_order_agrees": true,
+          "host_ksm_run": {
+            "preflight_before": 0,
+            "before": 0,
+            "after_control": 0,
+            "after_ksm": 0,
+            "after_exit": 0
+          },
+          "host_ksm_run_all_zero": true,
+          "control_arm_ksm_run": 0,
+          "ksm_arm_ksm_run": 1,
+          "control_arm_ksm_values": {
+            "before_divergence_clone_ksm_kib": 0,
+            "before_divergence_ram_mapping_ksm_kib": 0,
+            "before_divergence_ksm_merging_pages": 0,
+            "after_divergence_clone_ksm_kib": 0,
+            "after_divergence_ram_mapping_ksm_kib": 0,
+            "after_divergence_ksm_merging_pages": 0,
+            "baseline_ksm_kib": 0,
+            "baseline_ksm_merging_pages": 0,
+            "host_counters_before_pages_shared": 0,
+            "host_counters_before_pages_sharing": 0,
+            "host_counters_after_pages_shared": 0,
+            "host_counters_after_pages_sharing": 0
+          },
+          "control_arm_ksm_all_zero": true,
+          "ksm_arm_pages_shared_before": 0
+        }
+      ]
+    },
+    "ksm-content-shared-25": {
+      "configuration": {
+        "clone_count": 8,
+        "guest_ram_mib": 256,
+        "divergence_region_bytes": 33554432,
+        "divergence_pages": 2048,
+        "divergence_scope": "all clones",
+        "divergence_content": "shared",
+        "settle_secs": 60,
+        "guest_disk_sha256": "6819bab27ffcc24201c7c51c0730f0d46d45ca30525be5e8af5c8b4bf736b504",
+        "guest_agent_sha256": "6b1befccf88c19234f491db68d9eb8de8a9daf2333de16fd1a28a262b93dd340",
+        "kernel_version": "6.18.68-1-lts",
+        "qemu_version": "QEMU emulator version 11.1.4"
+      },
+      "trials": 6,
+      "arm_order_counts": {
+        "control-first": 3,
+        "ksm-first": 3
+      },
+      "checks_passed": {
+        "arm_order_agrees": 6,
+        "host_ksm_run_all_zero": 6,
+        "control_arm_ksm_all_zero": 6,
+        "control_run_0_and_ksm_run_1": 6
+      },
+      "statistics": {
+        "paired_after_pss_reduction_kib": {
+          "n": 6,
+          "median": 91944.5,
+          "min": 87869,
+          "max": 97723,
+          "positive_count": 6,
+          "per_trial": [
+            97723,
+            91854,
+            91857,
+            87869,
+            92032,
+            92622
+          ]
+        },
+        "paired_after_ram_mapping_pss_reduction_kib": {
+          "n": 6,
+          "median": 73204.5,
+          "min": 69101,
+          "max": 78602,
+          "positive_count": 6,
+          "per_trial": [
+            78602,
+            72781,
+            72975,
+            69101,
+            73434,
+            73949
+          ]
+        },
+        "with_ksm_process_ksm_merging_pages_after": {
+          "n": 6,
+          "median": 21706.0,
+          "min": 21468,
+          "max": 21823,
+          "positive_count": 6,
+          "per_trial": [
+            21468,
+            21682,
+            21589,
+            21759,
+            21823,
+            21730
+          ]
+        },
+        "ksm_pss_delta_kib": {
+          "n": 6,
+          "median": 8506.5,
+          "min": 8274,
+          "max": 12715,
+          "positive_count": 6,
+          "per_trial": [
+            8498,
+            8520,
+            8352,
+            12715,
+            8274,
+            8515
+          ]
+        },
+        "control_pss_delta_kib": {
+          "n": 6,
+          "median": 65382.5,
+          "min": 65331,
+          "max": 65721,
+          "positive_count": 6,
+          "per_trial": [
+            65351,
+            65331,
+            65530,
+            65413,
+            65352,
+            65721
+          ]
+        },
+        "ksm_pages_shared_delta": {
+          "n": 6,
+          "median": 2787.0,
+          "min": 2748,
+          "max": 2796,
+          "positive_count": 6,
+          "per_trial": [
+            2748,
+            2785,
+            2777,
+            2792,
+            2796,
+            2789
+          ]
+        },
+        "ksm_pages_sharing_delta": {
+          "n": 6,
+          "median": 16271.5,
+          "min": 16080,
+          "max": 19030,
+          "positive_count": 6,
+          "per_trial": [
+            16080,
+            16260,
+            16165,
+            16310,
+            19030,
+            16283
+          ]
+        },
+        "extra_paired_before_pss_reduction_kib": {
+          "n": 6,
+          "median": 35107.0,
+          "min": 34679,
+          "max": 40870,
+          "positive_count": 6,
+          "per_trial": [
+            40870,
+            35043,
+            34679,
+            35171,
+            34954,
+            35416
+          ]
+        },
+        "extra_paired_before_ram_mapping_pss_reduction_kib": {
+          "n": 6,
+          "median": 16303.0,
+          "min": 15658,
+          "max": 21631,
+          "positive_count": 6,
+          "per_trial": [
+            21631,
+            15658,
+            15848,
+            16401,
+            16205,
+            16877
+          ]
+        },
+        "extra_ram_mapping_reduction_change_kib": {
+          "n": 6,
+          "median": 57097.5,
+          "min": 52700,
+          "max": 57229,
+          "positive_count": 6,
+          "per_trial": [
+            56971,
+            57123,
+            57127,
+            52700,
+            57229,
+            57072
+          ]
+        },
+        "extra_paired_after_outside_ram_mapping_pss_reduction_kib": {
+          "n": 6,
+          "median": 18825.0,
+          "min": 18598,
+          "max": 19121,
+          "positive_count": 6,
+          "per_trial": [
+            19121,
+            19073,
+            18882,
+            18768,
+            18598,
+            18673
+          ]
+        },
+        "extra_with_ksm_outside_ram_mapping_ksm_kib_after": {
+          "n": 6,
+          "median": 2656.0,
+          "min": 2656,
+          "max": 2656,
+          "positive_count": 6,
+          "per_trial": [
+            2656,
+            2656,
+            2656,
+            2656,
+            2656,
+            2656
+          ]
+        },
+        "extra_paired_after_cgroup_anon_thp_reduction_kib": {
+          "n": 6,
+          "median": 16384.0,
+          "min": 12288,
+          "max": 22528,
+          "positive_count": 6,
+          "per_trial": [
+            16384,
+            18432,
+            16384,
+            12288,
+            14336,
+            22528
+          ]
+        }
+      },
+      "median_by_arm_order": {
+        "control-first": {
+          "paired_after_pss_reduction_kib": 92032,
+          "paired_after_ram_mapping_pss_reduction_kib": 73434,
+          "with_ksm_process_ksm_merging_pages_after": 21589,
+          "ksm_pss_delta_kib": 8352,
+          "control_pss_delta_kib": 65352,
+          "ksm_pages_shared_delta": 2777,
+          "ksm_pages_sharing_delta": 16165,
+          "extra_paired_before_pss_reduction_kib": 34954,
+          "extra_paired_before_ram_mapping_pss_reduction_kib": 16205,
+          "extra_ram_mapping_reduction_change_kib": 57127,
+          "extra_paired_after_outside_ram_mapping_pss_reduction_kib": 18882,
+          "extra_with_ksm_outside_ram_mapping_ksm_kib_after": 2656,
+          "extra_paired_after_cgroup_anon_thp_reduction_kib": 16384
+        },
+        "ksm-first": {
+          "paired_after_pss_reduction_kib": 91854,
+          "paired_after_ram_mapping_pss_reduction_kib": 72781,
+          "with_ksm_process_ksm_merging_pages_after": 21730,
+          "ksm_pss_delta_kib": 8520,
+          "control_pss_delta_kib": 65413,
+          "ksm_pages_shared_delta": 2789,
+          "ksm_pages_sharing_delta": 16283,
+          "extra_paired_before_pss_reduction_kib": 35171,
+          "extra_paired_before_ram_mapping_pss_reduction_kib": 16401,
+          "extra_ram_mapping_reduction_change_kib": 57072,
+          "extra_paired_after_outside_ram_mapping_pss_reduction_kib": 18768,
+          "extra_with_ksm_outside_ram_mapping_ksm_kib_after": 2656,
+          "extra_paired_after_cgroup_anon_thp_reduction_kib": 18432
+        }
+      },
+      "trial_checks": [
+        {
+          "trial": "trial-01",
+          "arm_order_from_log": "control-first",
+          "arm_order_agrees": true,
+          "host_ksm_run": {
+            "preflight_before": 0,
+            "before": 0,
+            "after_control": 0,
+            "after_ksm": 0,
+            "after_exit": 0
+          },
+          "host_ksm_run_all_zero": true,
+          "control_arm_ksm_run": 0,
+          "ksm_arm_ksm_run": 1,
+          "control_arm_ksm_values": {
+            "before_divergence_clone_ksm_kib": 0,
+            "before_divergence_ram_mapping_ksm_kib": 0,
+            "before_divergence_ksm_merging_pages": 0,
+            "after_divergence_clone_ksm_kib": 0,
+            "after_divergence_ram_mapping_ksm_kib": 0,
+            "after_divergence_ksm_merging_pages": 0,
+            "baseline_ksm_kib": 0,
+            "baseline_ksm_merging_pages": 0,
+            "host_counters_before_pages_shared": 0,
+            "host_counters_before_pages_sharing": 0,
+            "host_counters_after_pages_shared": 0,
+            "host_counters_after_pages_sharing": 0
+          },
+          "control_arm_ksm_all_zero": true,
+          "ksm_arm_pages_shared_before": 0
+        },
+        {
+          "trial": "trial-02",
+          "arm_order_from_log": "ksm-first",
+          "arm_order_agrees": true,
+          "host_ksm_run": {
+            "preflight_before": 0,
+            "before": 0,
+            "after_control": 0,
+            "after_ksm": 0,
+            "after_exit": 0
+          },
+          "host_ksm_run_all_zero": true,
+          "control_arm_ksm_run": 0,
+          "ksm_arm_ksm_run": 1,
+          "control_arm_ksm_values": {
+            "before_divergence_clone_ksm_kib": 0,
+            "before_divergence_ram_mapping_ksm_kib": 0,
+            "before_divergence_ksm_merging_pages": 0,
+            "after_divergence_clone_ksm_kib": 0,
+            "after_divergence_ram_mapping_ksm_kib": 0,
+            "after_divergence_ksm_merging_pages": 0,
+            "baseline_ksm_kib": 0,
+            "baseline_ksm_merging_pages": 0,
+            "host_counters_before_pages_shared": 0,
+            "host_counters_before_pages_sharing": 0,
+            "host_counters_after_pages_shared": 0,
+            "host_counters_after_pages_sharing": 0
+          },
+          "control_arm_ksm_all_zero": true,
+          "ksm_arm_pages_shared_before": 0
+        },
+        {
+          "trial": "trial-03",
+          "arm_order_from_log": "control-first",
+          "arm_order_agrees": true,
+          "host_ksm_run": {
+            "preflight_before": 0,
+            "before": 0,
+            "after_control": 0,
+            "after_ksm": 0,
+            "after_exit": 0
+          },
+          "host_ksm_run_all_zero": true,
+          "control_arm_ksm_run": 0,
+          "ksm_arm_ksm_run": 1,
+          "control_arm_ksm_values": {
+            "before_divergence_clone_ksm_kib": 0,
+            "before_divergence_ram_mapping_ksm_kib": 0,
+            "before_divergence_ksm_merging_pages": 0,
+            "after_divergence_clone_ksm_kib": 0,
+            "after_divergence_ram_mapping_ksm_kib": 0,
+            "after_divergence_ksm_merging_pages": 0,
+            "baseline_ksm_kib": 0,
+            "baseline_ksm_merging_pages": 0,
+            "host_counters_before_pages_shared": 0,
+            "host_counters_before_pages_sharing": 0,
+            "host_counters_after_pages_shared": 0,
+            "host_counters_after_pages_sharing": 0
+          },
+          "control_arm_ksm_all_zero": true,
+          "ksm_arm_pages_shared_before": 0
+        },
+        {
+          "trial": "trial-04",
+          "arm_order_from_log": "ksm-first",
+          "arm_order_agrees": true,
+          "host_ksm_run": {
+            "preflight_before": 0,
+            "before": 0,
+            "after_control": 0,
+            "after_ksm": 0,
+            "after_exit": 0
+          },
+          "host_ksm_run_all_zero": true,
+          "control_arm_ksm_run": 0,
+          "ksm_arm_ksm_run": 1,
+          "control_arm_ksm_values": {
+            "before_divergence_clone_ksm_kib": 0,
+            "before_divergence_ram_mapping_ksm_kib": 0,
+            "before_divergence_ksm_merging_pages": 0,
+            "after_divergence_clone_ksm_kib": 0,
+            "after_divergence_ram_mapping_ksm_kib": 0,
+            "after_divergence_ksm_merging_pages": 0,
+            "baseline_ksm_kib": 0,
+            "baseline_ksm_merging_pages": 0,
+            "host_counters_before_pages_shared": 0,
+            "host_counters_before_pages_sharing": 0,
+            "host_counters_after_pages_shared": 0,
+            "host_counters_after_pages_sharing": 0
+          },
+          "control_arm_ksm_all_zero": true,
+          "ksm_arm_pages_shared_before": 0
+        },
+        {
+          "trial": "trial-05",
+          "arm_order_from_log": "control-first",
+          "arm_order_agrees": true,
+          "host_ksm_run": {
+            "preflight_before": 0,
+            "before": 0,
+            "after_control": 0,
+            "after_ksm": 0,
+            "after_exit": 0
+          },
+          "host_ksm_run_all_zero": true,
+          "control_arm_ksm_run": 0,
+          "ksm_arm_ksm_run": 1,
+          "control_arm_ksm_values": {
+            "before_divergence_clone_ksm_kib": 0,
+            "before_divergence_ram_mapping_ksm_kib": 0,
+            "before_divergence_ksm_merging_pages": 0,
+            "after_divergence_clone_ksm_kib": 0,
+            "after_divergence_ram_mapping_ksm_kib": 0,
+            "after_divergence_ksm_merging_pages": 0,
+            "baseline_ksm_kib": 0,
+            "baseline_ksm_merging_pages": 0,
+            "host_counters_before_pages_shared": 0,
+            "host_counters_before_pages_sharing": 0,
+            "host_counters_after_pages_shared": 0,
+            "host_counters_after_pages_sharing": 0
+          },
+          "control_arm_ksm_all_zero": true,
+          "ksm_arm_pages_shared_before": 0
+        },
+        {
+          "trial": "trial-06",
+          "arm_order_from_log": "ksm-first",
+          "arm_order_agrees": true,
+          "host_ksm_run": {
+            "preflight_before": 0,
+            "before": 0,
+            "after_control": 0,
+            "after_ksm": 0,
+            "after_exit": 0
+          },
+          "host_ksm_run_all_zero": true,
+          "control_arm_ksm_run": 0,
+          "ksm_arm_ksm_run": 1,
+          "control_arm_ksm_values": {
+            "before_divergence_clone_ksm_kib": 0,
+            "before_divergence_ram_mapping_ksm_kib": 0,
+            "before_divergence_ksm_merging_pages": 0,
+            "after_divergence_clone_ksm_kib": 0,
+            "after_divergence_ram_mapping_ksm_kib": 0,
+            "after_divergence_ksm_merging_pages": 0,
+            "baseline_ksm_kib": 0,
+            "baseline_ksm_merging_pages": 0,
+            "host_counters_before_pages_shared": 0,
+            "host_counters_before_pages_sharing": 0,
+            "host_counters_after_pages_shared": 0,
+            "host_counters_after_pages_sharing": 0
+          },
+          "control_arm_ksm_all_zero": true,
+          "ksm_arm_pages_shared_before": 0
+        }
+      ]
+    },
+    "ksm-content-shared-100": {
+      "configuration": {
+        "clone_count": 8,
+        "guest_ram_mib": 256,
+        "divergence_region_bytes": 33554432,
+        "divergence_pages": 8192,
+        "divergence_scope": "all clones",
+        "divergence_content": "shared",
+        "settle_secs": 60,
+        "guest_disk_sha256": "6819bab27ffcc24201c7c51c0730f0d46d45ca30525be5e8af5c8b4bf736b504",
+        "guest_agent_sha256": "6b1befccf88c19234f491db68d9eb8de8a9daf2333de16fd1a28a262b93dd340",
+        "kernel_version": "6.18.68-1-lts",
+        "qemu_version": "QEMU emulator version 11.1.4"
+      },
+      "trials": 6,
+      "arm_order_counts": {
+        "control-first": 3,
+        "ksm-first": 3
+      },
+      "checks_passed": {
+        "arm_order_agrees": 6,
+        "host_ksm_run_all_zero": 6,
+        "control_arm_ksm_all_zero": 6,
+        "control_run_0_and_ksm_run_1": 6
+      },
+      "statistics": {
+        "paired_after_pss_reduction_kib": {
+          "n": 6,
+          "median": 264325.0,
+          "min": 256221,
+          "max": 268297,
+          "positive_count": 6,
+          "per_trial": [
+            268297,
+            264256,
+            264394,
+            256221,
+            263670,
+            264634
+          ]
+        },
+        "paired_after_ram_mapping_pss_reduction_kib": {
+          "n": 6,
+          "median": 245576.5,
+          "min": 237283,
+          "max": 249648,
+          "positive_count": 6,
+          "per_trial": [
+            249648,
+            245603,
+            245788,
+            237283,
+            244484,
+            245550
+          ]
+        },
+        "with_ksm_process_ksm_merging_pages_after": {
+          "n": 6,
+          "median": 70896.5,
+          "min": 70014,
+          "max": 71006,
+          "positive_count": 6,
+          "per_trial": [
+            70893,
+            70960,
+            70798,
+            70014,
+            71006,
+            70900
+          ]
+        },
+        "ksm_pss_delta_kib": {
+          "n": 6,
+          "median": 33236.0,
+          "min": 32752,
+          "max": 40791,
+          "positive_count": 6,
+          "per_trial": [
+            33422,
+            32752,
+            33290,
+            40791,
+            33182,
+            33058
+          ]
+        },
+        "control_pss_delta_kib": {
+          "n": 6,
+          "median": 262323.5,
+          "min": 262264,
+          "max": 262644,
+          "positive_count": 6,
+          "per_trial": [
+            262644,
+            262511,
+            262276,
+            262346,
+            262264,
+            262301
+          ]
+        },
+        "ksm_pages_shared_delta": {
+          "n": 6,
+          "median": 8928.0,
+          "min": 8821,
+          "max": 8975,
+          "positive_count": 6,
+          "per_trial": [
+            8960,
+            8975,
+            8914,
+            8821,
+            8930,
+            8926
+          ]
+        },
+        "ksm_pages_sharing_delta": {
+          "n": 6,
+          "median": 57130.0,
+          "min": 52969,
+          "max": 61985,
+          "positive_count": 6,
+          "per_trial": [
+            61930,
+            61985,
+            52969,
+            61156,
+            53104,
+            53056
+          ]
+        },
+        "extra_paired_before_pss_reduction_kib": {
+          "n": 6,
+          "median": 35028.5,
+          "min": 34497,
+          "max": 39075,
+          "positive_count": 6,
+          "per_trial": [
+            39075,
+            34497,
+            35408,
+            34666,
+            34588,
+            35391
+          ]
+        },
+        "extra_paired_before_ram_mapping_pss_reduction_kib": {
+          "n": 6,
+          "median": 16522.0,
+          "min": 15430,
+          "max": 20440,
+          "positive_count": 6,
+          "per_trial": [
+            20440,
+            16480,
+            16830,
+            15582,
+            15430,
+            16564
+          ]
+        },
+        "extra_ram_mapping_reduction_change_kib": {
+          "n": 6,
+          "median": 229020.0,
+          "min": 221701,
+          "max": 229208,
+          "positive_count": 6,
+          "per_trial": [
+            229208,
+            229123,
+            228958,
+            221701,
+            229054,
+            228986
+          ]
+        },
+        "extra_paired_after_outside_ram_mapping_pss_reduction_kib": {
+          "n": 6,
+          "median": 18795.5,
+          "min": 18606,
+          "max": 19186,
+          "positive_count": 6,
+          "per_trial": [
+            18649,
+            18653,
+            18606,
+            18938,
+            19186,
+            19084
+          ]
+        },
+        "extra_with_ksm_outside_ram_mapping_ksm_kib_after": {
+          "n": 6,
+          "median": 2656.0,
+          "min": 2656,
+          "max": 2656,
+          "positive_count": 6,
+          "per_trial": [
+            2656,
+            2656,
+            2656,
+            2656,
+            2656,
+            2656
+          ]
+        },
+        "extra_paired_after_cgroup_anon_thp_reduction_kib": {
+          "n": 6,
+          "median": 20480.0,
+          "min": 8192,
+          "max": 47104,
+          "positive_count": 6,
+          "per_trial": [
+            20480,
+            20480,
+            47104,
+            8192,
+            30720,
+            18432
+          ]
+        }
+      },
+      "median_by_arm_order": {
+        "control-first": {
+          "paired_after_pss_reduction_kib": 264394,
+          "paired_after_ram_mapping_pss_reduction_kib": 245788,
+          "with_ksm_process_ksm_merging_pages_after": 70893,
+          "ksm_pss_delta_kib": 33290,
+          "control_pss_delta_kib": 262276,
+          "ksm_pages_shared_delta": 8930,
+          "ksm_pages_sharing_delta": 53104,
+          "extra_paired_before_pss_reduction_kib": 35408,
+          "extra_paired_before_ram_mapping_pss_reduction_kib": 16830,
+          "extra_ram_mapping_reduction_change_kib": 229054,
+          "extra_paired_after_outside_ram_mapping_pss_reduction_kib": 18649,
+          "extra_with_ksm_outside_ram_mapping_ksm_kib_after": 2656,
+          "extra_paired_after_cgroup_anon_thp_reduction_kib": 30720
+        },
+        "ksm-first": {
+          "paired_after_pss_reduction_kib": 264256,
+          "paired_after_ram_mapping_pss_reduction_kib": 245550,
+          "with_ksm_process_ksm_merging_pages_after": 70900,
+          "ksm_pss_delta_kib": 33058,
+          "control_pss_delta_kib": 262346,
+          "ksm_pages_shared_delta": 8926,
+          "ksm_pages_sharing_delta": 61156,
+          "extra_paired_before_pss_reduction_kib": 34666,
+          "extra_paired_before_ram_mapping_pss_reduction_kib": 16480,
+          "extra_ram_mapping_reduction_change_kib": 228986,
+          "extra_paired_after_outside_ram_mapping_pss_reduction_kib": 18938,
+          "extra_with_ksm_outside_ram_mapping_ksm_kib_after": 2656,
+          "extra_paired_after_cgroup_anon_thp_reduction_kib": 18432
+        }
+      },
+      "trial_checks": [
+        {
+          "trial": "trial-01",
+          "arm_order_from_log": "control-first",
+          "arm_order_agrees": true,
+          "host_ksm_run": {
+            "preflight_before": 0,
+            "before": 0,
+            "after_control": 0,
+            "after_ksm": 0,
+            "after_exit": 0
+          },
+          "host_ksm_run_all_zero": true,
+          "control_arm_ksm_run": 0,
+          "ksm_arm_ksm_run": 1,
+          "control_arm_ksm_values": {
+            "before_divergence_clone_ksm_kib": 0,
+            "before_divergence_ram_mapping_ksm_kib": 0,
+            "before_divergence_ksm_merging_pages": 0,
+            "after_divergence_clone_ksm_kib": 0,
+            "after_divergence_ram_mapping_ksm_kib": 0,
+            "after_divergence_ksm_merging_pages": 0,
+            "baseline_ksm_kib": 0,
+            "baseline_ksm_merging_pages": 0,
+            "host_counters_before_pages_shared": 0,
+            "host_counters_before_pages_sharing": 0,
+            "host_counters_after_pages_shared": 0,
+            "host_counters_after_pages_sharing": 0
+          },
+          "control_arm_ksm_all_zero": true,
+          "ksm_arm_pages_shared_before": 0
+        },
+        {
+          "trial": "trial-02",
+          "arm_order_from_log": "ksm-first",
+          "arm_order_agrees": true,
+          "host_ksm_run": {
+            "preflight_before": 0,
+            "before": 0,
+            "after_control": 0,
+            "after_ksm": 0,
+            "after_exit": 0
+          },
+          "host_ksm_run_all_zero": true,
+          "control_arm_ksm_run": 0,
+          "ksm_arm_ksm_run": 1,
+          "control_arm_ksm_values": {
+            "before_divergence_clone_ksm_kib": 0,
+            "before_divergence_ram_mapping_ksm_kib": 0,
+            "before_divergence_ksm_merging_pages": 0,
+            "after_divergence_clone_ksm_kib": 0,
+            "after_divergence_ram_mapping_ksm_kib": 0,
+            "after_divergence_ksm_merging_pages": 0,
+            "baseline_ksm_kib": 0,
+            "baseline_ksm_merging_pages": 0,
+            "host_counters_before_pages_shared": 0,
+            "host_counters_before_pages_sharing": 0,
+            "host_counters_after_pages_shared": 0,
+            "host_counters_after_pages_sharing": 0
+          },
+          "control_arm_ksm_all_zero": true,
+          "ksm_arm_pages_shared_before": 0
+        },
+        {
+          "trial": "trial-03",
+          "arm_order_from_log": "control-first",
+          "arm_order_agrees": true,
+          "host_ksm_run": {
+            "preflight_before": 0,
+            "before": 0,
+            "after_control": 0,
+            "after_ksm": 0,
+            "after_exit": 0
+          },
+          "host_ksm_run_all_zero": true,
+          "control_arm_ksm_run": 0,
+          "ksm_arm_ksm_run": 1,
+          "control_arm_ksm_values": {
+            "before_divergence_clone_ksm_kib": 0,
+            "before_divergence_ram_mapping_ksm_kib": 0,
+            "before_divergence_ksm_merging_pages": 0,
+            "after_divergence_clone_ksm_kib": 0,
+            "after_divergence_ram_mapping_ksm_kib": 0,
+            "after_divergence_ksm_merging_pages": 0,
+            "baseline_ksm_kib": 0,
+            "baseline_ksm_merging_pages": 0,
+            "host_counters_before_pages_shared": 0,
+            "host_counters_before_pages_sharing": 0,
+            "host_counters_after_pages_shared": 0,
+            "host_counters_after_pages_sharing": 0
+          },
+          "control_arm_ksm_all_zero": true,
+          "ksm_arm_pages_shared_before": 0
+        },
+        {
+          "trial": "trial-04",
+          "arm_order_from_log": "ksm-first",
+          "arm_order_agrees": true,
+          "host_ksm_run": {
+            "preflight_before": 0,
+            "before": 0,
+            "after_control": 0,
+            "after_ksm": 0,
+            "after_exit": 0
+          },
+          "host_ksm_run_all_zero": true,
+          "control_arm_ksm_run": 0,
+          "ksm_arm_ksm_run": 1,
+          "control_arm_ksm_values": {
+            "before_divergence_clone_ksm_kib": 0,
+            "before_divergence_ram_mapping_ksm_kib": 0,
+            "before_divergence_ksm_merging_pages": 0,
+            "after_divergence_clone_ksm_kib": 0,
+            "after_divergence_ram_mapping_ksm_kib": 0,
+            "after_divergence_ksm_merging_pages": 0,
+            "baseline_ksm_kib": 0,
+            "baseline_ksm_merging_pages": 0,
+            "host_counters_before_pages_shared": 0,
+            "host_counters_before_pages_sharing": 0,
+            "host_counters_after_pages_shared": 0,
+            "host_counters_after_pages_sharing": 0
+          },
+          "control_arm_ksm_all_zero": true,
+          "ksm_arm_pages_shared_before": 0
+        },
+        {
+          "trial": "trial-05",
+          "arm_order_from_log": "control-first",
+          "arm_order_agrees": true,
+          "host_ksm_run": {
+            "preflight_before": 0,
+            "before": 0,
+            "after_control": 0,
+            "after_ksm": 0,
+            "after_exit": 0
+          },
+          "host_ksm_run_all_zero": true,
+          "control_arm_ksm_run": 0,
+          "ksm_arm_ksm_run": 1,
+          "control_arm_ksm_values": {
+            "before_divergence_clone_ksm_kib": 0,
+            "before_divergence_ram_mapping_ksm_kib": 0,
+            "before_divergence_ksm_merging_pages": 0,
+            "after_divergence_clone_ksm_kib": 0,
+            "after_divergence_ram_mapping_ksm_kib": 0,
+            "after_divergence_ksm_merging_pages": 0,
+            "baseline_ksm_kib": 0,
+            "baseline_ksm_merging_pages": 0,
+            "host_counters_before_pages_shared": 0,
+            "host_counters_before_pages_sharing": 0,
+            "host_counters_after_pages_shared": 0,
+            "host_counters_after_pages_sharing": 0
+          },
+          "control_arm_ksm_all_zero": true,
+          "ksm_arm_pages_shared_before": 0
+        },
+        {
+          "trial": "trial-06",
+          "arm_order_from_log": "ksm-first",
+          "arm_order_agrees": true,
+          "host_ksm_run": {
+            "preflight_before": 0,
+            "before": 0,
+            "after_control": 0,
+            "after_ksm": 0,
+            "after_exit": 0
+          },
+          "host_ksm_run_all_zero": true,
+          "control_arm_ksm_run": 0,
+          "ksm_arm_ksm_run": 1,
+          "control_arm_ksm_values": {
+            "before_divergence_clone_ksm_kib": 0,
+            "before_divergence_ram_mapping_ksm_kib": 0,
+            "before_divergence_ksm_merging_pages": 0,
+            "after_divergence_clone_ksm_kib": 0,
+            "after_divergence_ram_mapping_ksm_kib": 0,
+            "after_divergence_ksm_merging_pages": 0,
+            "baseline_ksm_kib": 0,
+            "baseline_ksm_merging_pages": 0,
+            "host_counters_before_pages_shared": 0,
+            "host_counters_before_pages_sharing": 0,
+            "host_counters_after_pages_shared": 0,
+            "host_counters_after_pages_sharing": 0
+          },
+          "control_arm_ksm_all_zero": true,
+          "ksm_arm_pages_shared_before": 0
+        }
+      ]
+    }
+  }
+}
