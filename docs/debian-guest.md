@@ -1,9 +1,22 @@
 # Debian 13 prepared guest
 
 Status: the image builder installs the DenseVM agent, its boot unit, and the
-DHCP and SSH configuration below. The guest has not been booted. Everything
-here that depends on a running guest is configured, unverified, and no
-identity or isolation result exists for it.
+DHCP and SSH configuration below. Three probes of the `debian-3` image with
+the identity profile, run on 2026-12-30 at commit `37d084d`
+(`results/2026-12-30/debian13-identity-profile/`), each exited 0. In all three
+the DHCP identity check and the offered SSH host-key check were VERIFIED, with
+six distinct offered fingerprints across the two clones.
+
+Three repeat probes of the `debian-2` image with exit codes recorded
+(`results/2026-12-30/debian13-exit-code-repeat/`, commit `6fc76ad`) also exited
+0: the `--dhcp-identity` runs were VERIFIED and the control runs UNKNOWN. Six
+earlier probes on 2026-12-27 (`results/2026-12-27/debian13-control-run-1` to
+`-3` and `debian13-flag-run-1` to `-3`) did not record exit codes.
+
+The image's `metadata.json` still reads `boot_tested: false`. `prepare.sh`
+writes that value and the probes did not change it, so that field does not
+record whether the image was booted. The probes did boot it. Read the sections
+below for what the evidence shows and what remains unknown.
 
 ## Preparation
 
@@ -39,8 +52,9 @@ pinned SHA-512, and `metadata.json` records that limit with every edit made.
 
 ## Agent behavior that depends on the guest
 
-All of these are in `experiments/cow-memory/guest-init.rs`. None has run in a
-Debian guest.
+All of these are in `experiments/cow-memory/guest-init.rs`. The Debian probes
+in the evidence under Observed ran these paths in a Debian guest. The table
+gives the binary each path uses.
 
 | Function | Alpine | Debian |
 |---|---|---|
@@ -127,17 +141,20 @@ The image contains `dhcpcd-base` 10.1.0, which can. A `clientid` in the form
   not zero and the hostname is the one the agent derives from it. No DHCP
   request should therefore carry the template's identity.
 
-This is configured, unverified in a guest. Outside a guest, the script was run
-once with the packaged binary (1:10.1.0-11+deb13u5) on a veth pair in a host
-network namespace, and its DHCPDISCOVER carried `00` and the machine ID. No
-server answered, so no lease was tested.
+The identifier this service sends has not been observed in a guest (see Still
+unknown). Outside a guest, the script was run once with the packaged binary
+(1:10.1.0-11+deb13u5) on a veth pair in a host network namespace, and its
+DHCPDISCOVER carried `00` and the machine ID. No server answered, so no lease
+was tested.
 
 ### Identity probe
 
-Status: dhcpcd branch implemented; lease and identifier unverified until a
-boot.
+Status: the dhcpcd branch ran in Debian guests. The three 2026-12-30 `debian-3`
+probes and the `--dhcp-identity` runs on `debian-2` each got leases and
+reported VERIFIED option 61. The identifier that `densevm-dhcp.service` itself
+sends is still unobserved.
 
-`dhcp_client_argv` (`experiments/cow-memory/guest-init.rs:1467`) runs `udhcpc`
+`dhcp_client_argv` in `experiments/cow-memory/guest-init.rs` runs `udhcpc`
 whenever `guest_tool_argv` finds it, so the Alpine command does not change. Only
 without `udhcpc` does it look for `dhcpcd`, and then runs, with the clone's
 machine ID in place of `01:23:...`:
@@ -154,18 +171,19 @@ Three choices are deliberate:
   `--ipv4only`. A second dhcpcd with that flag passes its arguments to the
   first and exits 0 without a lease. `--noipv6` selects another control socket.
 - No `--nobackground`. dhcpcd 10.1.0 ignores `--timeout` with it, so the probe
-  would hang without a server. The host waits 12 seconds for a reply
-  (`src/probe.rs:293`); the agent needs at most about 10.
+  would hang without a server. The host's serial `command` helper
+  (`Serial::command` in `src/probe.rs`) waits 12 seconds for a reply; the agent
+  needs at most about 10.
 - No `--noconfigure`. With it, dhcpcd 10.1.0 gets a lease but never leaves
   one-shot mode. Unlike the `udhcpc` run, this one therefore sets the leased
   address and routes on eth0, as the service does.
 
-Lines that decide the result:
+Output that decides the result:
 
-| Line | Read by |
+| Output | Read by |
 |---|---|
-| `eth0: leased ADDRESS for N seconds`, on dhcpcd's stderr with exit status 0 | `dhcp_identity_reply`, `guest-init.rs:1530`. Without it the reply is `ERROR DHCP identity: dhcpcd did not obtain a lease: ...`. |
-| `DENSEVM DHCP-IDENTITY VERIFIED 00MACHINE_ID` (34 hex digits), on ttyS0 | `dhcp_identity_probe`, then `dhcp_identities_are_unique`, both in `src/probe.rs`. The agent sends it (`guest-init.rs:1544`) only if it also captured a DHCP packet with that option 61. |
+| `eth0: leased ADDRESS for N seconds`, on dhcpcd's stderr with exit status 0 | `dhcp_identity_reply`. Without it the reply is `ERROR DHCP identity: dhcpcd did not obtain a lease: ...`. |
+| `DENSEVM DHCP-IDENTITY VERIFIED 00MACHINE_ID` (34 hex digits), on ttyS0 | `dhcp_identity_probe`, then `dhcp_identities_are_unique`, both in `src/probe.rs`. The agent sends it from `dhcp_identity_reply`, and only if it also captured a DHCP packet with that option 61. |
 
 Outside a guest, the agent's probe function was run once with the packaged
 dhcpcd on a veth pair in an unprivileged network namespace, against a small
@@ -174,9 +192,11 @@ test DHCP server. It got a lease, and the server received the expected option
 was running, and exited 1 when no server answered. dhcpcd ran without its
 privilege separation there, so that part is untested.
 
-The metadata keeps `identity_validation` false, so by default the host does not
-run the step and reports DHCP identity as `UNKNOWN`. `--dhcp-identity` runs it
-without a metadata change:
+The Debian profile declares `identity_validation: true` in the image's
+`metadata.json`. The host therefore runs the DHCP step on Debian probes by
+default (`runs_dhcp_identity`), and refuses `--range` for such images (see
+below). `--dhcp-identity` runs the same step for any guest without a metadata
+change:
 
 ```sh
 densevm probe --guest DEBIAN_GUEST_DIR --count 2 --ram-mib 256 --vcpus 1 \
@@ -187,16 +207,52 @@ The flag is off by default, needs `--guest`, and cannot be combined with
 `--range`. A guest whose agent has no DHCP profile installed replies `UNKNOWN`.
 With the flag, a failed DHCP step is recorded in `result.json` instead of
 stopping the probe; any status other than `VERIFIED` still makes it exit
-nonzero. No guest has been booted with this flag yet.
+nonzero. Probes with an identity-validation image refuse `--range` with the
+message "the identity-validation fixture uses QEMU user-mode DHCP and cannot
+run as a range". The 2026-12-30 `debian-3` probes ran the DHCP step by profile
+default, without the flag. The flagged runs were on `debian-2`.
+
+### Offered SSH host keys
+
+`--ssh-offered-keys` asks each clone which SSH host keys sshd offers. It is off
+by default and needs `--guest` (`--ssh-offered-keys requires a prepared guest`).
+After each clone's network step, the host sends `ssh-offered-read` to every
+clone. The agent's `ssh_offered_keys` replies `SSH-OFFERED ABSENT` if
+`/usr/sbin/sshd` does not exist. Otherwise it runs
+`ssh-keyscan -T 8 -t rsa,ecdsa,ed25519 127.0.0.1` inside the guest, pipes the
+result to `ssh-keygen -lf -`, and replies `SSH-OFFERED` followed by the
+fingerprints, sorted and comma-separated. If the agent fails, it replies
+`ERROR SSH offered keys: ...`. The host turns any error reply into
+`SSH-OFFERED FAILED <error>` in `ssh_offered_probe`.
+
+The scan runs over guest loopback. It shows what sshd offers locally, not what
+a host-to-guest connection would see. Because `ssh.socket` starts sshd on the
+first connection, the scan itself is that first connection (see SSH host keys).
+
+The host stores the result at `ssh_host_keys.offered`, built by
+`ssh_offered_report`:
+
+| Field | Meaning |
+|---|---|
+| `requested` | Value of `--ssh-offered-keys`. |
+| `status` | `VERIFIED`, `FAILED`, or `UNKNOWN`. `VERIFIED`: each clone offers exactly the keys in its own key files, and no fingerprint repeats across clones. `UNKNOWN`: the step was not requested, or every clone replied `ABSENT`. `FAILED`: anything else, including an error reply. |
+| `unique` | Whether no fingerprint repeats across clones. `null` when `status` is `UNKNOWN`. |
+| `matches_key_files` | Whether each clone's offered set equals its own key-file set. `null` when `status` is `UNKNOWN`. |
+| `guest_responses` | Each clone's raw reply, in clone order. |
+
+With the flag, the probe exits nonzero unless `ssh_host_keys.offered.status` is
+`VERIFIED`. The offered check is not part of `identity_validation_verified`,
+which uses only the SSH key files and DHCP.
 
 ### Identity fields in `result.json`
 
 | Field | Meaning |
 |---|---|
 | `identity_validation` | Whether the guest metadata declares the identity-validation profile. `--dhcp-identity` does not change it. |
-| `identity_validation_verified` | Result of the profile's combined SSH host-key and DHCP check. `null` when the profile is not declared, because the check did not run. |
+| `identity_validation_verified` | Result of the profile's combined check: SSH key files present and unique, and DHCP identities unique. It does not include the offered-key check. `null` when the profile is not declared, because the check did not run. |
 | `dhcp_identity.requested_by_flag` | Value of `--dhcp-identity`. |
 | `dhcp_identity.status` | `VERIFIED`, `FAILED`, or `UNKNOWN` (not run, or not supported by the guest's agent). |
+| `ssh_host_keys.offered.status` | `VERIFIED`, `FAILED`, or `UNKNOWN` (not requested, or every clone reported `ABSENT`). See Offered SSH host keys. |
 
 Results written before 2026-12-27, and `debian13-probe-run-1`, have no top-level
 `identity_validation` key; `jq` prints a missing key as `null`. In those files
@@ -227,24 +283,51 @@ template:
   is a precaution.
 
 A clone that skips `identity-set` has no host key, so its sshd should fail to
-start rather than share one. This is configured, unverified. A connection made
+start rather than share one. That case has not been tested. A connection made
 before `identity-set`, for example from inside the template, or a second
 `identity-set` after a connection, would still leave an old key in memory.
-`ssh-identity-read` reads the key files, not the key sshd offers; checking the
-offered key needs a connection to each clone.
+`ssh-identity-read` reads the key files. `ssh-offered-read` (with
+`--ssh-offered-keys`) asks sshd which keys it offers, over guest loopback; see
+Offered SSH host keys.
 
-## Unknown until a boot test
+## Observed
 
-- Whether the process names and tool output match what the agent expects.
-- Whether the agent unit starts, and whether systemd reaches `READY` within
-  the probe's 60 seconds.
-- Which DHCP client identifier dhcpcd sends in each clone, and whether it gets
-  a lease, both from the service and from the agent's probe.
-- Whether the first SSH connection to each clone offers that clone's new key.
-- Whether the image boots with the reused host kernel, whose modules are not
-  in the image, and with the probe's default 256 MiB of RAM.
+Each item names its evidence. Results are under `results/`.
+
+- Debian `debian-3`, identity profile, 2026-12-30 (`2026-12-30/debian13-identity-profile/`,
+  three probes at 256 MiB, 1 vCPU, two clones): all three exited 0.
+  `identity_validation` was true, `identity_validation_verified` was true, and
+  `process_isolation` was verified in every run. The guest's service list was
+  `systemd`, `systemd-journald`, `systemd-networkd`, `serial-getty@ttyS1`, and
+  `densevm-agent` in every run.
+- In the same runs the baseline's clones were ready in 8.07 to 8.13 s
+  (`baseline.time_to_count_ready_ms`), and the probe waits up to 60 seconds for
+  each `READY`. The guest kernel was the reused host kernel, `6.18.68-1-lts`.
+- DHCP option 61 (the agent's own dhcpcd run, observed with AF_PACKET): in the
+  same runs `dhcp_identity.status` was VERIFIED with `unique` true, from the
+  profile's default DHCP step. The `debian-2` exit-code repeat
+  (`2026-12-30/debian13-exit-code-repeat/`) with `--dhcp-identity` was VERIFIED
+  in all three flag runs and UNKNOWN in all three control runs. The
+  2026-12-27 flag runs were also VERIFIED with `unique` true, but their exit
+  codes were not recorded.
+- Offered SSH host keys (`ssh-keyscan` over guest loopback): in the three
+  `debian-3` runs, `ssh_host_keys.offered.status` was VERIFIED,
+  `matches_key_files` was true, and the two clones offered six distinct
+  fingerprints in each run.
+- Exit codes: all six `debian-2` runs in `2026-12-30/debian13-exit-code-repeat/`
+  exited 0. The six 2026-12-27 runs have no recorded exit codes.
+- `boot_tested` in `guest-metadata.json` reads `false` in
+  `2026-12-30/debian13-identity-profile/`. `prepare.sh` writes that value and
+  the probes did not change it, so it is not evidence either way.
+
+## Still unknown
+
+- The identifier sent by `densevm-dhcp.service` itself. The DHCP check exercises
+  only the agent's own dhcpcd run, not the service's.
 - Whether the image's APT and maintenance timers fire in clones and disturb
   measurements. They are still enabled.
 - Whether anything besides the agent writes to ttyS0. `ShowStatus=no` stops
   systemd status lines and `systemd-firstboot.service` is masked, but the
   kernel command line keeps `console=ttyS0`.
+- Whether the image boots with a kernel other than the reused host kernel,
+  whose modules are not in the image.
