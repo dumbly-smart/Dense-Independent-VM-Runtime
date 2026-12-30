@@ -20,7 +20,7 @@ The per-run outputs were copied here as `<arm>-<n>.result.json`, `.stdout`, `.st
 ## Commit
 
 - Binary and runtime source: `c4cb22c` (the working tree was clean when `cargo build --locked` ran).
-- While the runs were in progress, three commits landed on `main` from another source: `757a89a` (test file), `8529c7c` and `cff9f95` (CI workflow). They change only `.github/workflows/tests.yml` and `experiments/durability/test_write_drop_trials.py`. No Rust, crate or experiment runtime file changed, so the binary used here matches the runtime code at `cff9f95`.
+- While the runs were in progress, three commits were added to `main` by this project's own follow-up work: `757a89a` (test file), `8529c7c` and `cff9f95` (CI workflow). They change only `.github/workflows/tests.yml` and `experiments/durability/test_write_drop_trials.py`. No Rust, crate or experiment runtime file changed, so the binary used here matches the runtime code at `cff9f95`.
 
 ## Exit codes
 
