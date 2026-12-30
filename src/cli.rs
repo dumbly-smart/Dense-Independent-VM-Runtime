@@ -114,6 +114,7 @@ pub enum Command {
         range: bool,
         skip_guest_oom: bool,
         dhcp_identity: bool,
+        ssh_offered_keys: bool,
         vcpu_register_state: bool,
         lapic_tpr_state: bool,
         nmi_isolation: bool,
@@ -278,6 +279,7 @@ where
     let mut range = false;
     let mut skip_guest_oom = false;
     let mut dhcp_identity = false;
+    let mut ssh_offered_keys = false;
     let mut vcpu_register_state = false;
     let mut lapic_tpr_state = false;
     let mut nmi_isolation = false;
@@ -325,6 +327,7 @@ where
             "--range" => range = true,
             "--skip-guest-oom" => skip_guest_oom = true,
             "--dhcp-identity" => dhcp_identity = true,
+            "--ssh-offered-keys" => ssh_offered_keys = true,
             "--vcpu-register-state" => vcpu_register_state = true,
             "--lapic-tpr-state" => {
                 lapic_tpr_state = true;
@@ -392,6 +395,7 @@ where
         range,
         skip_guest_oom,
         dhcp_identity,
+        ssh_offered_keys,
         vcpu_register_state,
         lapic_tpr_state,
         nmi_isolation,

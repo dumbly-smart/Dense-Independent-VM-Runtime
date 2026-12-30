@@ -1191,6 +1191,7 @@ mod login_tests {
             range: false,
             skip_guest_oom: true,
             dhcp_identity: false,
+            ssh_offered_keys: false,
             vcpu_register_state: false,
             lapic_tpr_state: false,
             nmi_isolation: false,
@@ -1854,6 +1855,7 @@ mod login_tests {
             range,
             skip_guest_oom: true,
             dhcp_identity: true,
+            ssh_offered_keys: false,
             vcpu_register_state: false,
             lapic_tpr_state: false,
             nmi_isolation: false,
@@ -1957,6 +1959,147 @@ mod login_tests {
         );
         let unknown = "DHCP-IDENTITY UNKNOWN test profile is not installed";
         assert_eq!(ask(true, unknown), Ok(unknown.to_string()));
+    }
+
+    #[test]
+    fn ssh_offered_flag_needs_a_prepared_guest() {
+        let options = ProbeOptions {
+            count: 2,
+            ram_mib: RAM_MIB,
+            vcpus: 1,
+            ksm: false,
+            divergence_pages: 0,
+            park_idle: false,
+            sibling_timer_isolation: false,
+            divergence_all: false,
+            divergence_content: DivergenceContent::Random,
+            settle_secs: 0,
+            guest_dir: None,
+            kernel: None,
+            range: false,
+            skip_guest_oom: true,
+            dhcp_identity: false,
+            ssh_offered_keys: true,
+            vcpu_register_state: false,
+            lapic_tpr_state: false,
+            nmi_isolation: false,
+            maskable_interrupt_isolation: false,
+            tsc_aux_state: false,
+            rtc_alarm: false,
+            rtc_pause_diagnostic: false,
+            rtc_clock: None,
+        };
+        let out =
+            std::env::temp_dir().join(format!("densevm-ssh-preflight-{}", std::process::id()));
+        let error = run_options(&out, options).unwrap_err();
+        assert!(
+            error.contains("--ssh-offered-keys requires a prepared guest"),
+            "{error}"
+        );
+        assert!(!out.exists());
+    }
+
+    fn ssh_identity_reply(clone: &str, key_files: &str) -> String {
+        format!("IDENTITY {clone} RNG-RESEEDED | SSH-IDENTITY {key_files} | DHCP-IDENTITY UNKNOWN")
+    }
+
+    #[test]
+    fn ssh_offered_keys_verify_when_each_clone_offers_its_own_key_files() {
+        let key_files = [
+            ssh_identity_reply("a", "SHA256:second,SHA256:first"),
+            ssh_identity_reply("b", "SHA256:third"),
+        ];
+        let replies = [
+            "SSH-OFFERED SHA256:first,SHA256:second".to_string(),
+            "SSH-OFFERED SHA256:third".to_string(),
+        ];
+        let report = ssh_offered_report(true, &replies, &key_files);
+        assert_eq!(report["requested"], true);
+        assert_eq!(report["status"], "VERIFIED");
+        assert_eq!(report["unique"], true);
+        assert_eq!(report["matches_key_files"], true);
+        assert_eq!(report["guest_responses"], json!(replies));
+
+        // No reply at all is not a verified result, even with no key files.
+        let report = ssh_offered_report(true, &[], &[]);
+        assert_eq!(report["status"], "FAILED");
+    }
+
+    #[test]
+    fn ssh_offered_keys_fail_when_clones_share_a_key() {
+        let key_files = [
+            ssh_identity_reply("a", "SHA256:shared"),
+            ssh_identity_reply("b", "SHA256:shared"),
+        ];
+        let replies = [
+            "SSH-OFFERED SHA256:shared".to_string(),
+            "SSH-OFFERED SHA256:shared".to_string(),
+        ];
+        let report = ssh_offered_report(true, &replies, &key_files);
+        assert_eq!(report["status"], "FAILED");
+        assert_eq!(report["unique"], false);
+        assert_eq!(report["matches_key_files"], true);
+    }
+
+    #[test]
+    fn ssh_offered_keys_fail_when_sshd_offers_a_key_other_than_the_file() {
+        let key_files = [ssh_identity_reply("a", "SHA256:new")];
+        let stale = ["SSH-OFFERED SHA256:old".to_string()];
+        let report = ssh_offered_report(true, &stale, &key_files);
+        assert_eq!(report["status"], "FAILED");
+        assert_eq!(report["unique"], true);
+        assert_eq!(report["matches_key_files"], false);
+
+        // A clone with key files that offers none is also a mismatch.
+        let mismatched = ["SSH-OFFERED ABSENT".to_string(), stale[0].clone()];
+        let two = [
+            ssh_identity_reply("a", "SHA256:new"),
+            ssh_identity_reply("b", "ABSENT"),
+        ];
+        let report = ssh_offered_report(true, &mismatched, &two);
+        assert_eq!(report["status"], "FAILED");
+        assert_eq!(report["matches_key_files"], false);
+    }
+
+    #[test]
+    fn ssh_offered_keys_fail_on_an_error_reply() {
+        let key_files = [ssh_identity_reply("a", "SHA256:first")];
+        let error =
+            ["SSH-OFFERED FAILED ERROR SSH offered keys: ssh-keyscan timed out".to_string()];
+        let report = ssh_offered_report(true, &error, &key_files);
+        assert_eq!(report["status"], "FAILED");
+        assert_eq!(report["unique"], false);
+        assert_eq!(report["matches_key_files"], false);
+    }
+
+    #[test]
+    fn ssh_offered_keys_are_unknown_when_absent_or_not_requested() {
+        let key_files = [
+            ssh_identity_reply("a", "ABSENT"),
+            ssh_identity_reply("b", "ABSENT"),
+        ];
+        let absent = [
+            "SSH-OFFERED ABSENT".to_string(),
+            "SSH-OFFERED ABSENT".to_string(),
+        ];
+        let report = ssh_offered_report(true, &absent, &key_files);
+        assert_eq!(report["requested"], true);
+        assert_eq!(report["status"], "UNKNOWN");
+        assert_eq!(report["unique"], Value::Null);
+        assert_eq!(report["matches_key_files"], Value::Null);
+        assert_eq!(report["guest_responses"], json!(absent));
+
+        let report = ssh_offered_report(false, &[], &key_files);
+        assert_eq!(
+            report,
+            json!({
+                "requested":false,
+                "status":"UNKNOWN",
+                "unique":null,
+                "matches_key_files":null,
+                "guest_responses":[]
+            })
+        );
     }
 
     /// Every command that the network and process steps send, as (clone, command)
@@ -4194,6 +4337,7 @@ pub fn run_experiment(
             range: false,
             skip_guest_oom: false,
             dhcp_identity: false,
+            ssh_offered_keys: false,
             vcpu_register_state: false,
             lapic_tpr_state: false,
             nmi_isolation: false,
@@ -4225,6 +4369,9 @@ pub struct ProbeOptions<'a> {
     /// Run the DHCP identity step even if the guest metadata does not declare
     /// the identity-validation profile.
     pub dhcp_identity: bool,
+    /// Ask each clone's agent for the SSH host keys sshd offers (`ssh-offered-read`)
+    /// and require that they match the clone's key files. Needs a prepared guest.
+    pub ssh_offered_keys: bool,
     pub vcpu_register_state: bool,
     pub lapic_tpr_state: bool,
     pub nmi_isolation: bool,
@@ -4267,6 +4414,9 @@ pub fn run_options(out: &Path, options: ProbeOptions<'_>) -> Result<(), String> 
     }
     if options.dhcp_identity && options.range {
         return Err("--dhcp-identity uses QEMU user-mode DHCP and cannot run with --range".into());
+    }
+    if options.ssh_offered_keys && options.guest_dir.is_none() {
+        return Err("--ssh-offered-keys requires a prepared guest; pass --guest".into());
     }
     if options.lapic_tpr_state && !options.vcpu_register_state {
         return Err("LAPIC TPR sampling requires vCPU register sampling".into());
@@ -4329,6 +4479,7 @@ fn run_two_clone(
         range,
         skip_guest_oom,
         dhcp_identity: dhcp_identity_requested,
+        ssh_offered_keys: ssh_offered_requested,
         vcpu_register_state: capture_vcpu_register_state,
         lapic_tpr_state: capture_lapic_tpr_state,
         nmi_isolation: capture_nmi_isolation,
@@ -5092,6 +5243,14 @@ fn run_two_clone(
         run_dhcp_identity,
         dhcp_identity_requested,
     )?;
+    let ssh_offered_responses: Vec<String> = if ssh_offered_requested {
+        serials
+            .iter_mut()
+            .map(|serial| ssh_offered_probe(serial))
+            .collect()
+    } else {
+        Vec::new()
+    };
     let mut range_before_verified = !range;
     let mut range_network_benchmark = None;
     let dhcp_identity_unique =
@@ -5683,6 +5842,13 @@ fn run_two_clone(
         "unique":ssh_host_keys_unique,
         "identity_responses":all_ssh_identity_guests
     });
+    let ssh_offered = ssh_offered_report(
+        ssh_offered_requested,
+        &ssh_offered_responses,
+        &clone_identity_guests,
+    );
+    let ssh_offered_verified = ssh_offered["status"] == "VERIFIED";
+    result["ssh_host_keys"]["offered"] = ssh_offered;
     result["dhcp_identity"] = dhcp_identity_report(
         &guest.metadata,
         dhcp_identity_requested,
@@ -5718,6 +5884,7 @@ fn run_two_clone(
         && ssh_host_keys_unique
         && identity_validation_verified != Some(false)
         && (!run_dhcp_identity || dhcp_identity_unique)
+        && (!ssh_offered_requested || ssh_offered_verified)
         && vmgenid_unique
         && extra_guest_isolation
         && full_disk_isolation
@@ -6002,6 +6169,104 @@ fn dhcp_identity_report(
         "method":method,
         "guest_responses":guest_responses,
         "reason":reason
+    })
+}
+
+/// One clone's `ssh-offered-read` reply. A failure becomes a reply, as in the DHCP
+/// step, so it still reaches result.json.
+fn ssh_offered_probe(serial: &mut Serial) -> String {
+    serial
+        .command("ssh-offered-read", "SSH-OFFERED ")
+        .unwrap_or_else(|error| format!("SSH-OFFERED FAILED {error}"))
+}
+
+/// Sorted fingerprints of a comma-separated list of `SHA256:` entries, or an
+/// empty list for `ABSENT`. Any other entry makes the list invalid.
+fn sorted_ssh_fingerprints(value: &str) -> Option<Vec<&str>> {
+    if value == "ABSENT" {
+        return Some(Vec::new());
+    }
+    let mut fingerprints: Vec<&str> = value.split(',').collect();
+    if fingerprints.iter().any(|fingerprint| {
+        fingerprint
+            .strip_prefix("SHA256:")
+            .is_none_or(|rest| rest.is_empty())
+    }) {
+        return None;
+    }
+    fingerprints.sort_unstable();
+    Some(fingerprints)
+}
+
+/// The fingerprints one clone's agent offers, from an `SSH-OFFERED` reply.
+fn ssh_offered_fingerprints(reply: &str) -> Option<Vec<&str>> {
+    sorted_ssh_fingerprints(reply.strip_prefix("SSH-OFFERED ")?)
+}
+
+/// The fingerprints of one clone's key files, from its identity reply.
+fn ssh_key_file_fingerprints(identity_reply: &str) -> Option<Vec<&str>> {
+    sorted_ssh_fingerprints(ssh_identity_value(identity_reply)?)
+}
+
+/// The `ssh_host_keys.offered` object of result.json. `replies` are one
+/// `SSH-OFFERED` reply per clone, in clone order; `clone_identity_guests` are the
+/// same clones' identity replies, whose SSH field lists their key files.
+///
+/// VERIFIED: every clone offers exactly its own key-file set, and no fingerprint
+/// repeats across clones. UNKNOWN: the step was not requested, or every clone
+/// reports ABSENT. FAILED: anything else, including an error reply.
+fn ssh_offered_report(
+    requested: bool,
+    replies: &[String],
+    clone_identity_guests: &[String],
+) -> Value {
+    let guest_responses: Vec<&str> = replies.iter().map(String::as_str).collect();
+    let all_absent =
+        !replies.is_empty() && replies.iter().all(|reply| reply == "SSH-OFFERED ABSENT");
+    if !requested || all_absent {
+        return json!({
+            "requested":requested,
+            "status":"UNKNOWN",
+            "unique":null,
+            "matches_key_files":null,
+            "guest_responses":guest_responses
+        });
+    }
+    let offered: Option<Vec<Vec<&str>>> = replies
+        .iter()
+        .map(|reply| ssh_offered_fingerprints(reply))
+        .collect();
+    let key_files: Option<Vec<Vec<&str>>> = clone_identity_guests
+        .iter()
+        .map(|reply| ssh_key_file_fingerprints(reply))
+        .collect();
+    let measured = !replies.is_empty();
+    let matches_key_files = measured
+        && match (&offered, &key_files) {
+            (Some(offered), Some(key_files)) => {
+                offered.len() == key_files.len()
+                    && offered
+                        .iter()
+                        .zip(key_files)
+                        .all(|(offered, files)| offered == files)
+            }
+            _ => false,
+        };
+    let unique = measured
+        && offered.as_ref().is_some_and(|clones| {
+            let mut seen = std::collections::HashSet::new();
+            clones
+                .iter()
+                .flatten()
+                .all(|fingerprint| seen.insert(*fingerprint))
+        });
+    let verified = matches_key_files && unique;
+    json!({
+        "requested":requested,
+        "status":if verified {"VERIFIED"} else {"FAILED"},
+        "unique":unique,
+        "matches_key_files":matches_key_files,
+        "guest_responses":guest_responses
     })
 }
 
