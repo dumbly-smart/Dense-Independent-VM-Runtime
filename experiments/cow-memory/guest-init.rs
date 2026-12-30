@@ -1669,6 +1669,62 @@ fn ssh_host_key_identity() -> std::io::Result<String> {
     Ok(format!("SSH-IDENTITY {}", fingerprints.join(",")))
 }
 
+/// Sorted, comma-joined SHA256 fingerprints from `ssh-keygen -lf` output.
+/// Lines without a `SHA256:` field are ignored; no fingerprint is an error.
+pub(crate) fn ssh_fingerprints(listing: &str) -> std::io::Result<String> {
+    let mut fingerprints = listing
+        .lines()
+        .filter_map(|line| {
+            line.split_whitespace()
+                .find(|field| field.starts_with("SHA256:"))
+        })
+        .collect::<Vec<_>>();
+    if fingerprints.is_empty() {
+        return Err(std::io::Error::other(
+            "ssh-keygen returned no SHA256 fingerprint",
+        ));
+    }
+    fingerprints.sort();
+    Ok(fingerprints.join(","))
+}
+
+/// Fingerprints of the host keys sshd offers on loopback, as a client sees them.
+/// The probe waits 12 seconds for a reply, so ssh-keyscan's timeout stays at 8.
+fn ssh_offered_keys() -> std::io::Result<String> {
+    if !std::path::Path::new("/usr/sbin/sshd").exists() {
+        return Ok("SSH-OFFERED ABSENT".to_string());
+    }
+    let scan = std::process::Command::new("ssh-keyscan")
+        .args(["-T", "8", "-t", "rsa,ecdsa,ed25519", "127.0.0.1"])
+        .output()?;
+    if scan.stdout.is_empty() {
+        return Err(std::io::Error::other(format!(
+            "ssh-keyscan offered no host key: {}",
+            String::from_utf8_lossy(&scan.stderr)
+        )));
+    }
+    let mut keygen = std::process::Command::new("ssh-keygen")
+        .args(["-lf", "-"])
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()?;
+    keygen
+        .stdin
+        .take()
+        .ok_or_else(|| std::io::Error::other("ssh-keygen stdin was not piped"))?
+        .write_all(&scan.stdout)?;
+    let output = keygen.wait_with_output()?;
+    if !output.status.success() {
+        return Err(std::io::Error::other(format!(
+            "ssh-keygen fingerprint failed: {}",
+            String::from_utf8_lossy(&output.stderr)
+        )));
+    }
+    let listing = String::from_utf8_lossy(&output.stdout);
+    Ok(format!("SSH-OFFERED {}", ssh_fingerprints(&listing)?))
+}
+
 fn reseed(value: &str) -> std::io::Result<()> {
     if value.len() != 64 || !value.bytes().all(|b| b.is_ascii_hexdigit()) {
         return Err(std::io::Error::new(
@@ -2140,6 +2196,10 @@ fn main() {
             ["ssh-identity-read"] => match ssh_host_key_identity() {
                 Ok(value) => value,
                 Err(error) => format!("ERROR SSH identity read: {error}"),
+            },
+            ["ssh-offered-read"] => match ssh_offered_keys() {
+                Ok(value) => value,
+                Err(error) => format!("ERROR SSH offered keys: {error}"),
             },
             ["dhcp-identity-read"] => {
                 "DHCP-IDENTITY UNKNOWN DHCP client identity is not exercised by this guest"

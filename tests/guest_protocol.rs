@@ -554,3 +554,34 @@ fn dhcp_frame(source_port: u16, destination_port: u16, client_id: Option<&[u8]>)
     frame[42..].copy_from_slice(&dhcp);
     frame
 }
+
+#[test]
+fn ssh_offered_fingerprints_are_sorted_and_comma_joined() {
+    let listing = "256 SHA256:zeta 127.0.0.1 (ECDSA)\n\
+                   3072 SHA256:alpha 127.0.0.1 (RSA)\n\
+                   256 SHA256:mid 127.0.0.1 (ED25519)\n";
+    assert_eq!(
+        guest_init::ssh_fingerprints(listing).unwrap(),
+        "SHA256:alpha,SHA256:mid,SHA256:zeta"
+    );
+}
+
+#[test]
+fn ssh_offered_listing_without_a_fingerprint_is_an_error() {
+    let error = guest_init::ssh_fingerprints("").unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        "ssh-keygen returned no SHA256 fingerprint"
+    );
+}
+
+#[test]
+fn ssh_offered_line_without_a_sha256_field_is_not_counted() {
+    let listing = "256 MD5:00:11 127.0.0.1 (ECDSA)\n\
+                   256 SHA256:only 127.0.0.1 (ED25519)\n\
+                   garbage line\n";
+    assert_eq!(
+        guest_init::ssh_fingerprints(listing).unwrap(),
+        "SHA256:only"
+    );
+}
