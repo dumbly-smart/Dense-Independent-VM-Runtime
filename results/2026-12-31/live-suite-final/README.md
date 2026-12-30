@@ -36,6 +36,6 @@ Not applicable. The live tests build their own 64 MiB `base.qcow2` and clone ima
 ## Limits
 
 - This is one run on one host, with the desktop's other processes running. It is a regression result for the 11 ignored live tests, not a general claim about the runtime.
-- The suite does not exercise the new `ssh-offered-read` agent command or the `--ssh-offered-keys` probe flag from T4 and T5a. Their evidence is in `results/2026-12-31/debian13-identity-profile/` (commit 37d084d), not here.
+- The suite does not exercise the new `ssh-offered-read` agent command or the `--ssh-offered-keys` probe flag from T4 and T5a. Their evidence is in `results/2026-12-30/debian13-identity-profile/` (commit 37d084d), not here.
 - The suite does not use the Debian 13 image, so this run says nothing about Debian identity behaviour.
 - Tests run serially with real deadlines, as the repository's runner requires; a timeout would have shown as a failure, and none occurred.
