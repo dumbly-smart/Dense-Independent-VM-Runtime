@@ -22,6 +22,8 @@ jobs:
         run: cargo test
       - name: Run Clippy
         run: cargo clippy --all-targets -- -D warnings
+      - name: Test Debian image builder
+        run: sh examples/debian/test_prepare.sh "$RUNNER_TEMP/debian-prepare"
 
   shell:
     name: Shell script lint
@@ -31,7 +33,9 @@ jobs:
       - name: Install ShellCheck
         run: sudo apt-get update && sudo apt-get install --yes shellcheck
       - name: Check shell scripts
-        run: find examples/alpine experiments -type f -name '*.sh' -print0 | xargs -0 shellcheck
+        run: find examples/alpine examples/debian experiments -type f -name '*.sh' -print0 | xargs -0 shellcheck
+      - name: Check Debian DHCP script
+        run: shellcheck examples/debian/dhcp-eth0
       - name: Test KSM control helpers
         run: bash experiments/ksm/test-control.sh
 
@@ -53,3 +57,5 @@ jobs:
           python -m unittest discover -s experiments/template-tree -p 'test_*.py'
           python -m unittest discover -s experiments/live-kvm -p 'test_*.py'
           python -m unittest discover -s experiments/rtc -p 'test_*.py'
+          python -m unittest discover -s experiments/host-memory -p 'test_*.py'
+          python -m unittest discover -s experiments/durability -p 'test_*.py'
