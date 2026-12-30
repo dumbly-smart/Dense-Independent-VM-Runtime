@@ -1,8 +1,8 @@
 # DenseVM project summary
 
-Status date: 2026-12-26. This is a research prototype. Every result below is
+Status date: 2026-12-31. This is a research prototype. Every result below is
 from one Linux host (kernel 6.18.68-1-lts) with QEMU 11.1.4, synthetic
-Alpine-based guests, and bounded workloads.
+Alpine-based guests, Debian 13 identity probes, and bounded workloads.
 
 ## What it is
 
@@ -34,6 +34,13 @@ overlay over an immutable base.
   bytes at ordinary-VM readiness and 762,462,208 bytes at clone readiness. Two
   repeats; scoped to one host, not whole-host accounting. Source:
   [16-clone cgroup repeat](../results/2026-12-26/cgroup-density-16/README.md).
+- **Debian 13 identity profile, 2026-12-30:** three probes of the `debian-3`
+  image exited 0. DHCP identity and the SSH host keys sshd offers over guest
+  loopback were VERIFIED in each run, with six distinct fingerprints across two
+  clones. Source:
+  [debian13-identity-profile](../results/2026-12-30/debian13-identity-profile/README.md).
+  An earlier six-probe repeat on `debian-2` records exit codes, all 0:
+  [debian13-exit-code-repeat](../results/2026-12-30/debian13-exit-code-repeat/README.md).
 - **KSM, eight-clone cgroup sweep:** 36 matched pairs across six divergence
   points. The median control-minus-KSM charged anonymous memory was positive
   at all six points, with no monotonic trend in the medians. Net host-wide
@@ -50,18 +57,29 @@ overlay over an immutable base.
 - Live KVM suite, 2026-12-26: 11 of 11 tests passed on QEMU 11.1.4 /
   Linux 6.18.68-1-lts; see
   [final live suite](../results/2026-12-26/final-live-suite/README.md).
+- Live KVM suite, 2026-12-31 on the final code: 11 of 11 passed, no leftover
+  QEMU, KSM `run` 0; see
+  [live-suite-final](../results/2026-12-31/live-suite-final/README.md).
+- Latest Python check (2026-12-31): the ten suites listed in
+  `.github/workflows/tests.yml` ran with `python3 -m unittest discover`; all
+  exited 0 and ran 139 tests. No Rust was changed for this summary, so the Rust
+  gates were not rerun for it.
 
 ## Limits
 
 Not established by this project:
 
-- whole-host memory cost, including every KVM and kernel allocation;
+- whole-host memory cost, including every KVM and kernel allocation. The new
+  host-memory sampler run is pending and blocked on host memory, so this
+  status is unchanged and remains partial;
 - a general KSM benefit outside the tested native-host configuration;
 - other MSRs, APIC behavior, queued interrupts, and exact interrupt timing;
-- distributions other than the tested Alpine profile;
+- distributions beyond the tested Alpine and Debian 13 identity profiles;
 - maximum density: the largest measured count is 32 clones at 128 MiB, and
   the probe and report tooling cap counts at 32;
-- power-loss durability of template and clone state;
+- real power-loss durability of template and clone state. The only evidence is
+  crash simulation of the publisher under dm-flakey, in
+  [publisher-write-drop](../results/2026-12-26/publisher-write-drop/README.md);
 - sharing of TCG code between processes (deferred).
 
 Read [reports.md](../reports.md) for the full evidence index and

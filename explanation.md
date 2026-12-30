@@ -239,13 +239,15 @@ copy values that should be unique:
 DenseVM generates fresh host-side per-clone identifiers. In the tested guest
 profile, a private entropy payload is delivered and the kernel RNG is reseeded
 before network setup. The Alpine identity profile rotates SSH keys and uses a
-machine-id-derived DHCP option 61. A VMGenID device lets a capable guest
+machine-id-derived DHCP option 61. A Debian 13 identity profile, tested on
+2026-12-30, also checks the SSH host keys sshd offers over guest loopback. A VMGenID device lets a capable guest
 kernel notice that it was forked from a VM generation; this is a signal, not a
 guarantee that every application rotates its identity.
 
 The order matters: prepare unique identity first, then attach the NIC. Distinct
 MAC addresses alone do not make machine-id, DHCP, SSH, or application state
-unique. Evidence covers the tested Alpine profile, not every distribution.
+unique. Evidence covers the tested Alpine and Debian 13 identity profiles, not
+every distribution.
 
 ## 11. QMP, serial, and lifecycle
 
@@ -410,10 +412,11 @@ The repository intentionally leaves several questions open:
 - complete host physical memory including every KVM and kernel allocation;
 - register writes beyond the tested TPR and `IA32_TSC_AUX` state, and broader
   APIC/interrupt behavior, remain unverified;
-- ordinary distro behavior beyond the tested Alpine identity profile;
+- ordinary distro behavior beyond the tested Alpine and Debian 13 identity profiles;
 - precise wall-clock, RTC alarm, and interrupt behavior during QMP parking;
 - broad QEMU version, machine type, CPU model, and device compatibility;
-- automatic policy-driven template collection and power-loss durability;
+- automatic policy-driven template collection and real power-loss durability
+  (the only evidence is dm-flakey crash simulation of the publisher);
 - density when every guest's full RAM and disk diverge.
 
 These are limits on what the saved experiments demonstrate, not implied

@@ -120,6 +120,9 @@ justifying a fabricated resume claim.
 The basic two-clone mechanism and Alpine service/login checkpoint have been
 demonstrated. An opt-in Alpine identity profile demonstrates OpenSSH host key
 rotation, DHCP client identity, and the tested Linux kernel's VMGenID reaction.
+A Debian 13 identity profile (2026-12-30) also verified the agent's DHCP option
+61 and the SSH host keys sshd offers over guest loopback; see
+[`debian-guest.md`](debian-guest.md).
 QMP captures distinct general-purpose register snapshots for two clones and
 records CR0/CR2/CR3/CR4/EFER for each vCPU. The control-register values are
 snapshots only; independent writes, other MSRs, detailed APIC state, and
@@ -149,8 +152,10 @@ levels with relative v4 lineage; DenseVM can inspect metadata, verify hashes,
 catalog parent links, and start/stop persistent clones from relocated trees.
 Template leaf collection is explicit, guarded, and journaled for recovery from
 process-level interruption. Experiment publication syncs artifacts and
-directories around its atomic rename, but actual power-loss durability,
-external QEMU references, and a managed catalog remain unverified. TCG code
+directories around its atomic rename. Real power-loss durability remains
+untested: the only evidence is dm-flakey crash simulation of the publisher
+([`publisher-write-drop`](../results/2026-12-26/publisher-write-drop/README.md)).
+External QEMU references and a managed catalog remain unverified. TCG code
 sharing remains deferred because the feasibility analysis does not justify
 sharing mutable translation blocks across processes.
 Explicit parking is measured but changes guest time.
@@ -162,5 +167,6 @@ unreferenced leaf's manifest-listed artifacts after rechecking reachability;
 it preserves other files and uses locks shared with DenseVM clone startup. A
 synced, hash-checked journal supports roll-forward after process interruption,
 and `template gc-recover ... --apply` completes a partially unlinked leaf.
-External QEMU references and host power-loss durability remain unverified. See
+External QEMU references remain unverified. Host power-loss durability is untested;
+see the crash-simulation note above. See
 [`docs/template-tree.md`](template-tree.md).

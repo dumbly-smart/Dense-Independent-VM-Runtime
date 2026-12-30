@@ -202,7 +202,8 @@ recovery succeeds.
 
 This is roll-forward recovery, not rollback: once deletion starts, the removed
 files are not restored. The journal and files use `fsync` calls, but power-loss
-durability and filesystem-specific ordering have not been demonstrated. The
+durability and filesystem-specific ordering have not been demonstrated for the
+journal (the publisher note below covers the crash-simulation evidence). The
 lock also cannot detect external QEMU processes or references outside the
 catalog and clone registry. A disposable CLI smoke using hard-linked copies of
 generated artifacts removed the four child files while preserving the source
@@ -318,6 +319,10 @@ rename and the published directory after marker removal. Tests verify that a
 sync error before rename blocks publication and that a post-rename parent-sync
 failure reports the visible output without deleting it.
 Actual power-loss durability and filesystem-specific ordering remain untested.
+The only crash-simulation evidence for this publisher (`publish_atomically`) is
+the dm-flakey run in [`publisher-write-drop`](../results/2026-12-26/publisher-write-drop/README.md):
+20 of 20 normal trials had zero violations, and 20 of 20 no-fsync controls lost
+data. That is block-layer simulation, not a power cut.
 Process
 reference detection covers same-user `/proc` command lines and memory maps; it
 is not a general process supervisor or a persistent template manager. The

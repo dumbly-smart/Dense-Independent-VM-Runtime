@@ -1,6 +1,6 @@
 # DenseVM project status
 
-**Status date:** 2026-12-26
+**Status date:** 2026-12-31
 
 **Working branch:** `main`
 **Detailed research diary:** [`docs/progress.md`](docs/progress.md)  
@@ -56,6 +56,14 @@ the tested QEMU, kernel, guest, devices, and workload.
   [disk COW probe](results/2026-12-26/disk-cow-controlled/README.md).
 - Unique MAC, machine-id, hostname, vmgenid, entropy preparation, and tested
   Alpine OpenSSH/DHCP client identity flows are implemented and measured.
+- A Debian 13 identity profile (three probes of `debian-3`, 2026-12-30) verified
+  DHCP option 61 and the SSH host keys sshd offers over guest loopback, with six
+  distinct fingerprints across two clones per run. See
+  [`results/2026-12-30/debian13-identity-profile/`](results/2026-12-30/debian13-identity-profile/README.md).
+  The Debian 13 exit-code repeat is in
+  [`results/2026-12-30/debian13-exit-code-repeat/`](results/2026-12-30/debian13-exit-code-repeat/README.md).
+- The final-code live KVM suite passed 11 of 11 tests, with no leftover QEMU and
+  KSM `run` 0. See [`results/2026-12-31/live-suite-final/`](results/2026-12-31/live-suite-final/README.md).
 - Two-vCPU source/template/clone restore runs passed twice. The all-vCPU
   register capture was exercised on KVM: both clone processes reported indexes
   `[0, 1]` and separate GPR snapshots, with the guest workload's user GS base
@@ -136,6 +144,10 @@ the tested QEMU, kernel, guest, devices, and workload.
 - **Whole-host memory cost: partial.** Process PSS and selected cgroup-v2
   accounting are measured. Some KVM allocations, kernel page tables, and
   allocations outside the cgroup remain outside the reported totals.
+  The current host-memory sampler (`experiments/host-memory/`) has a new full
+  run pending. It is blocked on host memory, and the user must free memory
+  before it runs. No result from it is recorded yet. The status is unchanged
+  from the earlier evidence and remains partial.
   The `experiments/cgroup/run-ksm-repeat.sh` wrapper places each KSM probe arm
   in its own child of an already delegated memory cgroup and preserves the
   `memory.current`/`memory.stat` snapshots. The first KSM/cgroup run reused one
@@ -252,9 +264,20 @@ the tested QEMU, kernel, guest, devices, and workload.
   running controls delivered and returned PONG. See the [RTC comparison](results/2026-12-24/rtc-pause-diagnostic/README.md),
   [corrected vm trial](results/2026-12-24/rtc-pause-diagnostic/vm-corrected/README.md),
   and [`sibling timer isolation`](results/2026-12-24/sibling-timer-isolation/run-001.json).
-- **Distribution coverage: partial.** Alpine/BusyBox profiles were tested;
-  other distributions' entropy, machine-id, DHCP, SSH, and service identity
-  behavior remain unknown.
+- **Distribution coverage: partial, beyond Alpine and Debian 13.** Alpine 3.24.2
+  (BusyBox) and Debian 13 identity profiles were tested. For Debian, the probe's
+  DHCP check exercises only the agent's own dhcpcd run, so the identifier sent
+  by `densevm-dhcp.service` is not observed. Other distributions' entropy,
+  machine-id, DHCP, SSH, and service identity behavior remain unknown. See
+  [`docs/debian-guest.md`](docs/debian-guest.md) for the Debian scope.
+- **Power-loss durability: crash-simulated only.** The only evidence is the
+  publisher's dm-flakey write-drop trials, which drop writes at the block layer
+  under ext4. Twenty of 20 normal trials had zero violations, and 20 of 20 trials
+  with fsync removed from a copy lost data. See
+  [`results/2026-12-26/publisher-write-drop/`](results/2026-12-26/publisher-write-drop/README.md).
+  Real power loss is untested. The durability test file
+  (`experiments/durability/test_write_drop_trials.py`, commit `757a89a`) covers the
+  checker, not the hardware.
 - **Hierarchical templates: experimental.** Materialization, validation, and
   relocation proofs exist, and `densevm validate template-tree ROOT` now
   verifies all discovered generation artifacts and reports duplicate IDs.
@@ -291,6 +314,10 @@ universal claim: general KSM benefit, whole-host memory overhead, broader
 guest/device semantics, and maximum density require additional hosts,
 permissions, or test profiles. Keep those gaps visible rather than treating
 them as code defects or inventing measurements.
+
+As of 2026-12-31, the planned Debian, CI, and final-code live-suite tasks are
+committed. The host-memory run is still pending. This is a close-out of the
+planned work, not a universal completion claim: the limits above stay open.
 
 For a complete beginner-to-technical explanation, read
 [`explanation.md`](explanation.md). For the system map, read

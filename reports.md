@@ -29,6 +29,17 @@ count recorded by each experiment. The detailed dated history is
   around successful `setjmp_gen_code` calls. It is not thread CPU time and can
   include host scheduling delay.
 
+## Close-out evidence (2026-12-30 to 2026-12-31)
+
+| Evidence | What it covers | Main limit |
+| --- | --- | --- |
+| [`results/2026-12-30/debian13-exit-code-repeat/`](results/2026-12-30/debian13-exit-code-repeat/README.md) | Six Debian 13 `debian-2` probes (three with `--dhcp-identity`, three controls) with exit codes recorded; all exited 0. Flag runs VERIFIED, controls UNKNOWN. Commit `6fc76ad`; README commit note corrected in `3099c4a`. | Image predates the offered-key check; 256 MiB, 1 vCPU, two clones; the DHCP check exercises only the agent's own dhcpcd run. |
+| [`results/2026-12-30/debian13-identity-profile/`](results/2026-12-30/debian13-identity-profile/README.md) | Three probes of the `debian-3` image with DHCP identity and offered SSH host keys. All exited 0; both checks VERIFIED; six distinct offered fingerprints per run. | Restricted user networking; `ssh-keyscan` over guest loopback only; the metadata field `boot_tested` still reads false. |
+| [`results/2026-12-26/publisher-write-drop/`](results/2026-12-26/publisher-write-drop/README.md) | Publisher crash simulation on ext4 under dm-flakey: 20 of 20 normal trials had zero violations; 20 of 20 no-fsync control trials lost data. Checker unit tests: [`experiments/durability/test_write_drop_trials.py`](experiments/durability/test_write_drop_trials.py) (commit `757a89a`). | Block-layer drop-writes simulation, not real power loss; publisher only. Its README's "no unit tests" statement is superseded by `757a89a`. |
+| [`results/2026-12-31/live-suite-final/`](results/2026-12-31/live-suite-final/README.md) | The 11 ignored live KVM tests rerun on the final code (source `37d084d`): 11 of 11 passed, no QEMU left, KSM `run` 0. | One host; does not exercise `ssh-offered-read` or the Debian images. Its README gives the Debian identity path as `results/2026-12-31/...`; the correct path is `results/2026-12-30/debian13-identity-profile/`. |
+| [`.github/workflows/tests.yml`](.github/workflows/tests.yml) (commits `8529c7c`, `cff9f95`) | CI runs the host-memory and durability Python suites, ShellCheck on `examples/debian` and `dhcp-eth0`, and the Debian builder test. | Records the workflow only; this index does not record a GitHub run. |
+| Host-memory sampler run (T7) | Pending. No results directory exists for it yet. | Blocked on host memory; the user must free it. Whole-host memory status stays partial. |
+
 ## Main experiment families
 
 | Evidence | What it covers | Main limit |

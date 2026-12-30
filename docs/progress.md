@@ -456,6 +456,8 @@ merging. Full Rust tests and all KSM Python tests passed.
   disk images; the pinned Debian archive was not prepared or booted, and the
   agent is not installed in the guest. The agent's Alpine-only paths, one of
   which would overwrite the Debian root disk, are listed in `debian-guest.md`.
+  *Superseded 2026-12-31: the Debian 13 image was later prepared with the agent
+  and booted; see the 2026-12-31 entry.*
 
 ## 2026-12-27 opt-in DHCP identity step
 
@@ -463,6 +465,8 @@ merging. Full Rust tests and all KSM Python tests passed.
   a prepared guest whose metadata does not declare the identity-validation
   profile, such as the Debian guest. Only unit and CLI tests cover it; no VM
   run has used it, and DHCP identity on Debian remains `UNKNOWN`.
+  *Superseded 2026-12-31: DHCP identity on Debian 13 was VERIFIED in later
+  probes; see the 2026-12-31 entry.*
 - `result.json` now has a top-level `identity_validation` key, and
   `identity_validation_verified` is `null` instead of `true` when that check
   did not run. Earlier results are unchanged. See `debian-guest.md`.
@@ -693,3 +697,65 @@ and created no output directory.
   All of this is configured but unverified: the image has not been booted, and
   the agent cannot check DHCP identity on Debian yet. Details:
   `debian-guest.md`.
+  *Superseded 2026-12-31: the image was booted and the DHCP and offered-key
+  checks were later VERIFIED; see the 2026-12-31 entry below.*
+
+## 2026-12-31 Debian 13 identity, live-suite rerun, and status close-out
+
+This entry records the final completion tasks. Earlier entries are not
+rewritten; superseded statements carry a note instead.
+
+- Debian exit codes: six probes of the `debian-2` image on 2026-12-30 recorded
+  exit codes, all 0. The `--dhcp-identity` runs were VERIFIED and the control
+  runs UNKNOWN. The 2026-12-27 Debian probes never recorded exit codes, so they
+  are not counted as passes. Evidence:
+  [`debian13-exit-code-repeat`](../results/2026-12-30/debian13-exit-code-repeat/README.md)
+  (commit `6fc76ad`; README commit note corrected in `3099c4a`). That image
+  predates the offered-key check.
+- Offered SSH host keys: the guest agent reads the keys sshd offers over guest
+  loopback with `ssh-keyscan`, and `densevm probe --ssh-offered-keys` (off by
+  default) compares them with each clone's key files. Commits `3a05c09` and
+  `3e7eb4f`.
+- Debian 13 identity profile: `examples/debian/prepare.sh` now declares the
+  identity profile (commit `a4ff00b`), so Debian probes run the DHCP step by
+  default and refuse `--range`. Three probes of a new `debian-3` image all
+  exited 0. In each run DHCP identity and offered SSH keys were VERIFIED, with
+  six distinct offered fingerprints across the two clones. Evidence:
+  [`debian13-identity-profile`](../results/2026-12-30/debian13-identity-profile/README.md)
+  (results commit `37d084d`). The image metadata still reads
+  `boot_tested: false`; it was not changed. Scope is in
+  [`debian-guest.md`](debian-guest.md) (commit `4d3c725`).
+- Live KVM suite on the final code: all 11 ignored tests passed in
+  [`live-suite-final`](../results/2026-12-31/live-suite-final/README.md)
+  (commit `2d5aaaa`). `summary.json` status is `passed`, no QEMU process
+  remained, and `/sys/kernel/mm/ksm/run` was 0. The run used `37d084d`; HEAD
+  moved to the docs-only `4d3c725` during the run. That README gives the Debian
+  identity path as `results/2026-12-31/debian13-identity-profile/`. The correct
+  path is `results/2026-12-30/debian13-identity-profile/`. The committed README
+  was not edited.
+- Power-loss durability: only crash-simulated publisher evidence exists.
+  [`publisher-write-drop`](../results/2026-12-26/publisher-write-drop/README.md)
+  used dm-flakey to drop writes at the block layer under ext4. Twenty of 20
+  normal trials had zero violations. Twenty of 20 trials with fsync removed from
+  a copy of the publisher lost acknowledged data. This is not a real power
+  cut: drive caches, write reordering and torn sectors are untested, and the GC
+  journal and clone records have no power-loss evidence. The README's statement
+  that no unit tests exist for `write_drop_trials.py` is superseded by
+  [`experiments/durability/test_write_drop_trials.py`](../experiments/durability/test_write_drop_trials.py)
+  (commit `757a89a`).
+- CI workflow: commits `8529c7c` and `cff9f95` add the host-memory and
+  durability suites, ShellCheck coverage for `examples/debian` and
+  `dhcp-eth0`, and the Debian builder test to `.github/workflows/tests.yml`.
+  This entry does not record a GitHub run.
+- Host-memory run (T7): PENDING. The new host-memory sampler run has not been
+  done. It is blocked on host memory, and the user must free memory before it
+  can run. No result, number or conclusion from it is recorded here. Whole-host
+  memory status is unchanged from the earlier evidence: still partial.
+- Verification for this entry: the Python suites in `tests.yml` were run with
+  `python3 -m unittest discover` and all exited 0. No Rust file changed, so the
+  Rust gates were not run for this entry.
+- Still open, so the completion criterion stays in force: general KSM benefit;
+  whole-host memory cost; maximum density (the probe and tooling cap is 32);
+  APIC and MSR state beyond the tested registers; distributions beyond Alpine
+  and Debian 13; real power-loss durability; QEMU-version migration (only 11.1.4
+  is installed); and TCG code sharing, which stays deferred.

@@ -168,8 +168,9 @@ virtio network card through QMP and checks its MAC in QEMU and the guest.
 QEMU exposes a **VM Generation ID** to signal that the guest has resumed
 from an earlier state. DenseVM checks for distinct IDs across the template
 and clones. The optional Alpine identity profile verifies SSH host key
-rotation and DHCP client identifiers in transmitted packets. It also records
-the tested kernel's response to the generation change. An application
+rotation and DHCP client identifiers in transmitted packets. A Debian 13
+identity profile also checks the SSH host keys sshd offers over guest loopback.
+It also records the tested kernel's response to the generation change. An application
 that keeps random state or secrets in memory needs its own refresh procedure.
 [Network startup sequence](docs/clone-network-identity.md) ·
 [Alpine guest profiles](examples/alpine/README.md)
@@ -495,8 +496,9 @@ cargo run -- inspect clone vm01 disk --state-dir /tmp/densevm-state
 The live memory map reports allocation metadata from `/proc` without reading
 guest contents. Template collection is explicit. DenseVM can plan removal
 of an unreferenced leaf, check its artifacts and recover an interrupted
-deletion from a journal. External references and power-loss durability remain
-open questions. [Clone lifecycle](docs/clone-lifecycle.md) ·
+deletion from a journal. External references remain open questions. Power-loss
+durability has only crash-simulated publisher evidence (dm-flakey, not real
+power loss). [Clone lifecycle](docs/clone-lifecycle.md) ·
 [Template generations and recovery](docs/template-tree.md)
 
 ## Where behavior can differ
@@ -505,7 +507,7 @@ open questions. [Clone lifecycle](docs/clone-lifecycle.md) ·
 | --- | --- |
 | CPU and interrupts | Two-vCPU runs checked separate register snapshots and independent writes to the local APIC task priority register and `IA32_TSC_AUX`. Other register writes, pending interrupts and precise delivery timing need further checks. |
 | Time and parking | QMP parking reduced idle CPU use in the measured runs and nearly stopped guest clock progress. In repeated seven-second pauses, RTC alarms missed delivery in `host` and `rt` clock modes and fired after resume in `vm` mode. |
-| Guest identity | The tested Alpine profile verified new SSH host keys and distinct BusyBox DHCP identities. Other clients, distributions and application secrets need separate validation. |
+| Guest identity | The tested Alpine profile verified new SSH host keys and distinct BusyBox DHCP identities. The Debian 13 identity profile (2026-12-30, three probes) verified DHCP identity and the SSH host keys sshd offers over loopback. Other clients, other distributions and application secrets need separate validation. |
 | Process and network isolation | The Alpine range used 20 targets and a separate guest on an intentionally shared Ethernet segment. Guest OOM, process isolation and survival after a target was killed were observed. Shared networking permits communication between guests. |
 | Density | Synthetic runs cover 2, 4, 8, 16 and 32 clones at 128 MiB. The memory guard refuses a count when available RAM is too low. Maximum density was not measured; workload, device state, page cache and host overhead determine the practical limit. |
 
