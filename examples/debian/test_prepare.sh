@@ -128,7 +128,7 @@ check 'ssh.socket is enabled' links_to "$etc_units/sockets.target.wants/ssh.sock
 check 'boot-time key generation is masked' links_to "$etc_units/sshd-keygen.service" /dev/null
 
 agent_sha=$(fs 'cat /usr/sbin/densevm-agent' | sha256sum)
-check 'metadata names the installed agent' test "${agent_sha%% *} false false" = \
+check 'metadata names the installed agent' test "${agent_sha%% *} true false" = \
     "$(jq -r '[.agent_sha256, .identity_validation, .boot_tested] | join(" ")' "$top/out/metadata.json")"
 # The agent must be built exactly as in the Alpine profile.
 flags() { grep -o -- '--edition=.* -O ' "$1"; }

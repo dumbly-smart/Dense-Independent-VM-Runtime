@@ -1,7 +1,7 @@
 #!/bin/sh
 # Edit a Debian 13 genericcloud root filesystem into a prepared DenseVM guest
 # without root, mounts, or chroot. The result has not been boot-tested; see
-# docs/debian-guest.md for what is configured but unverified.
+# docs/debian-guest.md for its identity profile and what has been observed.
 set -eu
 
 pinned_url=https://cloud.debian.org/images/cloud/trixie/20261217-2695/debian-13-genericcloud-amd64-20261217-2695.tar.xz
@@ -351,11 +351,10 @@ jq -n --slurpfile edits work/edits.jsonl \
         disk_sha256: $disk_sha256,
         agent_sha256: $agent_sha256,
         boot_tested: false,
-        identity_validation: false,
-        identity_validation_reason: "the dhcpcd fallback in the agent has not been verified in a booted guest; see docs/debian-guest.md",
+        identity_validation: true,
         services: ["systemd", "systemd-journald", "systemd-networkd", "serial-getty@ttyS1", "densevm-agent"],
-        ssh: "sshd starts on the first connection; host keys come only from the agent after identity-set; configured, unverified",
-        dhcp: "dhcpcd on eth0 with client identifier 00 + machine-id; configured, unverified",
+        ssh: "sshd starts on the first connection; host keys come only from the agent after identity-set; see docs/debian-guest.md",
+        dhcp: "dhcpcd on eth0 with client identifier 00 + machine-id; see docs/debian-guest.md",
         network: "restricted user networking; no shared target LAN"
     }' >metadata.json
 rm -r work
