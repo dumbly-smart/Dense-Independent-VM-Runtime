@@ -127,7 +127,11 @@ QMP captures distinct general-purpose register snapshots for two clones and
 records CR0/CR2/CR3/CR4/EFER for each vCPU. The control-register values are
 snapshots only; independent writes, other MSRs, detailed APIC state, and
 pending-interrupt checks remain open. Remaining gates are broader distribution
-coverage, exact APIC timer delivery/pending state, and complete kernel-memory accounting.
+coverage, exact APIC timer delivery/pending state, and complete kernel-memory
+accounting. The host-memory sampler completed 12 probes on 2026-12-31, but its
+desktop background load changed during the run and the resulting deltas are
+inconclusive for VM-attributable cost; see the
+[`host-memory result`](../results/2026-12-31/host-memory-u/README.md).
 The current sibling-pause probe also records guest `LOC` interrupt counters per
 CPU; a one-vCPU run observed CPU 0 counter growth in the running sibling. This
 does not sample APIC pending state or the paused guest during the pause.

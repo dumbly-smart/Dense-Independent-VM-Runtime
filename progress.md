@@ -143,11 +143,13 @@ the tested QEMU, kernel, guest, devices, and workload.
   [nested sweep](results/2026-12-24/nested-ksm/divergence-sweep/README.md).
 - **Whole-host memory cost: partial.** Process PSS and selected cgroup-v2
   accounting are measured. Some KVM allocations, kernel page tables, and
-  allocations outside the cgroup remain outside the reported totals.
-  The current host-memory sampler (`experiments/host-memory/`) has a new full
-  run pending. It is blocked on host memory, and the user must free memory
-  before it runs. No result from it is recorded yet. The status is unchanged
-  from the earlier evidence and remains partial.
+  allocations outside the cgroup remain outside the reported totals. The
+  host-memory sampler completed 12/12 probes on 2026-12-31, covering 8- and
+  16-VM baseline and clone windows. Its idle-derived detection limit was
+  57,606 kB; 8 of 24 measured deltas exceeded it. The run was on a desktop
+  whose background load changed, and below-limit results are inconclusive.
+  These data do not estimate VM-attributable cost or close whole-host memory
+  accounting. See the [host-memory result](results/2026-12-31/host-memory-u/README.md).
   The `experiments/cgroup/run-ksm-repeat.sh` wrapper places each KSM probe arm
   in its own child of an already delegated memory cgroup and preserves the
   `memory.current`/`memory.stat` snapshots. The first KSM/cgroup run reused one
@@ -315,9 +317,10 @@ guest/device semantics, and maximum density require additional hosts,
 permissions, or test profiles. Keep those gaps visible rather than treating
 them as code defects or inventing measurements.
 
-As of 2026-12-31, the planned Debian, CI, and final-code live-suite tasks are
-committed. The host-memory run is still pending. This is a close-out of the
-planned work, not a universal completion claim: the limits above stay open.
+As of 2026-12-31, the planned Debian, CI, final-code live-suite, and
+host-memory-sampler tasks are committed. The host-memory result is complete
+but inconclusive for VM-attributable whole-host cost. This is a close-out of
+the planned work, not a universal completion claim: the limits above stay open.
 
 For a complete beginner-to-technical explanation, read
 [`explanation.md`](explanation.md). For the system map, read

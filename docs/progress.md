@@ -747,10 +747,14 @@ rewritten; superseded statements carry a note instead.
   durability suites, ShellCheck coverage for `examples/debian` and
   `dhcp-eth0`, and the Debian builder test to `.github/workflows/tests.yml`.
   This entry does not record a GitHub run.
-- Host-memory run (T7): PENDING. The new host-memory sampler run has not been
-  done. It is blocked on host memory, and the user must free memory before it
-  can run. No result, number or conclusion from it is recorded here. Whole-host
-  memory status is unchanged from the earlier evidence: still partial.
+- Host-memory run (T7): COMPLETE. The sampler completed 12/12 probes on
+  2026-12-31 for 8- and 16-VM baseline and clone windows. The idle-derived
+  detection limit was 57,606 kB; 8 of 24 deltas exceeded it. The desktop's
+  background load changed during the run, and the sampler's report explicitly
+  treats below-limit deltas as inconclusive, not zero. The run does not
+  attribute deltas to DenseVM or establish whole-host cost, so accounting
+  remains PARTIAL. Full scope and raw measurements:
+  [`host-memory-u`](../results/2026-12-31/host-memory-u/README.md).
 - Verification for this entry: the Python suites in `tests.yml` were run with
   `python3 -m unittest discover` and all exited 0. No Rust file changed, so the
   Rust gates were not run for this entry.

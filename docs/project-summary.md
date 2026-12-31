@@ -69,9 +69,11 @@ overlay over an immutable base.
 
 Not established by this project:
 
-- whole-host memory cost, including every KVM and kernel allocation. The new
-  host-memory sampler run is pending and blocked on host memory, so this
-  status is unchanged and remains partial;
+- whole-host memory cost, including every KVM and kernel allocation. The
+  host-memory sampler completed 12 probes on 2026-12-31, but changing desktop
+  background load and its 57,606 kB detection limit make the deltas
+  inconclusive for VM-attributable cost. Accounting remains partial; see the
+  [host-memory result](../results/2026-12-31/host-memory-u/README.md);
 - a general KSM benefit outside the tested native-host configuration;
 - other MSRs, APIC behavior, queued interrupts, and exact interrupt timing;
 - distributions beyond the tested Alpine and Debian 13 identity profiles;
