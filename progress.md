@@ -1,6 +1,6 @@
 # DenseVM project status
 
-**Status date:** 2026-12-31
+**Status date:** 2027-01-01
 
 **Working branch:** `main`
 **Detailed research diary:** [`docs/progress.md`](docs/progress.md)  
@@ -148,8 +148,13 @@ the tested QEMU, kernel, guest, devices, and workload.
   16-VM baseline and clone windows. Its idle-derived detection limit was
   57,606 kB; 8 of 24 measured deltas exceeded it. The run was on a desktop
   whose background load changed, and below-limit results are inconclusive.
-  These data do not estimate VM-attributable cost or close whole-host memory
-  accounting. See the [host-memory result](results/2026-12-31/host-memory-u/README.md).
+  The 2027-01-01 swap-aware repeat also completed 12/12 probes; its
+  186,302 kB detection limit was exceeded by four baseline windows and by no
+  clone windows. It used up to 1,899,468 kB more swap than at run start and is
+  not directly comparable to the RAM-only run. Neither run estimates
+  VM-attributable cost or closes whole-host memory accounting. See the
+  [RAM-only result](results/2026-12-31/host-memory-u/README.md) and
+  [swap-aware repeat](results/2027-01-01/host-memory-swap-repeat-1/README.md).
   The `experiments/cgroup/run-ksm-repeat.sh` wrapper places each KSM probe arm
   in its own child of an already delegated memory cgroup and preserves the
   `memory.current`/`memory.stat` snapshots. The first KSM/cgroup run reused one
@@ -317,10 +322,11 @@ guest/device semantics, and maximum density require additional hosts,
 permissions, or test profiles. Keep those gaps visible rather than treating
 them as code defects or inventing measurements.
 
-As of 2026-12-31, the planned Debian, CI, final-code live-suite, and
-host-memory-sampler tasks are committed. The host-memory result is complete
-but inconclusive for VM-attributable whole-host cost. This is a close-out of
-the planned work, not a universal completion claim: the limits above stay open.
+As of 2027-01-01, the planned Debian, CI, final-code live-suite, and host-memory
+sampler tasks are committed. Both host-memory runs completed, including a
+swap-aware repeat; they remain inconclusive for VM-attributable whole-host
+cost. This is a close-out of the planned work, not a universal completion
+claim: the limits above stay open.
 
 For a complete beginner-to-technical explanation, read
 [`explanation.md`](explanation.md). For the system map, read

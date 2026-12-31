@@ -29,7 +29,7 @@ count recorded by each experiment. The detailed dated history is
   around successful `setjmp_gen_code` calls. It is not thread CPU time and can
   include host scheduling delay.
 
-## Close-out evidence (2026-12-30 to 2026-12-31)
+## Close-out evidence (2026-12-30 to 2027-01-01)
 
 | Evidence | What it covers | Main limit |
 | --- | --- | --- |
@@ -38,7 +38,7 @@ count recorded by each experiment. The detailed dated history is
 | [`results/2026-12-26/publisher-write-drop/`](results/2026-12-26/publisher-write-drop/README.md) | Publisher crash simulation on ext4 under dm-flakey: 20 of 20 normal trials had zero violations; 20 of 20 no-fsync control trials lost data. Checker unit tests: [`experiments/durability/test_write_drop_trials.py`](experiments/durability/test_write_drop_trials.py) (commit `757a89a`). | Block-layer drop-writes simulation, not real power loss; publisher only. Its README's "no unit tests" statement is superseded by `757a89a`. |
 | [`results/2026-12-31/live-suite-final/`](results/2026-12-31/live-suite-final/README.md) | The 11 ignored live KVM tests rerun on the final code (source `37d084d`): 11 of 11 passed, no QEMU left, KSM `run` 0. | One host; does not exercise `ssh-offered-read` or the Debian images. Its README gives the Debian identity path as `results/2026-12-31/...`; the correct path is `results/2026-12-30/debian13-identity-profile/`. |
 | [`.github/workflows/tests.yml`](.github/workflows/tests.yml) (commits `8529c7c`, `cff9f95`) | CI runs the host-memory and durability Python suites, ShellCheck on `examples/debian` and `dhcp-eth0`, and the Debian builder test. | Records the workflow only; this index does not record a GitHub run. |
-| Host-memory sampler run (T7) | Pending. No results directory exists for it yet. | Blocked on host memory; the user must free it. Whole-host memory status stays partial. |
+| [`results/2027-01-01/host-memory-swap-repeat-1/`](results/2027-01-01/host-memory-swap-repeat-1/README.md) | Swap-aware sampler repeat: 12/12 probes, 8 and 16 clones, 24 measured VM windows, 186,302 kB idle-derived detection limit; no clone-window delta exceeded it. | Swap-backed run on one changing desktop host; four baseline deltas exceeded the limit. Not directly comparable to RAM-only runs and not a causal or complete whole-host memory estimate. |
 
 ## Main experiment families
 

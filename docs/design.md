@@ -128,10 +128,13 @@ records CR0/CR2/CR3/CR4/EFER for each vCPU. The control-register values are
 snapshots only; independent writes, other MSRs, detailed APIC state, and
 pending-interrupt checks remain open. Remaining gates are broader distribution
 coverage, exact APIC timer delivery/pending state, and complete kernel-memory
-accounting. The host-memory sampler completed 12 probes on 2026-12-31, but its
-desktop background load changed during the run and the resulting deltas are
-inconclusive for VM-attributable cost; see the
-[`host-memory result`](../results/2026-12-31/host-memory-u/README.md).
+accounting. The RAM-only host-memory sampler completed 12 probes on
+2026-12-31. A swap-aware repeat on 2027-01-01 also completed 12 probes, with
+four baseline deltas above its 186,302 kB idle-derived detection limit and no
+clone deltas above it. Both runs were on a desktop with changing background
+load, so they are inconclusive for VM-attributable cost. See the
+[`RAM-only result`](../results/2026-12-31/host-memory-u/README.md) and
+[`swap-aware result`](../results/2027-01-01/host-memory-swap-repeat-1/README.md).
 The current sibling-pause probe also records guest `LOC` interrupt counters per
 CPU; a one-vCPU run observed CPU 0 counter growth in the running sibling. This
 does not sample APIC pending state or the paused guest during the pause.

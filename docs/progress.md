@@ -763,3 +763,22 @@ rewritten; superseded statements carry a note instead.
   APIC and MSR state beyond the tested registers; distributions beyond Alpine
   and Debian 13; real power-loss durability; QEMU-version migration (only 11.1.4
   is installed); and TCG code sharing, which stays deferred.
+
+## 2027-01-01 bounded swap-aware host-memory repeat
+
+- Added `experiments/host-memory/sample.py --allow-swap`. The default remains
+  RAM-only. Swap mode requires at least 2 GiB physical `MemAvailable` and at
+  least 6 GiB combined `MemAvailable` plus `SwapFree`; it preserves DenseVM's
+  own per-probe RAM preflight, records swap in each sample, and stops after
+  2 GiB of additional swap use. Tests cover thresholds, missing swap, sample
+  fields, and cap-triggered probe cleanup. All 28 host-memory tests passed.
+- A temporary 8 GiB swapfile was activated without changing boot
+  configuration. The swap-aware run completed 12/12 probes across six
+  balanced-order blocks at 8 and 16 clones. All 24 VM windows were measured;
+  four baseline deltas exceeded the 186,302 kB idle-derived limit, while no
+  clone delta exceeded it. Peak additional swap use was 1,899,468 kB. The run
+  was on a desktop with changing background load; it does not establish
+  VM-attributable cost and is not comparable to the RAM-only result.
+  Evidence: [`host-memory-swap-repeat-1`](../results/2027-01-01/host-memory-swap-repeat-1/README.md).
+- `scripts/ci-local.sh` passed after the sampler change. Code and test change
+  was committed as `bccc3b1` and pushed to `main`.

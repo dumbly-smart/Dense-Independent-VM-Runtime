@@ -1,6 +1,6 @@
 # DenseVM project summary
 
-Status date: 2026-12-31. This is a research prototype. Every result below is
+Status date: 2027-01-01. This is a research prototype. Every result below is
 from one Linux host (kernel 6.18.68-1-lts) with QEMU 11.1.4, synthetic
 Alpine-based guests, Debian 13 identity probes, and bounded workloads.
 
@@ -70,10 +70,13 @@ overlay over an immutable base.
 Not established by this project:
 
 - whole-host memory cost, including every KVM and kernel allocation. The
-  host-memory sampler completed 12 probes on 2026-12-31, but changing desktop
-  background load and its 57,606 kB detection limit make the deltas
-  inconclusive for VM-attributable cost. Accounting remains partial; see the
-  [host-memory result](../results/2026-12-31/host-memory-u/README.md);
+  2026-12-31 RAM-only sampler and 2027-01-01 swap-aware sampler each completed
+  12 probes. The newer run had a 186,302 kB idle-derived detection limit;
+  four baseline deltas exceeded it and no clone delta did. It used up to
+  1,899,468 kB more swap than at start and ran on a desktop with changing
+  background load. Accounting remains partial; see the
+  [RAM-only result](../results/2026-12-31/host-memory-u/README.md) and
+  [swap-aware result](../results/2027-01-01/host-memory-swap-repeat-1/README.md);
 - a general KSM benefit outside the tested native-host configuration;
 - other MSRs, APIC behavior, queued interrupts, and exact interrupt timing;
 - distributions beyond the tested Alpine and Debian 13 identity profiles;
