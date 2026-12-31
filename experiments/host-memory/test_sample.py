@@ -14,6 +14,8 @@ MEMINFO = """\
 MemTotal:       16065300 kB
 MemFree:         {free} kB
 MemAvailable:   {available} kB
+SwapTotal:       {swap_total} kB
+SwapFree:        {swap_free} kB
 Buffers:          100092 kB
 HugePages_Total:       0
 """
@@ -45,9 +47,11 @@ class FakeHost:
     alive for 3.3 s, 2 s without them, then all clones for 3.5 s plus two holds.
     """
 
-    def __init__(self, available=8_000_000, ksm="0\n", qemu=None, exit_code=0):
+    def __init__(self, available=8_000_000, ksm="0\n", qemu=None, exit_code=0,
+                 swap_total=8_388_608, swap_free=8_388_608):
         self.now = 100.0
         self.available, self.ksm, self.qemu = available, ksm, qemu or {}
+        self.swap_total, self.swap_free = swap_total, swap_free
         self.exit_code = exit_code
         self.launched = []
         self.stopped = 0
@@ -65,7 +69,10 @@ class FakeHost:
 
     def meminfo(self):
         free = 6_065_300 - (5_000 if self.probing() else 0)
-        return MEMINFO.format(free=free, available=self.available)
+        return MEMINFO.format(
+            free=free, available=self.available,
+            swap_total=self.swap_total, swap_free=self.swap_free,
+        )
 
     def cgroups(self):
         return {sample.USER_SLICE_KEY: 3_000_000 * 1024, "b": 1_000_000 * 1024}
@@ -100,10 +107,15 @@ class FakeHost:
 
 class SamplingTests(unittest.TestCase):
     def test_parse_meminfo_reads_kb_fields_and_skips_unitless_ones(self):
-        fields = sample.parse_meminfo(MEMINFO.format(free=1693400, available=4726376))
+        fields = sample.parse_meminfo(MEMINFO.format(
+            free=1693400, available=4726376,
+            swap_total=8_388_608, swap_free=7_388_608,
+        ))
         self.assertEqual(fields["MemTotal"], 16065300)
         self.assertEqual(fields["MemFree"], 1693400)
         self.assertEqual(fields["MemAvailable"], 4726376)
+        self.assertEqual(fields["SwapTotal"], 8_388_608)
+        self.assertEqual(fields["SwapFree"], 7_388_608)
         self.assertNotIn("HugePages_Total", fields)
 
     def test_parse_meminfo_rejects_missing_field(self):
@@ -115,6 +127,15 @@ class SamplingTests(unittest.TestCase):
         self.assertEqual(taken["h_kb"], 10_000_000)
         self.assertEqual(taken["c_kb"], 4_000_000)
         self.assertEqual(taken["U_uncharged_to_top_level_cgroups_kb"], 6_000_000)
+        self.assertEqual(taken["swap_used_kb"], 0)
+
+    def test_sample_records_swap_use(self):
+        taken = sample.take_sample(
+            FakeHost(swap_total=8_388_608, swap_free=7_000_000).functions()
+        )
+        self.assertEqual(taken["swap_total_kb"], 8_388_608)
+        self.assertEqual(taken["swap_free_kb"], 7_000_000)
+        self.assertEqual(taken["swap_used_kb"], 1_388_608)
 
     def test_user_slice_and_other_top_level_cgroups_are_separate_series(self):
         taken = sample.take_sample(FakeHost().functions())
@@ -217,8 +238,9 @@ class AnalysisTests(unittest.TestCase):
 
 class RefusalTests(unittest.TestCase):
     def refusal(self, **state):
+        allow_swap = state.pop("allow_swap", False)
         with self.assertRaises(sample.Refused) as caught:
-            sample.check_preconditions(FakeHost(**state).functions())
+            sample.check_preconditions(FakeHost(**state).functions(), allow_swap)
         return str(caught.exception)
 
     def test_accepts_exact_memory_threshold(self):
@@ -228,6 +250,29 @@ class RefusalTests(unittest.TestCase):
         self.assertIn("MemAvailable", self.refusal(available=6_291_455))
         self.assertIn("pid 42", self.refusal(qemu={42: "qemu-system-x86_64"}))
         self.assertIn("KSM", self.refusal(ksm="1\n"))
+
+    def test_swap_mode_requires_physical_floor_and_combined_budget(self):
+        sample.check_preconditions(
+            FakeHost(available=5_000_000, swap_total=2_000_000, swap_free=1_291_456)
+            .functions(), allow_swap=True,
+        )
+        self.assertIn(
+            "swap-mode floor",
+            self.refusal(allow_swap=True, available=2_097_151),
+        )
+        self.assertIn(
+            "plus SwapFree",
+            self.refusal(allow_swap=True, available=5_000_000, swap_free=1_291_455),
+        )
+
+    def test_swap_mode_refuses_when_swap_is_unavailable(self):
+        fake = FakeHost().functions()
+        fake.meminfo = lambda: MEMINFO.format(
+            free=6_065_300, available=5_000_000,
+            swap_total=0, swap_free=0,
+        ).replace("SwapFree:        0 kB\n", "")
+        with self.assertRaisesRegex(sample.Refused, "SwapFree is unavailable"):
+            sample.check_preconditions(fake, allow_swap=True)
 
     def test_refuses_when_ksm_state_is_unreadable(self):
         host = FakeHost().functions()
@@ -254,6 +299,33 @@ class CommandLineTests(unittest.TestCase):
                 ["--out", str(self.out), "--scratch-root", str(self.root), *extra],
                 fake.functions(),
             )
+
+    def test_swap_mode_stops_probe_over_additional_swap_cap(self):
+        fake = FakeHost()
+        original_meminfo = fake.meminfo
+
+        def pressured_meminfo():
+            content = original_meminfo()
+            if fake.probing():
+                used = sample.MAX_ADDITIONAL_SWAP_KB + 1
+                content = content.replace(
+                    f"SwapFree:        {fake.swap_free} kB",
+                    f"SwapFree:        {fake.swap_total - used} kB",
+                )
+            return content
+
+        fake.meminfo = pressured_meminfo
+        code = self.run_main(
+            fake, "--execute", "--allow-swap", "--counts", "2", "--blocks", "1",
+            "--null-secs", "6",
+        )
+        self.assertEqual(code, 1)
+        self.assertEqual(len(fake.launched), 1)
+        self.assertEqual(fake.stopped, 1)
+        summary = json.loads((self.out / "summary.json").read_text())
+        self.assertEqual(summary["allow_swap"], True)
+        self.assertIn("above the 2097152 kB limit", summary["error"])
+        self.assertEqual(summary["status"], "incomplete")
 
     def test_default_mode_prints_plan_and_launches_nothing(self):
         fake = FakeHost(available=1, qemu={42: "qemu-system-x86_64"})

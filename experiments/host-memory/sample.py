@@ -20,6 +20,12 @@ TRIM_SECS. --settle-secs lengthens only the clone window; the probe has no such
 hold for baseline VMs. A window without samples is reported as unmeasured.
 
 Without --execute the tool prints its plan and launches nothing.
+
+`--allow-swap` opts into a different host budget: it requires at least 2 GiB
+of physical MemAvailable and 6 GiB combined MemAvailable plus SwapFree. Swap
+use is recorded in every sample and capped at 2 GiB of additional use. This
+mode can page host processes and must not be compared directly with the default
+RAM-only mode.
 """
 
 from __future__ import annotations
@@ -59,6 +65,8 @@ TRIM_SECS = {"idle": (2.0, 2.0), "baseline": (1.5, INTERVAL_SECS), "clone": (2.0
 # leave nothing. 10 s adds a 20 s hold, which then supplies most clone samples.
 DEFAULT_SETTLE_SECS = 10
 MIN_AVAILABLE_KB = 6_291_456
+MIN_SWAP_MODE_AVAILABLE_KB = 2_097_152
+MAX_ADDITIONAL_SWAP_KB = 2_097_152
 MAX_SETTLE_SECS = 300
 STOP_TIMEOUT_SECS = 120
 # The probe names each VM's serial socket after its role: baseline-000, clone-000.
@@ -142,12 +150,29 @@ class Host:
     sleep: Callable[[float], None] = time.sleep
 
 
-def check_preconditions(host: Host) -> None:
+def check_preconditions(host: Host, allow_swap: bool = False) -> None:
     """Raise Refused unless a probe may start. No probe of ours is running at this point."""
     problems = []
     try:
-        available = parse_meminfo(host.meminfo())["MemAvailable"]
-        if available < MIN_AVAILABLE_KB:
+        memory = parse_meminfo(host.meminfo())
+        available = memory["MemAvailable"]
+        if allow_swap:
+            swap_free = memory.get("SwapFree")
+            if swap_free is None:
+                problems.append("SwapFree is unavailable")
+            else:
+                combined = available + swap_free
+                if available < MIN_SWAP_MODE_AVAILABLE_KB:
+                    problems.append(
+                        f"MemAvailable {available} kB is below swap-mode floor "
+                        f"{MIN_SWAP_MODE_AVAILABLE_KB} kB"
+                    )
+                if combined < MIN_AVAILABLE_KB:
+                    problems.append(
+                        f"MemAvailable plus SwapFree {combined} kB is below "
+                        f"{MIN_AVAILABLE_KB} kB"
+                    )
+        elif available < MIN_AVAILABLE_KB:
             problems.append(f"MemAvailable {available} kB is below {MIN_AVAILABLE_KB} kB")
     except (OSError, ValueError) as error:
         problems.append(f"cannot read MemAvailable: {error}")
@@ -193,6 +218,12 @@ def take_sample(host: Host, scratch: Path | None = None) -> dict[str, Any]:
         "mem_total_kb": memory["MemTotal"],
         "mem_free_kb": memory["MemFree"],
         "mem_available_kb": memory["MemAvailable"],
+        "swap_total_kb": memory.get("SwapTotal"),
+        "swap_free_kb": memory.get("SwapFree"),
+        "swap_used_kb": (
+            memory["SwapTotal"] - memory["SwapFree"]
+            if "SwapTotal" in memory and "SwapFree" in memory else None
+        ),
         "h_kb": used,
         "c_kb": charged,
         U: None if charged is None else used - charged,
@@ -335,6 +366,15 @@ def render_text(summary: dict[str, Any]) -> str:
     ]
     if summary["error"]:
         lines.append(f"Stopped early: {summary['error']}")
+    if summary.get("allow_swap"):
+        lines += [
+            "",
+            "Swap-aware preflight was enabled. This run requires at least 2 GiB physical",
+            "MemAvailable and at least 6 GiB combined MemAvailable plus SwapFree.",
+            f"Peak swap used: {_number(summary.get('peak_swap_used_kb'))} kB;",
+            f"peak increase from start: {_number(summary.get('peak_additional_swap_used_kb'))} kB.",
+            "Swap-backed results are not directly comparable to RAM-only runs.",
+        ]
     lines += [
         "",
         "`U_uncharged_to_top_level_cgroups = (MemTotal - MemFree) - C`, shortened to U below,",
@@ -391,6 +431,12 @@ def execute(args: argparse.Namespace, host: Host) -> dict[str, Any]:
     probes: list[dict[str, Any]] = []
     cgroups_read: set[str] = set()
     error = None
+    initial_memory = parse_meminfo(host.meminfo())
+    initial_swap_used = (
+        initial_memory["SwapTotal"] - initial_memory["SwapFree"]
+        if "SwapTotal" in initial_memory and "SwapFree" in initial_memory else None
+    )
+    peak_swap_used: int | None = initial_swap_used
 
     with (args.out / "samples.jsonl").open("x") as stream:
 
@@ -400,6 +446,16 @@ def execute(args: argparse.Namespace, host: Host) -> dict[str, Any]:
             samples: list[dict[str, Any]] = []
 
             def record(sample: dict[str, Any]) -> None:
+                nonlocal peak_swap_used
+                swap_used = sample["swap_used_kb"]
+                if swap_used is not None:
+                    peak_swap_used = swap_used if peak_swap_used is None else max(peak_swap_used, swap_used)
+                    if (args.allow_swap and initial_swap_used is not None
+                            and swap_used - initial_swap_used > MAX_ADDITIONAL_SWAP_KB):
+                        raise Refused(
+                            f"swap use increased by {swap_used - initial_swap_used} kB, "
+                            f"above the {MAX_ADDITIONAL_SWAP_KB} kB limit"
+                        )
                 samples.append(sample)
                 cgroups_read.update(sample["cgroup_bytes"])
                 stream.write(json.dumps({"phase": label, **sample}) + "\n")
@@ -415,7 +471,7 @@ def execute(args: argparse.Namespace, host: Host) -> dict[str, Any]:
         try:
             for block, count in steps:
                 run_idle()
-                check_preconditions(host)
+                check_preconditions(host, args.allow_swap)
                 label = f"block-{block:02d}-count-{count:02d}"
                 scratch = args.scratch_root / f"densevm-host-memory-{os.getpid()}-{label}"
                 command = probe_command(scratch, count, args.settle_secs)
@@ -460,6 +516,13 @@ def execute(args: argparse.Namespace, host: Host) -> dict[str, Any]:
         "blocks": args.blocks,
         "null_secs": args.null_secs,
         "settle_secs": args.settle_secs,
+        "allow_swap": args.allow_swap,
+        "initial_swap_used_kb": initial_swap_used,
+        "peak_swap_used_kb": peak_swap_used,
+        "peak_additional_swap_used_kb": (
+            None if peak_swap_used is None or initial_swap_used is None
+            else max(0, peak_swap_used - initial_swap_used)
+        ),
         "sample_interval_secs": INTERVAL_SECS,
         "trim_secs": TRIM_SECS,
         "kernel": os.uname().release,
@@ -474,6 +537,7 @@ def print_plan(args: argparse.Namespace, host: Host) -> None:
     steps = schedule(args.counts, args.blocks)
     print("Plan only; nothing is launched without --execute.")
     print(f"Output: {args.out}")
+    print(f"Swap-aware preflight: {'enabled' if args.allow_swap else 'disabled'}")
     print(f"Idle sampling: {len(steps) + 1} windows of {args.null_secs} s, one around each probe")
     for block, count in steps:
         scratch = args.scratch_root / f"densevm-host-memory-PID-block-{block:02d}-count-{count:02d}"
@@ -484,7 +548,7 @@ def print_plan(args: argparse.Namespace, host: Host) -> None:
             "that trimming removes; --settle-secs N holds the clones for about 2N s longer."
         )
     try:
-        check_preconditions(host)
+        check_preconditions(host, args.allow_swap)
         print("Preconditions: met now")
     except Refused as refusal:
         print(f"Preconditions: --execute would be refused now: {refusal}")
@@ -519,6 +583,10 @@ def main(argv: list[str] | None = None, host: Host | None = None) -> int:
         help="existing disk-backed directory for temporary VM files (default: home directory)",
     )
     parser.add_argument("--execute", action="store_true", help="run the plan instead of printing it")
+    parser.add_argument(
+        "--allow-swap", action="store_true",
+        help="allow 2 GiB physical MemAvailable plus 6 GiB combined RAM and swap",
+    )
     args = parser.parse_args(argv)
     args.out = args.out.resolve()
     # DenseVM canonicalizes its output path, and VMs are recognized by that path.
@@ -538,7 +606,7 @@ def main(argv: list[str] | None = None, host: Host | None = None) -> int:
         print_plan(args, host)
         return 0
     try:
-        check_preconditions(host)
+        check_preconditions(host, args.allow_swap)
     except Refused as refusal:
         print(f"refusing to run: {refusal}", file=sys.stderr)
         return 3
