@@ -759,7 +759,8 @@ rewritten; superseded statements carry a note instead.
   `python3 -m unittest discover` and all exited 0. No Rust file changed, so the
   Rust gates were not run for this entry.
 - Still open, so the completion criterion stays in force: general KSM benefit;
-  whole-host memory cost; maximum density (the probe and tooling cap is 32);
+  whole-host memory cost; maximum density (32 clones remain the largest
+  measured run; probe/report acceptance is now 40, with RAM preflight);
   APIC and MSR state beyond the tested registers; distributions beyond Alpine
   and Debian 13; real power-loss durability; QEMU-version migration (only 11.1.4
   is installed); and TCG code sharing, which stays deferred.
@@ -782,3 +783,15 @@ rewritten; superseded statements carry a note instead.
   Evidence: [`host-memory-swap-repeat-1`](../results/2027-01-01/host-memory-swap-repeat-1/README.md).
 - `scripts/ci-local.sh` passed after the sampler change. Code and test change
   was committed as `bccc3b1` and pushed to `main`.
+
+## 2027-01-01 density limit extension attempt
+
+- Raised the live probe, baseline, and report parser count ceiling from 32 to
+  40; the existing physical RAM preflight still governs starts. The 33-clone,
+  64 MiB attempt passed that preflight but the first VM failed to report
+  `READY`, so no measurement was produced. At 128 MiB the preflight requires
+  about 6.0 GiB, above available physical RAM on this host during the attempt.
+  Evidence and checksums: [`density-33-64`](../results/2027-01-01/density-33-64/README.md).
+- `cargo test`, `cargo fmt --check`, and `cargo clippy --all-targets
+  --all-features -- -D warnings` passed. Count 41 is rejected with the new
+  explicit 2–40 range.

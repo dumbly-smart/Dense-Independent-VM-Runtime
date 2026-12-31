@@ -4391,9 +4391,9 @@ pub fn run_options(out: &Path, options: ProbeOptions<'_>) -> Result<(), String> 
         divergence_pages,
         ..
     } = options;
-    if !(2..=32).contains(&count) {
+    if !(2..=40).contains(&count) {
         return Err(
-            "the template restore probe supports clone counts from 2 through 32".to_string(),
+            "the template restore probe supports clone counts from 2 through 40".to_string(),
         );
     }
     if !(1..=4).contains(&vcpus) {
@@ -6307,8 +6307,8 @@ pub fn run_baseline(
     tcg: bool,
     trace_translations: bool,
 ) -> Result<(), String> {
-    if count == 0 || count > 32 {
-        return Err("baseline count must be between 1 and 32".to_string());
+    if count == 0 || count > 40 {
+        return Err("baseline count must be between 1 and 40".to_string());
     }
     validate_ram_mib(ram_mib)?;
     let socket_dir = prospective_output_dir(out)?;

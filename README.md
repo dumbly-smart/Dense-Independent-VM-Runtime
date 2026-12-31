@@ -509,7 +509,7 @@ power loss). [Clone lifecycle](docs/clone-lifecycle.md) ·
 | Time and parking | QMP parking reduced idle CPU use in the measured runs and nearly stopped guest clock progress. In repeated seven-second pauses, RTC alarms missed delivery in `host` and `rt` clock modes and fired after resume in `vm` mode. |
 | Guest identity | The tested Alpine profile verified new SSH host keys and distinct BusyBox DHCP identities. The Debian 13 identity profile (2026-12-30, three probes) verified DHCP identity and the SSH host keys sshd offers over loopback. Other clients, other distributions and application secrets need separate validation. |
 | Process and network isolation | The Alpine range used 20 targets and a separate guest on an intentionally shared Ethernet segment. Guest OOM, process isolation and survival after a target was killed were observed. Shared networking permits communication between guests. |
-| Density | Synthetic runs cover 2, 4, 8, 16 and 32 clones at 128 MiB. The memory guard refuses a count when available RAM is too low. Maximum density was not measured; workload, device state, page cache and host overhead determine the practical limit. |
+| Density | Synthetic runs cover 2, 4, 8, 16 and 32 clones at 128 MiB. The probe accepts up to 40 clones, subject to its RAM preflight; counts above 32 remain unmeasured until a matching run is recorded. Maximum density was not measured; workload, device state, page cache and host overhead determine the practical limit. |
 
 See the [semantic differences table](docs/semantic-differences.md) for
 individual claims and evidence. The [RTC experiments](docs/rtc-clock-experiment.md)

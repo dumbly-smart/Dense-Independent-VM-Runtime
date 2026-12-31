@@ -310,8 +310,12 @@ the tested QEMU, kernel, guest, devices, and workload.
 - **Maximum density: unknown.** 32 clones at 128 MiB each ran on this host
   (process-PSS repeats and cgroup samples). Earlier 32-clone requests were
   refused by the memory preflight when less RAM was available. The template
-  restore probe and report tooling cap counts at 32; larger guests and the
+  restore probe and report tooling now accept counts up to 40 subject to RAM
+  preflight, though counts above 32 remain unmeasured; larger guests and the
   maximum were not measured. Do not extrapolate from configured guest RAM.
+  A 33-clone attempt at 64 MiB passed preflight but its first VM timed out
+  before `READY`; it produced no density measurements. See
+  [`density-33-64`](results/2027-01-01/density-33-64/README.md).
 
 ## Completion criterion
 

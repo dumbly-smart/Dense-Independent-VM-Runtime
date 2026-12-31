@@ -94,8 +94,8 @@ fn snapshot_summary(snapshot: &Value, count: u64) -> Result<Value, String> {
 
 pub fn summarize(result: &Value) -> Result<Value, String> {
     let count = number(&result["clones"], "count")?;
-    if count == 0 || count > 32 || number(&result["baseline"], "count")? != count {
-        return Err("baseline and clone counts must match and be between 1 and 32".into());
+    if count == 0 || count > 40 || number(&result["baseline"], "count")? != count {
+        return Err("baseline and clone counts must match and be between 1 and 40".into());
     }
     let baseline = result["baseline"]["vms"]
         .as_array()

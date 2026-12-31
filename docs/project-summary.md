@@ -80,8 +80,9 @@ Not established by this project:
 - a general KSM benefit outside the tested native-host configuration;
 - other MSRs, APIC behavior, queued interrupts, and exact interrupt timing;
 - distributions beyond the tested Alpine and Debian 13 identity profiles;
-- maximum density: the largest measured count is 32 clones at 128 MiB, and
-  the probe and report tooling cap counts at 32;
+- maximum density: the largest measured count is 32 clones at 128 MiB; the
+  live probe and report parser now accept up to 40, subject to RAM preflight,
+  but counts above 32 remain unmeasured;
 - real power-loss durability of template and clone state. The only evidence is
   crash simulation of the publisher under dm-flakey, in
   [publisher-write-drop](../results/2026-12-26/publisher-write-drop/README.md);
